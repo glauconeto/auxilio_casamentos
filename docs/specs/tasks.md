@@ -1,0 +1,205 @@
+# Spec — Módulo `tasks`
+
+> Pacote: `com.auxiliocasamento.tasks`
+> Responsabilidade: checklist de tarefas do evento com atribuição, prazos e prioridades.
+
+---
+
+## 1. Responsabilidades
+
+- CRUD de tarefas por evento.
+- Atribuição de responsável (membro do evento).
+- Controle de status e prioridade.
+- Métricas de tarefas para o dashboard (próximas, atrasadas).
+
+---
+
+## 2. Modelo de dados
+
+### Migrações
+- `V11__tasks.sql`
+
+```sql
+CREATE TABLE tasks (
+    id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    event_id        UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    title           VARCHAR(255) NOT NULL,
+    description     TEXT,
+    assignee_id     UUID REFERENCES users(id) ON DELETE SET NULL,
+    due_date        DATE,
+    status          VARCHAR(20) NOT NULL DEFAULT 'TODO',    -- TODO | IN_PROGRESS | DONE | CANCELLED
+    priority        VARCHAR(20) NOT NULL DEFAULT 'MEDIUM',  -- LOW | MEDIUM | HIGH | URGENT
+    sort_order      INT NOT NULL DEFAULT 0,
+    created_by      UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_tasks_event ON tasks(event_id);
+CREATE INDEX idx_tasks_assignee ON tasks(assignee_id);
+CREATE INDEX idx_tasks_due_date ON tasks(due_date) WHERE status NOT IN ('DONE', 'CANCELLED');
+```
+
+### Status (`TaskStatus`)
+- `TODO` — a fazer
+- `IN_PROGRESS` — em andamento
+- `DONE` — concluída
+- `CANCELLED` — cancelada
+
+### Prioridade (`TaskPriority`)
+- `LOW`, `MEDIUM`, `HIGH`, `URGENT`
+
+---
+
+## 3. DTOs
+
+### `CreateTaskRequest`
+```java
+record CreateTaskRequest(
+    @NotBlank @Size(max = 255) String title,
+    @Size(max = 2000) String description,
+    UUID assigneeId,
+    LocalDate dueDate,
+    @NotNull TaskStatus status,
+    @NotNull TaskPriority priority,
+    int sortOrder
+) {}
+```
+
+### `UpdateTaskRequest`
+```java
+record UpdateTaskRequest(
+    @Size(max = 255) String title,
+    @Size(max = 2000) String description,
+    UUID assigneeId,
+    LocalDate dueDate,
+    TaskStatus status,
+    TaskPriority priority,
+    Integer sortOrder
+) {}
+```
+
+### `TaskResponse`
+```java
+record TaskResponse(
+    UUID id,
+    String title,
+    String description,
+    AssigneeSummary assignee,    // { id, name, avatarUrl } ou null
+    LocalDate dueDate,
+    boolean overdue,             // dueDate < today && status != DONE/CANCELLED
+    TaskStatus status,
+    TaskPriority priority,
+    int sortOrder,
+    Instant createdAt
+) {}
+```
+
+### `TaskMetricsResponse` (dashboard)
+```java
+record TaskMetricsResponse(
+    int total,
+    int done,
+    int inProgress,
+    int todo,
+    int overdue,
+    List<UpcomingTaskSummary> upcoming   // próximas 5 por due_date
+) {}
+```
+
+---
+
+## 4. Endpoints
+
+Base: `/api/v1`
+
+| Método | Path | Papel mínimo | Descrição |
+|--------|------|-------------|-----------|
+| `GET`    | `/events/:id/tasks` | `COLLABORATOR` | Lista tarefas com filtros e paginação |
+| `POST`   | `/events/:id/tasks` | `ASSESSOR` | Cria tarefa |
+| `GET`    | `/events/:id/tasks/:taskId` | `COLLABORATOR` | Detalhe da tarefa |
+| `PATCH`  | `/events/:id/tasks/:taskId` | `COLLABORATOR`* | Atualiza tarefa |
+| `DELETE` | `/events/:id/tasks/:taskId` | `ASSESSOR` | Remove tarefa |
+| `GET`    | `/events/:id/tasks/metrics` | `COLLABORATOR` | Métricas |
+
+> *`COLLABORATOR` pode atualizar apenas o `status` de tarefas atribuídas a si. Atualizar outros campos requer `ASSESSOR`.
+
+#### Parâmetros de filtro em `GET /events/:id/tasks`
+```
+?page=0&size=20
+&status=TODO|IN_PROGRESS|DONE|CANCELLED
+&priority=LOW|MEDIUM|HIGH|URGENT
+&assigneeId=
+&overdue=true
+&sort=dueDate,asc | priority,desc | sortOrder,asc
+```
+
+---
+
+## 5. Regras de negócio
+
+1. `assigneeId` deve ser um membro ativo do evento. Validado via `EventPublicApi.isMember()`.
+2. **Overdue**: tarefa com `due_date < today` e `status` ≠ `DONE`/`CANCELLED`. Calculado no service, não persistido.
+3. **`COLLABORATOR`**: pode alterar apenas `status` em tarefas onde `assignee_id = currentUserId`. Qualquer outro campo exige `ASSESSOR`.
+4. Tarefa `DONE` não pode ser editada (exceto para reabrir com `ASSESSOR`).
+5. Ao deletar uma tarefa, não há cascata (tarefa é de registro; não vincula outros dados).
+6. `created_by` é preenchido automaticamente com o `userId` autenticado.
+
+---
+
+## 6. API pública (inter-módulo)
+
+```java
+// com.auxiliocasamento.tasks.TaskPublicApi
+public interface TaskPublicApi {
+    TaskMetricsData getMetrics(UUID eventId);
+    List<UpcomingTaskData> getUpcoming(UUID eventId, int limit);
+}
+```
+
+Consumida pelo módulo `events` (dashboard).
+
+---
+
+## 7. Estrutura de pacotes
+
+```
+com.auxiliocasamento.tasks/
+  api/
+    TaskController.java
+  application/
+    TaskService.java
+  domain/
+    Task.java
+    TaskStatus.java     # enum
+    TaskPriority.java   # enum
+  infrastructure/
+    TaskRepository.java
+  dto/
+    CreateTaskRequest.java
+    UpdateTaskRequest.java
+    TaskResponse.java
+    TaskMetricsResponse.java
+    UpcomingTaskSummary.java
+    AssigneeSummary.java
+```
+
+---
+
+## 8. Exceções de domínio
+
+| Classe | Situação | HTTP |
+|--------|----------|------|
+| `TaskNotFoundException` | Tarefa não encontrada | 404 |
+| `AssigneeNotMemberException` | Responsável não é membro do evento | 422 |
+| `InsufficientPermissionToEditTaskException` | Collaborator tentando editar campo restrito | 403 |
+
+---
+
+## 9. Testes esperados
+
+| Tipo | Cobertura mínima |
+|------|-----------------|
+| `TaskServiceTest` | CRUD, cálculo de overdue, regra de collaborator |
+| `TaskControllerIT` | Contrato HTTP + autorização por papel |
+| Módulo | `ApplicationModules.verify()` |
