@@ -1,0 +1,148 @@
+# AGENTS.md — Convenções do Projeto Auxílio ao Casamento
+
+Este arquivo orienta agentes (e desenvolvedores) sobre padrões, convenções e boas práticas do repositório.
+
+## 1. Visão geral
+
+- Monorepo com back-end (`apps/api`) em **Spring Boot 3 + Spring Modulith (Java 21)** e front-end (`apps/web`) em **Vue 3 + Vite + TypeScript** (a criar).
+- Banco: **PostgreSQL** + **Flyway** para migrações.
+- Cache/fila: **Redis** + **RabbitMQ**.
+- Infra local: **Docker Compose** em `infra/compose`.
+- Documentação de produto: `DOCUMENTACAO.md`.
+
+## 2. Estrutura do repositório
+
+```
+apps/
+  api/            # Spring Boot (Maven)
+  web/            # Vue 3 (Vite) — a criar
+infra/
+  compose/        # docker-compose.yml
+docs/
+  adr/            # Architecture Decision Records
+```
+
+- Não misturar código de front e back em um mesmo módulo.
+- Módulos do back-end são pacotes diretos de `com.auxiliocasamento` (Spring Modulith): `auth`, `users`, `events`, `guests`, `registry`, `vendors`, `budget`, `tasks`, `notifications`, `shared`.
+
+## 3. Back-end (Spring Boot)
+
+### 3.1 Convenções gerais
+- Java **21 (LTS)**. Usar records para DTOs quando fizer sentido.
+- Injeção de dependência por **construtor** (Lombok `@RequiredArgsConstructor` ou construtor explícito). Evitar `@Autowired` em campos.
+- Nunca expor entidades JPA diretamente na API — usar DTOs.
+- Lógica de negócio em **services**; controllers finos (validação + delegação).
+- Módulos não acessam internals de outros módulos: apenas interfaces públicas. Validar com `ApplicationModules.verify()` nos testes.
+
+### 3.2 Nomenclatura
+- Pacotes: `com.auxiliocasamento.<modulo>.{api,application,domain,infrastructure,dto}`.
+- Controllers: `*Controller`. Services: `*Service`. Repositories: `*Repository`.
+- DTOs de entrada: `*Request` / `*CreateRequest` / `*UpdateRequest`. Saída: `*Response`.
+- Exceções de domínio: `*Exception` (ex.: `EmailAlreadyInUseException`).
+
+### 3.3 API REST
+- Base path: `/api/v1`.
+- Recursos no plural: `/events`, `/guests`, `/expenses`.
+- Paginação: `?page=&size=&sort=` (Spring Data `Pageable`). Resposta: `{ data, meta: { total, page, size } }`.
+- Erros: `{ error: { code, message, details } }` com status HTTP apropriado.
+- Validação: Jakarta Bean Validation nos DTOs (`@NotBlank`, `@Email`, `@Size`, etc.).
+- Datas em ISO-8601 (UTC). Valores monetários como `BigDecimal`.
+
+### 3.4 Persistência
+- Hibernate `ddl-auto: validate` (nunca `update`/`create` em prod).
+- Toda alteração de schema via **Flyway** (`V{n}__descricao.sql`), por módulo quando possível.
+- Repositórios Spring Data JPA. Queries complexas via `@Query` ou Specification — evitar SQL nativo salvo necessidade.
+- Transações: `@Transactional` no service; leitura com `@Transactional(readOnly = true)`.
+
+### 3.5 Segurança
+- Stateless (sem sessão server-side). JWT access (curto) + refresh opaco (hash no banco, rotação).
+- `SecurityFilterChain` configurado em `auth/infrastructure`.
+- CORS explícito para origens do front (env `CORS_ALLOWED_ORIGINS`).
+- Nunca logar senhas/tokens/PII. Mascarar em logs.
+
+### 3.6 Observabilidade
+- Logs estruturados (JSON) com `requestId`, `userId`, `eventId`.
+- Actuator: expor apenas `health,info,prometheus`.
+- Métricas via Micrometer.
+
+## 4. Maven
+
+- Build tool: **Maven 3.9+** (usar o Maven do IntelliJ em `/home/neto/.local/share/JetBrains/IntelliJIdea2026.2/maven-plugin/lib/maven3/bin/mvn` se não houver `mvn` no PATH).
+- Comandos comuns:
+  - Compilar: `mvn compile`
+  - Testes: `mvn test`
+  - Rodar: `mvn spring-boot:run`
+  - Package: `mvn package -DskipTests`
+- Dependências: adicionar no `pom.xml` com versão gerenciada pelo BOM quando possível.
+- Não commitar `target/`.
+
+## 5. Testes
+
+- Framework: **JUnit 5** + **Mockito** + **AssertJ**.
+- Testes de integração: **Testcontainers** (Postgres real). Nunca usar H2 para validar comportamento de produção.
+- Testes de módulo: **Spring Modulith** (`spring-modulith-starter-test`).
+- Cobertura mínima sugerida: 70% em services.
+- Nomenclatura: `*Test` (unitário), `*IT` (integração).
+- Testes devem ser independentes e não depender de ordem.
+- Usar `@SpringBootTest` com parcimônia; preferir slices (`@WebMvcTest`, `@DataJpaTest`).
+
+## 6. Swagger / OpenAPI
+
+- Biblioteca: **SpringDoc OpenAPI** (`springdoc-openapi-starter-webmvc-ui`).
+- UI em `/swagger-ui.html`, spec em `/v3/api-docs`.
+- Documentar controllers com `@Tag`, `@Operation`, `@ApiResponse`.
+- DTOs com `@Schema` (descrição, exemplo).
+- Manter o contrato estável; mudanças breaking exigem versão `/api/v2`.
+
+## 7. Front-end (Vue 3)
+
+### 7.1 Stack
+- Vue 3 (Composition API) + `<script setup>` + TypeScript.
+- Build: Vite. Estado: Pinia. Rotas: Vue Router 4.
+- HTTP: Axios com interceptors (JWT + refresh).
+- Estilo: Tailwind CSS. Componentes: shadcn-vue ou PrimeVue (a decidir).
+- Formulários: VeeValidate + Zod.
+- Testes: Vitest + Vue Test Utils + Playwright (E2E).
+
+### 7.2 Convenções
+- Componentes em `PascalCase.vue`. Composables em `useXxx.ts`.
+- Stores Pinia por domínio: `useAuthStore`, `useEventsStore`.
+- Chamadas HTTP centralizadas em `services/*.ts` (não chamar Axios direto em componentes).
+- Tipos compartilhados com o back-end via OpenAPI gerado (ou `packages/shared`).
+- Evitar `any`; preferir tipos explícitos.
+
+## 8. Docker / Infra
+
+- `infra/compose/docker-compose.yml` sobe Postgres, Redis, RabbitMQ e a API.
+- Dockerfile multi-stage (Maven build → JRE runtime).
+- Variáveis de ambiente com defaults de dev em `application.yml`; produção via env.
+- Não commitar segredos; usar `.env` (ignorado) ou secrets do orquestrador.
+
+## 9. Git
+
+- Branch principal: `main`.
+- Commits no padrão Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`.
+- Mensagens em português ou inglês, consistentes (preferir inglês para commits técnicos).
+- Um commit por mudança lógica. Não commitar `target/`, `.idea/`, `.env`.
+
+## 10. Documentação
+
+- Mudanças de arquitetura/decisão: criar ADR em `docs/adr/`.
+- Atualizar `DOCUMENTACAO.md` quando escopo/stack mudarem.
+- Manter `README.md` com instruções de execução.
+
+## 11. Segurança e LGPD
+
+- Nunca logar PII, senhas ou tokens.
+- Links públicos (RSVP/lista) usam tokens opacos com expiração opcional.
+- Rate limiting em endpoints públicos.
+- Backup criptografado.
+
+## 12. O que NÃO fazer
+
+- Não usar `ddl-auto: update/create` em produção.
+- Não expor entidades JPA na API.
+- Não acessar internals de outros módulos.
+- Não commitar segredos.
+- Não usar H2 em testes de integração.
+- Não chamar Axios diretamente em componentes Vue.
