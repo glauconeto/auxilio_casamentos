@@ -187,18 +187,21 @@ Cada módulo expõe sua API interna (interfaces públicas) e persiste em tabelas
 
 | Camada | Escolha | Observações |
 |---|---|---|
-| Framework | Vue 3 (Composition API) | Alinhado ao estudo; alternativa React caso priorize produtividade |
+| Framework | React 18 | Equipe já usa no dia a dia; viabiliza React Native/Expo no futuro |
 | Build/Dev | Vite | HMR rápido |
-| Roteamento | Vue Router 4 | — |
-| Estado | Pinia | Stores por domínio |
-| HTTP | Axios ou ofetch | Interceptors para JWT/refresh |
+| Roteamento | TanStack Router ou React Router v6 | A definir |
+| Estado global | Zustand | Stores por domínio |
+| Estado de servidor | TanStack Query | Cache, refetch, paginação |
+| HTTP | Axios | Interceptors para JWT/refresh |
 | Estilização | Tailwind CSS | — |
-| Componentes | shadcn-vue ou PrimeVue | A definir |
-| Formulários | VeeValidate + Zod | Validação compartilhada com back-end (contrato) |
+| Componentes | shadcn/ui | Tailwind nativo, sem opinião de estilo |
+| Animações | Framer Motion | Animações declarativas, gestos, layout animations |
+| Formulários | React Hook Form + Zod | Validação compartilhada com back-end (contrato) |
 | PWA | Vite PWA Plugin | Offline parcial |
-| Testes | Vitest + Vue Test Utils + Playwright (E2E) | — |
+| Testes | Vitest + Testing Library + Playwright (E2E) | — |
+| Mobile futuro | React Native / Expo | Reaproveitamento de lógica e tipos |
 
-> Recomendação: manter **React** como fallback caso o prazo do MVP aperte, já que você já conhece mais; mas a documentação e o código seguem Vue 3. A decisão de front pode ser revisada na Fase 0 sem impacto no back-end (API REST desacoplada).
+> Decisão tomada na Fase 0: React 18 substituiu Vue 3. Motivações principais: familiaridade da equipe, ecossistema para animações (Framer Motion) e caminho direto para mobile via React Native/Expo.
 
 ### 7.3 Infra/Deploy
 
@@ -543,12 +546,11 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 ## 17. Decisões Abertas
 
 - [x] Stack back-end: Spring Boot + Spring Modulith (Java).
-- [x] Stack front-end: Vue 3 (Composition API) + Vite (React como fallback).
+- [x] Stack front-end: React 18 + Vite + TypeScript.
+- [x] Componentes UI: shadcn/ui.
+- [x] Animações: Framer Motion.
 - [ ] Build: Maven vs. Gradle (Kotlin DSL).
-- [ ] Componentes UI: shadcn-vue vs. PrimeVue.
 - [ ] Mensageria: RabbitMQ vs. Redis.
-- [ ] Provedor de hospedagem e banco.
-- [ ] Provedor de e-mail/transacional.
 - [ ] Provedor de hospedagem e banco.
 - [ ] Provedor de e-mail/transacional.
 - [ ] Estratégia de auth (próprio vs. serviço).
@@ -573,7 +575,7 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 
 ```
 apps/
-  web/                    # front-end (Vue 3 + Vite)
+  web/                    # front-end (React 18 + Vite)
   api/                    # back-end (Spring Boot + Spring Modulith)
     src/main/java/.../
       auth/

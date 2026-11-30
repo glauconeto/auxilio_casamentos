@@ -9,7 +9,7 @@ Aplicação de auxílio à organização de casamentos (dashboard, lista de dese
 ## Stack (definida)
 
 - Back-end: Spring Boot 3 + Spring Modulith (Java), PostgreSQL, Redis, Flyway.
-- Front-end: Vue 3 (Composition API) + Vite + Pinia + Tailwind (React como fallback).
+- Front-end: React 18 + Vite + Zustand + Tailwind + shadcn/ui + Framer Motion.
 
 ## Status
 

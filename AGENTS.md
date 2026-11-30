@@ -4,7 +4,7 @@ Este arquivo orienta agentes (e desenvolvedores) sobre padrões, convenções e 
 
 ## 1. Visão geral
 
-- Monorepo com back-end (`apps/api`) em **Spring Boot 3 + Spring Modulith (Java 21)** e front-end (`apps/web`) em **Vue 3 + Vite + TypeScript** (a criar).
+- Monorepo com back-end (`apps/api`) em **Spring Boot 3 + Spring Modulith (Java 21)** e front-end (`apps/web`) em **React 18 + Vite + TypeScript** (a criar).
 - Banco: **PostgreSQL** + **Flyway** para migrações.
 - Cache/fila: **Redis** + **RabbitMQ**.
 - Infra local: **Docker Compose** em `infra/compose`.
@@ -15,7 +15,7 @@ Este arquivo orienta agentes (e desenvolvedores) sobre padrões, convenções e 
 ```
 apps/
   api/            # Spring Boot (Maven)
-  web/            # Vue 3 (Vite) — a criar
+  web/            # React 18 (Vite) — a criar
 infra/
   compose/        # docker-compose.yml
 docs/
@@ -94,20 +94,23 @@ docs/
 - DTOs com `@Schema` (descrição, exemplo).
 - Manter o contrato estável; mudanças breaking exigem versão `/api/v2`.
 
-## 7. Front-end (Vue 3)
+## 7. Front-end (React 18)
 
 ### 7.1 Stack
-- Vue 3 (Composition API) + `<script setup>` + TypeScript.
-- Build: Vite. Estado: Pinia. Rotas: Vue Router 4.
+- React 18 + TypeScript. Componentes funcionais com hooks.
+- Build: Vite. Estado de servidor: TanStack Query. Estado global: Zustand.
+- Roteamento: TanStack Router ou React Router v6.
 - HTTP: Axios com interceptors (JWT + refresh).
-- Estilo: Tailwind CSS. Componentes: shadcn-vue ou PrimeVue (a decidir).
-- Formulários: VeeValidate + Zod.
-- Testes: Vitest + Vue Test Utils + Playwright (E2E).
+- Estilo: Tailwind CSS. Componentes: shadcn/ui (a decidir).
+- Animações: Framer Motion.
+- Formulários: React Hook Form + Zod.
+- Testes: Vitest + Testing Library + Playwright (E2E).
+- Mobile futuro: React Native / Expo (compartilhamento de lógica e tipos).
 
 ### 7.2 Convenções
-- Componentes em `PascalCase.vue`. Composables em `useXxx.ts`.
-- Stores Pinia por domínio: `useAuthStore`, `useEventsStore`.
-- Chamadas HTTP centralizadas em `services/*.ts` (não chamar Axios direto em componentes).
+- Componentes em `PascalCase.tsx`. Hooks customizados em `useXxx.ts`.
+- Stores Zustand por domínio: `useAuthStore`, `useEventsStore`.
+- Chamadas HTTP centralizadas em `services/*.ts` (não chamar Axios diretamente em componentes).
 - Tipos compartilhados com o back-end via OpenAPI gerado (ou `packages/shared`).
 - Evitar `any`; preferir tipos explícitos.
 
@@ -145,4 +148,4 @@ docs/
 - Não acessar internals de outros módulos.
 - Não commitar segredos.
 - Não usar H2 em testes de integração.
-- Não chamar Axios diretamente em componentes Vue.
+- Não chamar Axios diretamente em componentes React.
