@@ -4,7 +4,7 @@ Aplicação de auxílio à organização de casamentos (dashboard, lista de dese
 
 ## Documentação
 
-- [docs/DOCUMENTACAO.md](./DOCUMENTACAO.md) — especificação inicial completa (produto, arquitetura, modelo de dados, API, roadmap).
+- [DOCUMENTACAO.md](docs/DOCUMENTACAO.md) — especificação inicial completa (produto, arquitetura, modelo de dados, API, roadmap).
 
 ## Stack (definida)
 
