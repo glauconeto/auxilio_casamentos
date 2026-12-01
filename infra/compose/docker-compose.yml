@@ -1,60 +1,127 @@
+# Ambiente local de desenvolvimento — Auxílio ao Casamento.
+#
+# Uso (a partir da raiz do repositório):
+#   cp infra/compose/.env.example infra/compose/.env    # uma vez só
+#   docker compose -f infra/compose/docker-compose.yml up -d --build                     # stack completa: postgres, redis, rabbitmq, api
+#   docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq     # só infra (é o que os testes usam)
+#   docker compose -f infra/compose/docker-compose.yml ps
+#   docker compose -f infra/compose/docker-compose.yml logs -f api
+#   docker compose -f infra/compose/docker-compose.yml down      # mantém os volumes
+#   docker compose -f infra/compose/docker-compose.yml down -v   # APAGA os dados
+#
+# O arquivo .env é lido automaticamente (o Compose procura no diretório deste
+# arquivo); sem ele o comando falha com uma mensagem clara, de propósito.
+#
+# Redes:
+#   backend — camada de dados: postgres, redis, rabbitmq e api conversam aqui;
+#             as portas são publicadas apenas em 127.0.0.1.
+#   edge    — camada de aplicação: api + futuro front-end em dev.
+#             (Não usamos `internal: true`: o Docker não publica portas em redes
+#             internas, e os testes em host precisam de localhost:5432/6379/5672.)
+
+name: auxilio-casamento
+
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: auxilio_casamento
-      POSTGRES_USER: auxilio
-      POSTGRES_PASSWORD: auxilio
+      POSTGRES_DB: ${POSTGRES_DB:-auxilio_casamento}
+      POSTGRES_USER: ${POSTGRES_USER:-auxilio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em infra/compose/.env (copie de .env.example)}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U auxilio -d auxilio_casamento"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-auxilio} -d ${POSTGRES_DB:-auxilio_casamento}"]
+      interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 5
+      start_period: 10s
+    networks:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+    # Persistência AOF: o Redis guarda cache/filas — nunca é fonte da verdade.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 5
+      start_period: 5s
+    networks:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD em infra/compose/.env (copie de .env.example)}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
-      timeout: 5s
-      retries: 10
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
+  # API do backend (Spring Boot). A stack completa sobe com `up -d`;
+  # só a infra: `up -d postgres redis rabbitmq`.
   api:
     build:
       context: ../../apps/api
+    restart: unless-stopped
+    init: true
     environment:
       DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: auxilio_casamento
-      DB_USER: auxilio
-      DB_PASSWORD: auxilio
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-auxilio_casamento}
+      DB_USER: ${POSTGRES_USER:-auxilio}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em infra/compose/.env (copie de .env.example)}
       REDIS_HOST: redis
-      REDIS_PORT: 6379
+      REDIS_PORT: "6379"
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      JWT_SECRET: change-me-in-production-please
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD em infra/compose/.env (copie de .env.example)}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET em infra/compose/.env (copie de .env.example; >= 32 chars)}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -62,6 +129,30 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      # /actuator/health é liberado pela configuração padrão do Spring Boot (200 sem token).
+      # Atenção na Etapa 2 do auth: o SecurityConfig deve manter /actuator/health em permitAll.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - backend
+      - edge
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  # Camada de dados: postgres, redis, rabbitmq + api (portas só em 127.0.0.1).
+  backend:
+  # Camada de aplicação: api + futuro front-end em dev.
+  edge:
 
 volumes:
   pgdata:
+  redisdata:
+  rabbitmqdata:

@@ -79,7 +79,9 @@ docs/
 ## 5. Testes
 
 - Framework: **JUnit 5** + **Mockito** + **AssertJ**.
-- Testes de integração: **Testcontainers** (Postgres real). Nunca usar H2 para validar comportamento de produção.
+- Testes de integração: rodam contra o ambiente do **Docker Compose** (`infra/compose/docker-compose.yml`), usando Postgres/Redis/RabbitMQ locais já subidos. Nunca usar H2 para validar comportamento de produção.
+  - Levantar antes: `docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq`
+  - Os defaults de `application.yml` já apontam para `localhost:5432` / `localhost:6379` / `localhost:5672`; Flyway aplica as migrações no banco do compose durante o teste.
 - Testes de módulo: **Spring Modulith** (`spring-modulith-starter-test`).
 - Cobertura mínima sugerida: 70% em services.
 - Nomenclatura: `*Test` (unitário), `*IT` (integração).
@@ -116,8 +118,19 @@ docs/
 
 ## 8. Docker / Infra
 
-- `infra/compose/docker-compose.yml` sobe Postgres, Redis, RabbitMQ e a API.
-- Dockerfile multi-stage (Maven build → JRE runtime).
+- `infra/compose/docker-compose.yml` sobe Postgres, Redis, RabbitMQ e a API (`up -d`).
+- Primeira vez: `cp infra/compose/.env.example infra/compose/.env` — o Compose falha com mensagem clara se faltar variável obrigatória. Detalhes em `infra/compose/README.md`.
+- Comandos:
+  ```bash
+  docker compose -f infra/compose/docker-compose.yml up -d --build                # stack completa
+  docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq  # só infra (antes dos testes)
+  docker compose -f infra/compose/docker-compose.yml down                         # mantém volumes
+  docker compose -f infra/compose/docker-compose.yml down -v                      # apaga dados
+  ```
+- Redes nomeadas: `backend` (dados + api) e `edge` (api + futuro front-end).
+  Não usar `internal: true`: o Docker não publica portas em rede interna e os testes em host precisam de `localhost:5432/6379/5672`.
+- Portas publicadas somente em `127.0.0.1`; volumes nomeados por serviço (`pgdata`, `redisdata`, `rabbitmqdata`); `restart: unless-stopped`, healthchecks e log rotativo (`10m` × `3`) em todos.
+- Dockerfile multi-stage (cache do `pom.xml` → Maven build → JRE runtime, usuário não-root).
 - Variáveis de ambiente com defaults de dev em `application.yml`; produção via env.
 - Não commitar segredos; usar `.env` (ignorado) ou secrets do orquestrador.
 
