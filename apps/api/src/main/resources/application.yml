@@ -45,6 +45,8 @@ springdoc:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:change-me-in-production-please}
+    # HS256 exige >= 256 bits (32 bytes). O valor abaixo é apenas para dev local:
+    # em produção SEMPRE injete via env JWT_SECRET (>= 32 caracteres aleatórios).
+    secret: ${JWT_SECRET:dev-only-jwt-secret-not-for-production-0123456789}
     access-ttl-minutes: 15
     refresh-ttl-days: 7
