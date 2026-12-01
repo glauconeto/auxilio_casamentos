@@ -22,19 +22,23 @@ A tabela `users` já é criada na migração `V1__init.sql`. Migrações adicion
 
 ### Tabela `users` (referência)
 
+Criada em `V1__init.sql` e estendida em `V2__auth_users.sql` (colunas `status` e `email_verified`).
+
 ```sql
 CREATE TABLE users (
-    id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    email         VARCHAR(255) NOT NULL UNIQUE,
-    name          VARCHAR(255) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,  -- gerenciado pelo módulo auth
-    avatar_url    VARCHAR(500),
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    email          VARCHAR(255) NOT NULL UNIQUE,
+    name           VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    status         VARCHAR(32)  NOT NULL DEFAULT 'ACTIVE',   -- ACTIVE | SUSPENDED | DELETED
+    email_verified BOOLEAN      NOT NULL DEFAULT FALSE,      -- V2__auth_users.sql
+    avatar_url     VARCHAR(500),                             -- pendente (V3)
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ```
 
-> `password_hash` pertence ao domínio `auth`; o módulo `users` não lê nem escreve esse campo.
+> `password_hash`, `status` e `email_verified` pertencem ao fluxo de autenticação (`auth`): o módulo `users` **não lê nem escreve** esses campos em nenhuma operação de perfil e **nunca os expõe** em DTOs. Eles só são preenchidos no registro e alterados pelo fluxo `auth`.
 
 ### Entidade JPA
 
@@ -46,12 +50,16 @@ public class User {
     @Id UUID id;
     String email;
     String name;
-    String avatarUrl;
-    Instant createdAt;
-    Instant updatedAt;
-    // password_hash NOT mapeado aqui
+    String passwordHash;   // mapeado por ser coluna da tabela; nunca exposto (sem getter público de uso externo)
+    String status;          // "ACTIVE"
+    boolean emailVerified;
+    OffsetDateTime createdAt;
+    OffsetDateTime updatedAt;
+    // avatarUrl: pendente, será adicionado em V3
 }
 ```
+
+> **Estado atual**: implementado em `com.auxiliocasamento.users.domain.User` (etapas 1-2), incluindo `status`/`email_verified`. Diferente do previsto inicialmente, `passwordHash` **é mapeado** — a coluna vive na tabela `users` e não há como mapear a entidade sem ela; a regra de domínio passa a ser: o módulo `users` não utiliza `passwordHash` em nenhuma lógica nem o expõe em DTOs.
 
 ---
 
@@ -69,12 +77,27 @@ record UpdateProfileRequest(
 ```java
 record UserResponse(
     UUID id,
-    String name,
     String email,
-    String avatarUrl,
-    Instant createdAt
+    String name,
+    String status,          // "ACTIVE"
+    boolean emailVerified
 ) {}
 ```
+
+> **Estado atual**: formato implementado em `com.auxiliocasamento.users.dto.UserResponse` (etapas 1-2). O payload previsto na visão de produto (`avatarUrl`, `createdAt`) será acrescentado em V3 junto com a coluna `avatar_url` — adição retrocompatível.
+>
+> **Proibido** incluir `passwordHash` (nunca) e, em respostas de perfil público, o e-mail (ver `GET /users/:id`).
+
+### `RegisterRequest`
+```java
+record RegisterRequest(
+    @NotBlank @Email @Size(max = 255) String email,
+    @NotBlank @Size(min = 2, max = 255) String name,
+    @NotBlank @Size(min = 8, max = 128) String password
+) {}
+```
+
+> **Estado atual**: vive em `com.auxiliocasamento.users.dto`. Alvo: mover para `com.auxiliocasamento.auth.dto`, já que registro é responsabilidade do `auth` (ver §1).
 
 ### `DeleteAccountRequest`
 ```java
@@ -120,10 +143,12 @@ Base: `/api/v1/users`
 ## 5. Regras de negócio
 
 1. O `User` é criado ao consumir o evento `UserRegisteredEvent` do módulo `auth`. Nunca criar `User` diretamente fora desse fluxo.
+   > **Estado atual**: `UserService.register()` ainda cria o `User` diretamente (etapas 1-2, transição). Próxima etapa: `auth` publica `UserRegisteredEvent` e um `UserRegisteredEventListener` neste módulo assume a criação — a regra acima passa a valer integralmente.
 2. E-mail é imutável após o cadastro (mudança de e-mail é feature futura que exige revalidação).
 3. Antes de excluir a conta, verificar que o usuário não é o único `OWNER` de algum evento ativo. Se for, impedir a exclusão ou exigir transferência de ownership.
 4. `avatarUrl` deve ser uma URL válida (HTTPS). Upload de arquivo é responsabilidade do módulo `shared` (storage).
 5. `updatedAt` é atualizado automaticamente em qualquer PATCH.
+6. `passwordHash`, `status` e `emailVerified` nunca são lidos, escritos ou expostos por este módulo fora do fluxo de registro/`auth`.
 
 ---
 
@@ -148,19 +173,27 @@ Base: `/api/v1/users`
 ```
 com.auxiliocasamento.users/
   api/
-    UserController.java
+    UserController.java            # pendente
   application/
     UserService.java
-    UserRegisteredEventListener.java
+    UserRegisteredEventListener.java  # pendente (etapa do módulo auth)
+    EmailAlreadyInUseException.java   # atual
+    UserNotFoundException.java         # atual
   domain/
     User.java
-  infrastructure/
-    UserRepository.java
+    UserRepository.java            # atual: repository no pacote domain
+  infrastructure/                  # vazio hoje
   dto/
-    UpdateProfileRequest.java
+    RegisterRequest.java           # atual → mover para auth/dto
+    UpdateProfileRequest.java      # pendente
     UserResponse.java
-    DeleteAccountRequest.java
+    DeleteAccountRequest.java      # pendente
 ```
+
+> **Desvios em relação ao alvo**:
+> - `UserRepository` está em `domain/` (não em `infrastructure/`). Mantido assim: com Spring Data, a interface do repositório é considerada parte da abstração de persistência do domínio.
+> - `EmailAlreadyInUseException` e `UserNotFoundException` estão em `application/` e não em uma pasta de exceções — padrão adotado nas etapas 1-2 e mantido nos próximos módulos.
+> - Não existem controllers nem `UserRegisteredEventListener` ainda.
 
 ---
 
@@ -169,7 +202,10 @@ com.auxiliocasamento.users/
 | Classe | Situação | HTTP |
 |--------|----------|------|
 | `UserNotFoundException` | Usuário não encontrado | 404 |
+| `EmailAlreadyInUseException` | E-mail já cadastrado (hoje neste módulo) | 409 |
 | `CannotDeleteLastOwnerException` | Único owner de evento ativo | 409 |
+
+> `EmailAlreadyInUseException` migra para `auth` quando o registro passar a ser orquestrado por lá (ver §5.1).
 
 ---
 

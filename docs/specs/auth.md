@@ -35,37 +35,46 @@ Este módulo **não** gerencia dados de perfil além do básico de autenticaçã
 
 ## 3. Modelo de dados
 
-### Tabela `auth_refresh_tokens`
+### Tabela `refresh_tokens`
+
+> Implementada na migração `V2__auth_users.sql` (a spec original previa `auth_refresh_tokens`; o nome adotado foi `refresh_tokens`, alinhado ao prefixo já usado em `V1__init.sql`).
 
 ```sql
-CREATE TABLE auth_refresh_tokens (
+CREATE TABLE refresh_tokens (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    token_hash  VARCHAR(64) NOT NULL UNIQUE,  -- SHA-256 hex do token opaco
+    token_hash  VARCHAR(128) NOT NULL UNIQUE,  -- SHA-256 hex do token opaco
     expires_at  TIMESTAMPTZ NOT NULL,
-    revoked     BOOLEAN NOT NULL DEFAULT FALSE,
+    revoked_at  TIMESTAMPTZ,                  -- NULL = ativo
+    user_agent  VARCHAR(255),
+    ip          VARCHAR(64),
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_refresh_tokens_user ON auth_refresh_tokens(user_id);
-CREATE INDEX idx_refresh_tokens_hash ON auth_refresh_tokens(token_hash);
+CREATE INDEX idx_refresh_tokens_user ON refresh_tokens(user_id);
+CREATE INDEX idx_refresh_tokens_hash ON refresh_tokens(token_hash);
 ```
 
-> Migração: `V2__auth_refresh_tokens.sql`
+> A revogação é registrada por **data** (`revoked_at`), não por flag booleana — permite auditoria de quando o token foi revogado. `user_agent`/`ip` são opcionais e servem a detecção de uso suspeito.
 
 ### Entidade JPA
 
 ```java
 // com.auxiliocasamento.auth.domain.RefreshToken
 @Entity
-@Table(name = "auth_refresh_tokens")
+@Table(name = "refresh_tokens")
 public class RefreshToken {
     @Id UUID id;
     UUID userId;
     String tokenHash;
-    Instant expiresAt;
-    boolean revoked;
-    Instant createdAt;
+    OffsetDateTime expiresAt;
+    OffsetDateTime revokedAt;   // null = ativo
+    String userAgent;
+    String ip;
+    OffsetDateTime createdAt;
+
+    public boolean isRevoked() { return revokedAt != null; }
+    public boolean isExpired() { return expiresAt.isBefore(OffsetDateTime.now()); }
 }
 ```
 
@@ -76,11 +85,13 @@ public class RefreshToken {
 ### `RegisterRequest`
 ```java
 record RegisterRequest(
-    @NotBlank @Email String email,
-    @NotBlank @Size(min = 2, max = 150) String name,
-    @NotBlank @Size(min = 8, max = 72) String password
+    @NotBlank @Email @Size(max = 255) String email,
+    @NotBlank @Size(min = 2, max = 255) String name,
+    @NotBlank @Size(min = 8, max = 128) String password
 ) {}
 ```
+
+> **Estado atual**: implementado em `com.auxiliocasamento.users.dto.RegisterRequest` (etapas 1-2). Alvo: mover para `com.auxiliocasamento.auth.dto` junto com a implementação do módulo `auth`, mantendo os mesmos limites de validação.
 
 ### `LoginRequest`
 ```java
@@ -135,6 +146,8 @@ Base: `/api/v1/auth`
 - **201 Created**: `AuthResponse`
 - **409 Conflict**: e-mail já cadastrado (`EMAIL_ALREADY_IN_USE`)
 - **422 Unprocessable Entity**: validação do DTO
+- **Fluxo alvo**: `auth` valida os dados e publica `UserRegisteredEvent`; o módulo `users` consome o evento e cria o registro `User` (ver §11).
+  > **Estado atual**: a criação ainda acontece em `com.auxiliocasamento.users.application.UserService.register()` (etapas 1-2), que também faz o hash da senha. A extração para o fluxo por evento é a próxima etapa deste módulo.
 
 ### `POST /auth/login`
 - **Body**: `LoginRequest`
@@ -185,6 +198,7 @@ Endpoints públicos (permitAll):
   GET  /rsvp/**
   GET  /api/v1/registry/public/**
   GET  /api/v1/registry/*/reserve  (POST, anônimo)
+  GET  /actuator/health            (healthcheck do container Docker — ver infra/compose)
 
 Endpoints autenticados:
   Tudo mais em /api/v1/**
@@ -200,26 +214,31 @@ Session: STATELESS
 
 ```
 com.auxiliocasamento.auth/
-  api/
+  api/                            # pendente (Etapa 4)
     AuthController.java
   application/
-    AuthService.java
-    JwtService.java
-    RefreshTokenService.java
+    JwtService.java               # feito (Etapa 1)
+    RefreshTokenService.java      # feito (Etapa 1)
+    AuthService.java              # pendente (Etapa 3)
+    InvalidTokenException.java
+    InvalidRefreshTokenException.java
+    IssuedRefreshToken.java
   domain/
-    RefreshToken.java           # entidade JPA
-    Role.java                   # enum
-  infrastructure/
-    RefreshTokenRepository.java
+    RefreshToken.java             # feito (Etapa 1)
+    RefreshTokenRepository.java   # feito (Etapa 1)
+    Role.java                     # feito (Etapa 1)
+  infrastructure/                 # pendente (Etapa 2)
     SecurityConfig.java
     JwtAuthenticationFilter.java
   dto/
-    RegisterRequest.java
-    LoginRequest.java
-    RefreshRequest.java
-    AuthResponse.java
-    UserSummaryResponse.java
+    LoginRequest.java             # feito (Etapa 1)
+    RefreshRequest.java           # feito (Etapa 1)
+    AuthResponse.java             # feito (Etapa 1)
+    UserSummaryResponse.java      # feito (Etapa 1)
+    RegisterRequest.java          # hoje em users/dto → mover aqui na Etapa 3
 ```
+
+> **Desvio em relação ao alvo original**: `RefreshTokenRepository` vive em `domain/`, não em `infrastructure/` — mesmo padrão adotado no módulo `users` (`UserRepository` em `domain/`).
 
 ---
 
