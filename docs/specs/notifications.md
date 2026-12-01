@@ -8,7 +8,7 @@
 ## 1. Responsabilidades
 
 - Receber eventos de domínio dos outros módulos e enfileirar notificações.
-- Enviar e-mails via provedor externo (SendGrid / Resend / SES — a definir).
+- Enviar e-mails via Resend (provedor definido).
 - Rastrear status de envio (enfileirado / enviado / falhou).
 - Fornecer templates de mensagens.
 
@@ -26,7 +26,7 @@ NotificationEventListener
       │
       ▼
 NotificationDispatchService
-      │  (v1: síncrono via ApplicationEvent; v2: fila RabbitMQ)
+      │  (v1: síncrono via ApplicationEvent; v2: fila RabbitMQ — já previsto na infra)
       ▼
 EmailSenderService → Provedor externo
       │
@@ -123,7 +123,7 @@ Na v1, o módulo **não expõe endpoints REST**. Todas as notificações são di
 2. **Retries**: até 3 tentativas com backoff exponencial (1s → 2s → 4s). Após 3 falhas, `status = FAILED`. Registrar `last_error`.
 3. **Idempotência**: antes de enfileirar, checar se já existe `notification_log` com mesmo `type` + `recipient_email` + `event_id` em `QUEUED`/`SENT` nos últimos 60 minutos. Ignorar duplicata silenciosamente.
 4. **Templates**: HTML gerenciado com Thymeleaf. Um template por `NotificationType` em `src/main/resources/templates/notifications/`.
-5. **Provedor de e-mail**: abstraído pela interface `EmailSenderService`. Implementação inicial via SMTP; troca por SDK sem mudar o restante do módulo.
+5. **Provedor de e-mail**: Resend. Abstraído pela interface `EmailSenderService` — a implementação `ResendEmailSenderService` usa a API REST do Resend (HTTP POST com `Authorization: Bearer <RESEND_API_KEY>`). Troca de provedor não muda o restante do módulo.
 
 ---
 
@@ -135,7 +135,7 @@ app:
     email:
       from: noreply@auxiliocasamento.com
       from-name: Auxílio ao Casamento
-      provider: smtp        # smtp | sendgrid | resend (env: NOTIFICATION_EMAIL_PROVIDER)
+      provider: resend        # resend (definido); env: RESEND_API_KEY
     retry:
       max-attempts: 3
       initial-delay-ms: 1000

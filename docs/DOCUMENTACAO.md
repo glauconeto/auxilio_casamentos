@@ -473,13 +473,15 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 - `staging` (espelho de prod, dados sintéticos).
 - `prod`.
 
-### 13.2 Infra inicial (proposta)
-- Containers Docker; orquestração via Docker Compose (v1) → Kubernetes (se escalar).
-- Banco PostgreSQL gerenciado (RDS/Supabase/Neon) ou self-hosted.
-- Redis gerenciado.
-- Storage S3/R2.
-- CDN para assets do front.
-- CI/CD: GitHub Actions (lint, testes, build, deploy).
+### 13.2 Infra inicial (decidida)
+- Containers Docker; orquestração via Docker Compose (servidor doméstico, fases dev/staging/prod inicial).
+- Banco PostgreSQL self-hosted no servidor doméstico.
+- Redis self-hosted (cache de dashboard e sessão de refresh token).
+- RabbitMQ self-hosted (mensageria entre módulos — notificações assíncronas).
+- Storage S3/R2 (a definir provedor; Cloudflare R2 preferido pelo custo zero de egress).
+- CDN para assets do front (Cloudflare Pages ou similar).
+- CI/CD: GitHub Actions (lint, testes, build, deploy via SSH para o servidor doméstico).
+- Provedor de e-mail transacional: Resend.
 
 ### 13.3 Backup e DR
 - Backup diário do Postgres (retenção 30 dias).
@@ -547,16 +549,18 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 
 - [x] Stack back-end: Spring Boot + Spring Modulith (Java).
 - [x] Stack front-end: React 18 + Vite + TypeScript.
-- [x] Componentes UI: shadcn/ui.
+- [x] Componentes UI: shadcn/ui (React).
 - [x] Animações: Framer Motion.
-- [ ] Build: Maven vs. Gradle (Kotlin DSL).
-- [ ] Mensageria: RabbitMQ vs. Redis.
-- [ ] Provedor de hospedagem e banco.
-- [ ] Provedor de e-mail/transacional.
-- [ ] Estratégia de auth (próprio vs. serviço).
-- [ ] Monorepo vs. repos separados.
-- [ ] Suporte a múltiplos casamentos por conta (sim, já previsto no modelo).
-- [ ] Nível de anonimato na reserva de presentes.
+- [x] Mensageria: RabbitMQ (dead-letter queue, replay, múltiplos módulos).
+- [x] Hospedagem inicial: servidor doméstico (self-hosted) via Docker Compose.
+- [x] Banco inicial: PostgreSQL self-hosted no servidor doméstico.
+- [x] Provedor de e-mail: Resend (free tier 3k/mês, API simples, sem configuração SMTP).
+- [x] Estratégia de auth: próprio (Spring Security + JWT access + refresh opaco).
+- [x] Suporte a múltiplos casamentos por conta: sim (já previsto no modelo de dados).
+- [x] Nível de anonimato na reserva de presentes: nome visível ao casal, e-mail oculto até data do casamento.
+- [ ] Build: Maven (já em uso) vs. Gradle (Kotlin DSL) — Maven mantido por enquanto.
+- [ ] Monorepo vs. repos separados — monorepo mantido por ora.
+- [ ] Infra em cloud (fase futura): provider a definir quando sair do servidor doméstico.
 
 ---
 
