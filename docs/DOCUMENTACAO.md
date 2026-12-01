@@ -558,8 +558,8 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 - [x] Estratégia de auth: próprio (Spring Security + JWT access + refresh opaco).
 - [x] Suporte a múltiplos casamentos por conta: sim (já previsto no modelo de dados).
 - [x] Nível de anonimato na reserva de presentes: nome visível ao casal, e-mail oculto até data do casamento.
-- [ ] Build: Maven (já em uso) vs. Gradle (Kotlin DSL) — Maven mantido por enquanto.
-- [ ] Monorepo vs. repos separados — monorepo mantido por ora.
+- [x] Build: Maven (mantido — já em uso, sem motivo concreto para migrar).
+- [x] Monorepo vs. repos separados: monorepo. Repos separados só fazem sentido se os módulos virarem microsserviços independentes com times distintos.
 - [ ] Infra em cloud (fase futura): provider a definir quando sair do servidor doméstico.
 
 ---
