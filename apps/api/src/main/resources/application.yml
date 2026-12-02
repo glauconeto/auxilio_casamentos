@@ -44,6 +44,9 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  cors:
+    # Origins do front-end separadas por vírgula (Vite dev = 5173).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   jwt:
     # HS256 exige >= 256 bits (32 bytes). O valor abaixo é apenas para dev local:
     # em produção SEMPRE injete via env JWT_SECRET (>= 32 caracteres aleatórios).

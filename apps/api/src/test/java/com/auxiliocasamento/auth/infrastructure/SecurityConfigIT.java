@@ -1,0 +1,116 @@
+package com.auxiliocasamento.auth.infrastructure;
+
+import com.auxiliocasamento.auth.application.JwtService;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Contrato HTTP da cadeia de segurança (spec {@code auth.md} §7 e
+ * {@code shared.md} §2). Usa o Docker Compose para a aplicação subir.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class SecurityConfigIT {
+
+    private static final String FRONT_ORIGIN = "http://localhost:5173";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private JwtService jwtService;
+
+    @Test
+    @DisplayName("healthcheck é público (usado pelo container Docker)")
+    void healthPublico() throws Exception {
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    @DisplayName("rota protegida sem token → 401 no envelope padrão")
+    void semToken() throws Exception {
+        mvc.perform(get("/api/v1/__test/whoami"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.error.message").value("Autenticação necessária"));
+    }
+
+    @Test
+    @DisplayName("token inválido → 401 informando o motivo, sem criar sessão")
+    void tokenInvalido() throws Exception {
+        mvc.perform(get("/api/v1/__test/whoami")
+                        .header("Authorization", "Bearer nao-e-um-jwt"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.error.message").value("Access token inválido ou expirado"));
+    }
+
+    @Test
+    @DisplayName("token válido → 200 com o userId e sem sessão (stateless)")
+    void tokenValido() throws Exception {
+        UUID userId = UUID.randomUUID();
+        MvcResult result = mvc.perform(get("/api/v1/__test/whoami")
+                        .header("Authorization", "Bearer " + jwtService.generateAccessToken(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(userId.toString()))
+                .andReturn();
+
+        assertThat(result.getRequest().getSession(false)).isNull();
+    }
+
+    @Test
+    @DisplayName("rotas públicas respondem sem token (404 do recurso, não 401)")
+    void rotasPublicas() throws Exception {
+        mvc.perform(get("/rsvp/qualquer-link"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+
+        // CSRF desabilitado: POST sem token CSRF não pode virar 403
+        mvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/registry/*/reserve é anônimo (spec auth.md §7)")
+    void registryReserveAnonimo() throws Exception {
+        mvc.perform(post("/api/v1/registry/qualquer/reserve"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("CORS: origin do front-end liberada, outras bloqueadas")
+    void cors() throws Exception {
+        mvc.perform(options("/api/v1/__test/whoami")
+                        .header("Origin", FRONT_ORIGIN)
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", FRONT_ORIGIN));
+
+        mvc.perform(options("/api/v1/__test/whoami")
+                        .header("Origin", "http://evil.example")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+}
