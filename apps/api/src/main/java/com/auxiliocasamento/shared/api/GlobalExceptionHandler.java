@@ -23,8 +23,9 @@ import java.util.Map;
  * Tratamento centralizado de exceções (spec {@code shared.md} §2).
  *
  * <p>Sempre devolve o envelope {@link ErrorResponse} com {@code code} em
- * SNAKE_UPPER_CASE. Exceções de domínio de cada módulo são mapeadas pelo próprio
- * handler ou por um advice do módulo — este cobre apenas os casos globais.
+ * SNAKE_UPPER_CASE. Exceções de domínio de cada módulo estendem
+ * {@link ApiException} e são mapeadas aqui por ele — sem que este módulo
+ * precise conhecer os tipos dos demais.
  *
  * <p>Observação: as exceções de segurança lançadas durante a cadeia de filtros do
  * Spring Security (401/403) nunca chegam aqui; elas são formatadas pelos
@@ -89,6 +90,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ErrorResponse.of("UNAUTHORIZED", "Autenticação necessária"));
+    }
+
+    /** Exceção de domínio de qualquer módulo (status + code declarados na própria exceção). */
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> handleApi(ApiException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(ErrorResponse.of(ex.getCode(), ex.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

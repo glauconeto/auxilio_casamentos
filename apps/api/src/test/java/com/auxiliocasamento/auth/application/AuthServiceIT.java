@@ -1,0 +1,168 @@
+package com.auxiliocasamento.auth.application;
+
+import com.auxiliocasamento.auth.dto.AuthResponse;
+import com.auxiliocasamento.auth.dto.LoginRequest;
+import com.auxiliocasamento.auth.dto.RegisterRequest;
+import com.auxiliocasamento.auth.dto.UserSummaryResponse;
+import com.auxiliocasamento.shared.api.ApiException;
+import com.auxiliocasamento.users.api.UserAuthApi;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
+/**
+ * Fluxo real de autenticação contra o ambiente do Docker Compose
+ * (Postgres + Flyway + Redis). Subir antes:
+ * {@code docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq}
+ *
+ * <p>Sem {@code @Transactional}: cada caso comita de verdade (dados únicos por
+ * teste — e-mails e IPs gerados na hora), como em produção.
+ */
+@SpringBootTest
+class AuthServiceIT {
+
+    /** Janela grande só para este contexto: o teste de rate limit não pode
+     *  ser atingido por virada de janela de 60s no meio da execução. */
+    @DynamicPropertySource
+    static void janelaDeRateLimit(DynamicPropertyRegistry registry) {
+        registry.add("app.security.login-rate-limit.window-seconds", () -> 3600);
+    }
+
+    private static final String UA = "authservice-it/1.0";
+
+    @Autowired
+    private AuthService authService;
+
+    @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private UserAuthApi userAuthApi;
+
+    private static String novoEmail() {
+        return "it-" + UUID.randomUUID() + "@example.com";
+    }
+
+    private static String novoIp() {
+        // IP por teste: isola o contador de rate limit no Redis entre os casos
+        return "ip-" + UUID.randomUUID();
+    }
+
+    @Test
+    @DisplayName("register cria a conta (via evento) e o login em seguida funciona")
+    void registerECriaConta() {
+        String email = novoEmail();
+        String ip = novoIp();
+
+        AuthResponse registered = authService.register(
+                new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), ip, UA);
+
+        UUID userId = jwtService.getUserId(registered.accessToken());
+        assertThat(registered.user()).isEqualTo(new UserSummaryResponse(userId, "Ana Silva", email));
+        assertThat(registered.refreshToken()).hasSize(64);
+        assertThat(userAuthApi.findByEmail(email)).isPresent();
+
+        // prova de ponta a ponta: a linha existe com o hash correto
+        AuthResponse login = authService.login(new LoginRequest(email, "senha-secreta-1"), ip, UA);
+        assertThat(jwtService.getUserId(login.accessToken())).isEqualTo(userId);
+    }
+
+    @Test
+    @DisplayName("register duplicado → 409 EMAIL_ALREADY_IN_USE")
+    void registerDuplicado() {
+        String email = novoEmail();
+        authService.register(new RegisterRequest(email, "Ana", "senha-secreta-1"), novoIp(), UA);
+
+        assertThatThrownBy(() -> authService.register(
+                new RegisterRequest(email, "Outra", "senha-secreta-2"), novoIp(), UA))
+                .isInstanceOfSatisfying(EmailAlreadyInUseException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("EMAIL_ALREADY_IN_USE"));
+    }
+
+    @Test
+    @DisplayName("credenciais inválidas → 401 com a mesma mensagem nos dois casos")
+    void credenciaisInvalidas() {
+        String email = novoEmail();
+        String ip = novoIp();
+        authService.register(new RegisterRequest(email, "Ana", "senha-secreta-1"), ip, UA);
+
+        Throwable senhaErrada = catchThrowable(() ->
+                authService.login(new LoginRequest(email, "senha-errada-99"), ip, UA));
+        Throwable emailInexistente = catchThrowable(() ->
+                authService.login(new LoginRequest(novoEmail(), "qualquer-senha"), ip, UA));
+
+        assertThat(senhaErrada).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(emailInexistente).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(emailInexistente).hasMessage(senhaErrada.getMessage());
+    }
+
+    @Test
+    @DisplayName("11ª tentativa de login no minuto → 429 RATE_LIMITED (contagem no Redis)")
+    void rateLimitDeLogin() {
+        String ip = novoIp();
+        LoginRequest alvo = new LoginRequest(novoEmail(), "senha1234"); // e-mail inexistente: sem bcrypt
+
+        for (int tentativa = 0; tentativa < 10; tentativa++) {
+            assertThatThrownBy(() -> authService.login(alvo, ip, UA))
+                    .isInstanceOf(InvalidCredentialsException.class);
+        }
+        assertThatThrownBy(() -> authService.login(alvo, ip, UA))
+                .isInstanceOfSatisfying(LoginRateLimitExceededException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("RATE_LIMITED"));
+    }
+
+    @Test
+    @DisplayName("refresh rotaciona; reutilizar o token antigo → 401")
+    void refreshRotacionaNaoPermiteReuso() {
+        String ip = novoIp();
+        AuthResponse registered = authService.register(
+                new RegisterRequest(novoEmail(), "Ana", "senha-secreta-1"), ip, UA);
+
+        AuthResponse refreshed = authService.refresh(registered.refreshToken(), ip, UA);
+        assertThat(refreshed.refreshToken()).isNotEqualTo(registered.refreshToken());
+        assertThat(jwtService.getUserId(refreshed.accessToken()))
+                .isEqualTo(jwtService.getUserId(registered.accessToken()));
+
+        assertThatThrownBy(() -> authService.refresh(registered.refreshToken(), ip, UA))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+    }
+
+    @Test
+    @DisplayName("logout revoga o refresh token (e é idempotente)")
+    void logoutRevoga() {
+        String ip = novoIp();
+        AuthResponse registered = authService.register(
+                new RegisterRequest(novoEmail(), "Ana", "senha-secreta-1"), ip, UA);
+
+        authService.logout(registered.refreshToken());
+        assertThatThrownBy(() -> authService.refresh(registered.refreshToken(), ip, UA))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+
+        authService.logout(registered.refreshToken()); // segunda vez: no-op
+    }
+
+    @Test
+    @DisplayName("/auth/me devolve a identidade; token de usuário inexistente → 401")
+    void me() {
+        String email = novoEmail();
+        AuthResponse registered = authService.register(
+                new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), novoIp(), UA);
+        UUID userId = jwtService.getUserId(registered.accessToken());
+
+        assertThat(authService.me(userId))
+                .isEqualTo(new UserSummaryResponse(userId, "Ana Silva", email));
+
+        assertThatThrownBy(() -> authService.me(UUID.randomUUID()))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("INVALID_TOKEN"));
+    }
+}

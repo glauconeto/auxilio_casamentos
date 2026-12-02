@@ -1,0 +1,256 @@
+package com.auxiliocasamento.auth.application;
+
+import com.auxiliocasamento.auth.dto.AuthResponse;
+import com.auxiliocasamento.auth.dto.LoginRequest;
+import com.auxiliocasamento.auth.dto.RegisterRequest;
+import com.auxiliocasamento.auth.dto.UserSummaryResponse;
+import com.auxiliocasamento.auth.infrastructure.LoginRateLimiter;
+import com.auxiliocasamento.users.api.UserAuthApi;
+import com.auxiliocasamento.users.api.UserCredentials;
+import com.auxiliocasamento.users.api.UserRegisteredEvent;
+import com.auxiliocasamento.users.api.UserSummary;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * Regras do {@link AuthService} (spec {@code auth.md} §10 — casos de erro
+ * incluídos). Banco e Redis ficam de fora: dependências mockadas.
+ */
+class AuthServiceTest {
+
+    private static final String IP = "203.0.113.10";
+    private static final String UA = "unit-test/1.0";
+
+    private UserAuthApi userAuthApi;
+    private PasswordEncoder passwordEncoder;
+    private RefreshTokenService refreshTokenService;
+    private ApplicationEventPublisher eventPublisher;
+    private LoginRateLimiter rateLimiter;
+    private AuthService authService;
+
+    private final JwtService jwtService =
+            new JwtService("unit-test-secret-0123456789abcdef", 15);
+
+    @BeforeEach
+    void setUp() {
+        userAuthApi = mock(UserAuthApi.class);
+        passwordEncoder = new BCryptPasswordEncoder(4); // força baixa só para velocidade do teste
+        refreshTokenService = mock(RefreshTokenService.class);
+        eventPublisher = mock(ApplicationEventPublisher.class);
+        rateLimiter = mock(LoginRateLimiter.class);
+        authService = new AuthService(
+                userAuthApi, passwordEncoder, jwtService, refreshTokenService, eventPublisher, rateLimiter);
+    }
+
+    // ---------------------------------------------------------------- registro
+
+    @Test
+    @DisplayName("register: normaliza e-mail/nome, publica o evento com hash e emite o par de tokens")
+    void registerPublicaEventoETokens() {
+        UUID userId = UUID.randomUUID();
+        when(userAuthApi.existsByEmail("novo@example.com")).thenReturn(false);
+        when(userAuthApi.findByEmail("novo@example.com")).thenReturn(Optional.of(
+                new UserCredentials(userId, "novo@example.com", "Nova", "$2a$4$hash", true)));
+        when(refreshTokenService.issue(eq(userId), eq(UA), eq(IP)))
+                .thenReturn(new IssuedRefreshToken("refresh-1", userId, OffsetDateTime.now().plusDays(7)));
+
+        AuthResponse response = authService.register(
+                new RegisterRequest("  NOVO@Example.COM ", "  Nova  ", "senha1234"), IP, UA);
+
+        ArgumentCaptor<UserRegisteredEvent> captor = ArgumentCaptor.forClass(UserRegisteredEvent.class);
+        verify(eventPublisher).publishEvent(captor.capture());
+        UserRegisteredEvent event = captor.getValue();
+        assertThat(event.email()).isEqualTo("novo@example.com");
+        assertThat(event.name()).isEqualTo("Nova");
+        assertThat(event.passwordHash()).isNotEqualTo("senha1234").startsWith("$2a");
+
+        assertThat(jwtService.getUserId(response.accessToken())).isEqualTo(userId);
+        assertThat(response.refreshToken()).isEqualTo("refresh-1");
+        assertThat(response.expiresIn()).isEqualTo(900);
+        assertThat(response.user()).isEqualTo(new UserSummaryResponse(userId, "Nova", "novo@example.com"));
+    }
+
+    @Test
+    @DisplayName("register com e-mail já cadastrado → 409 sem publicar evento")
+    void registerDuplicado() {
+        when(userAuthApi.existsByEmail("duplicado@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.register(
+                new RegisterRequest("duplicado@example.com", "Nome", "senha1234"), IP, UA))
+                .isInstanceOfSatisfying(EmailAlreadyInUseException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("EMAIL_ALREADY_IN_USE"));
+
+        verifyNoInteractions(eventPublisher, refreshTokenService);
+    }
+
+    @Test
+    @DisplayName("corrida de e-mail único (constraint no listener) → 409, não 500")
+    void registerCorridaDeEmailUnico() {
+        when(userAuthApi.existsByEmail(anyString())).thenReturn(false);
+        doThrow(new DataIntegrityViolationException("users_email_key"))
+                .when(eventPublisher).publishEvent(any(Object.class));
+
+        assertThatThrownBy(() -> authService.register(
+                new RegisterRequest("corrida@example.com", "Nome", "senha1234"), IP, UA))
+                .isInstanceOf(EmailAlreadyInUseException.class);
+    }
+
+    @Test
+    @DisplayName("register sem listener que crie a conta → falha ruidosa (não emite token fantasma)")
+    void registerSemCriacaoDaConta() {
+        when(userAuthApi.existsByEmail(anyString())).thenReturn(false);
+        when(userAuthApi.findByEmail(anyString())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.register(
+                new RegisterRequest("fantasma@example.com", "Nome", "senha1234"), IP, UA))
+                .isInstanceOf(IllegalStateException.class);
+
+        verifyNoInteractions(refreshTokenService);
+    }
+
+    // ------------------------------------------------------------------- login
+
+    @Test
+    @DisplayName("login válido → consome a tentativa do rate limit e emite tokens")
+    void loginValido() {
+        UUID userId = UUID.randomUUID();
+        String hash = passwordEncoder.encode("senha-secreta");
+        when(userAuthApi.findByEmail("pessoa@example.com"))
+                .thenReturn(Optional.of(new UserCredentials(
+                        userId, "pessoa@example.com", "Pessoa", hash, true)));
+        when(refreshTokenService.issue(eq(userId), eq(UA), eq(IP)))
+                .thenReturn(new IssuedRefreshToken("refresh-2", userId, OffsetDateTime.now().plusDays(7)));
+
+        AuthResponse response = authService.login(
+                new LoginRequest("  PESSOA@Example.com ", "senha-secreta"), IP, UA);
+
+        verify(rateLimiter).check(IP);
+        assertThat(jwtService.getUserId(response.accessToken())).isEqualTo(userId);
+        assertThat(response.refreshToken()).isEqualTo("refresh-2");
+    }
+
+    @Test
+    @DisplayName("senha errada e e-mail inexistente → 401 com a MESMA mensagem (sem enumeração)")
+    void credenciaisInvalidasSemVazarInformacao() {
+        UUID userId = UUID.randomUUID();
+        when(userAuthApi.findByEmail("pessoa@example.com"))
+                .thenReturn(Optional.of(new UserCredentials(
+                        userId, "pessoa@example.com", "Pessoa", passwordEncoder.encode("senha-certa"), true)));
+
+        Throwable senhaErrada = catchThrowable(() -> authService.login(
+                new LoginRequest("pessoa@example.com", "outra-senha"), IP, UA));
+        Throwable emailInexistente = catchThrowable(() -> authService.login(
+                new LoginRequest("nao-existe@example.com", "qualquer"), IP, UA));
+
+        assertThat(senhaErrada).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(emailInexistente).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(emailInexistente).hasMessage(senhaErrada.getMessage());
+        verifyNoInteractions(refreshTokenService);
+    }
+
+    @Test
+    @DisplayName("conta inativa (SUSPENDED/DELETED) não autentica, mesmo com a senha correta")
+    void loginContaInativa() {
+        when(userAuthApi.findByEmail("suspenso@example.com")).thenReturn(Optional.of(
+                new UserCredentials(UUID.randomUUID(), "suspenso@example.com", "Sus",
+                        passwordEncoder.encode("senha-certa"), false)));
+
+        assertThatThrownBy(() -> authService.login(
+                new LoginRequest("suspenso@example.com", "senha-certa"), IP, UA))
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    @DisplayName("rate limit estourado → 429 antes de qualquer consulta de credencial")
+    void loginBloqueadoPeloRateLimit() {
+        doThrow(new LoginRateLimitExceededException()).when(rateLimiter).check(IP);
+
+        assertThatThrownBy(() -> authService.login(
+                new LoginRequest("alvo@example.com", "senha1234"), IP, UA))
+                .isInstanceOfSatisfying(LoginRateLimitExceededException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("RATE_LIMITED"));
+
+        verifyNoInteractions(userAuthApi, refreshTokenService);
+    }
+
+    // ----------------------------------------------------------------- refresh
+
+    @Test
+    @DisplayName("refresh: rotaciona o token e devolve novo par para o mesmo usuário")
+    void refreshRotaciona() {
+        UUID userId = UUID.randomUUID();
+        when(refreshTokenService.rotate("antigo", UA, IP))
+                .thenReturn(new IssuedRefreshToken("novo", userId, OffsetDateTime.now().plusDays(7)));
+        when(userAuthApi.findById(userId))
+                .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa")));
+
+        AuthResponse response = authService.refresh("antigo", IP, UA);
+
+        assertThat(response.refreshToken()).isEqualTo("novo");
+        assertThat(jwtService.getUserId(response.accessToken())).isEqualTo(userId);
+        assertThat(response.user()).isEqualTo(
+                new UserSummaryResponse(userId, "Pessoa", "pessoa@example.com"));
+    }
+
+    @Test
+    @DisplayName("refresh com token inválido/revogado → 401 sem consultar o usuário")
+    void refreshInvalido() {
+        when(refreshTokenService.rotate(anyString(), anyString(), anyString()))
+                .thenThrow(new InvalidRefreshTokenException());
+
+        assertThatThrownBy(() -> authService.refresh("lixo", IP, UA))
+                .isInstanceOfSatisfying(InvalidRefreshTokenException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("INVALID_REFRESH_TOKEN"));
+
+        verifyNoInteractions(userAuthApi);
+    }
+
+    // ------------------------------------------------------- logout e /auth/me
+
+    @Test
+    @DisplayName("logout revoga o refresh token apresentado")
+    void logoutRevoga() {
+        authService.logout("token-qualquer");
+        verify(refreshTokenService).revoke("token-qualquer");
+    }
+
+    @Test
+    @DisplayName("/auth/me devolve o resumo do usuário autenticado")
+    void meRetornaResumo() {
+        UUID userId = UUID.randomUUID();
+        when(userAuthApi.findById(userId))
+                .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa")));
+
+        assertThat(authService.me(userId))
+                .isEqualTo(new UserSummaryResponse(userId, "Pessoa", "pessoa@example.com"));
+    }
+
+    @Test
+    @DisplayName("/auth/me com conta já excluída → 401 (o token deixa de valer)")
+    void meContaExcluida() {
+        assertThatThrownBy(() -> authService.me(UUID.randomUUID()))
+                .isInstanceOf(InvalidTokenException.class);
+    }
+}

@@ -1,61 +1,62 @@
 package com.auxiliocasamento.users.application;
 
+import com.auxiliocasamento.users.api.UserAuthApi;
+import com.auxiliocasamento.users.api.UserCredentials;
+import com.auxiliocasamento.users.api.UserSummary;
 import com.auxiliocasamento.users.domain.User;
 import com.auxiliocasamento.users.domain.UserRepository;
-import com.auxiliocasamento.users.dto.RegisterRequest;
-import com.auxiliocasamento.users.dto.UserResponse;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Serviço do módulo {@code users}; implementa a API pública consumida pelo
+ * {@code auth} (spec {@code users.md} §8/§11).
+ *
+ * <p>O registro de contas <strong>não</strong> é mais feito aqui: o módulo
+ * {@code auth} publica {@link com.auxiliocasamento.users.api.UserRegisteredEvent}
+ * e o {@link UserRegisteredEventListener} cria a linha (spec {@code users.md} §5.1).
+ * Operações de perfil (nome/avatar, exclusão LGPD) virão com o {@code UserController}.
+ */
 @Service
-public class UserService {
+public class UserService implements UserAuthApi {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
-    @Transactional
-    public UserResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.email())) {
-            throw new EmailAlreadyInUseException(request.email());
-        }
-        User user = new User(
-                request.email().toLowerCase().trim(),
-                request.name().trim(),
-                passwordEncoder.encode(request.password())
-        );
-        User saved = userRepository.save(user);
-        return toResponse(saved);
-    }
-
+    @Override
     @Transactional(readOnly = true)
-    public UserResponse findById(UUID id) {
-        return userRepository.findById(id)
-                .map(this::toResponse)
-                .orElseThrow(() -> new UserNotFoundException(id));
+    public boolean existsByEmail(String email) {
+        return userRepository.existsByEmail(email);
     }
 
+    @Override
     @Transactional(readOnly = true)
-    public UserResponse findByEmail(String email) {
-        return userRepository.findByEmail(email.toLowerCase().trim())
-                .map(this::toResponse)
-                .orElseThrow(() -> new UserNotFoundException(email));
+    public Optional<UserCredentials> findByEmail(String email) {
+        return userRepository.findByEmail(email).map(this::toCredentials);
     }
 
-    private UserResponse toResponse(User user) {
-        return new UserResponse(
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findById(UUID id) {
+        return userRepository.findById(id).map(this::toSummary);
+    }
+
+    private UserCredentials toCredentials(User user) {
+        return new UserCredentials(
                 user.getId(),
                 user.getEmail(),
                 user.getName(),
-                user.getStatus(),
-                user.isEmailVerified()
-        );
+                user.getPasswordHash(),
+                "ACTIVE".equals(user.getStatus()));
+    }
+
+    private UserSummary toSummary(User user) {
+        return new UserSummary(user.getId(), user.getEmail(), user.getName());
     }
 }

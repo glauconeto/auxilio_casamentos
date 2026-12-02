@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
+import org.springframework.http.HttpStatus;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,6 +43,18 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/api/v1/boom")
         void boom() {
             throw new IllegalStateException("estourou");
+        }
+
+        @GetMapping("/api/v1/api-ex")
+        void apiException() {
+            throw new FakeApiException();
+        }
+    }
+
+    /** Exceção de domínio simulada — exercita o mapeamento genérico de ApiException. */
+    static class FakeApiException extends ApiException {
+        FakeApiException() {
+            super(HttpStatus.CONFLICT, "FAKE_CONFLICT", "conflito de teste");
         }
     }
 
@@ -90,5 +104,14 @@ class GlobalExceptionHandlerTest {
         mvc.perform(get("/api/v1/nao-existe"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("ApiException de domínio → status e code declarados na própria exceção")
+    void excecaoDeDominio() throws Exception {
+        mvc.perform(get("/api/v1/api-ex"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("FAKE_CONFLICT"))
+                .andExpect(jsonPath("$.error.message").value("conflito de teste"));
     }
 }
