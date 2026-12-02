@@ -214,8 +214,9 @@ Session: STATELESS
 
 ```
 com.auxiliocasamento.auth/
-  api/                            # pendente (Etapa 4)
-    AuthController.java
+  api/
+    AuthenticatedUser.java        # feito (Etapa 2) — principal + currentUserId()
+    AuthController.java           # pendente (Etapa 4)
   application/
     JwtService.java               # feito (Etapa 1)
     RefreshTokenService.java      # feito (Etapa 1)
@@ -227,9 +228,11 @@ com.auxiliocasamento.auth/
     RefreshToken.java             # feito (Etapa 1)
     RefreshTokenRepository.java   # feito (Etapa 1)
     Role.java                     # feito (Etapa 1)
-  infrastructure/                 # pendente (Etapa 2)
-    SecurityConfig.java
-    JwtAuthenticationFilter.java
+  infrastructure/
+    SecurityConfig.java           # feito (Etapa 2)
+    JwtAuthenticationFilter.java  # feito (Etapa 2)
+    JsonAuthenticationEntryPoint.java  # feito (Etapa 2) — 401 no envelope padrão
+    JsonAccessDeniedHandler.java      # feito (Etapa 2) — 403 no envelope padrão
   dto/
     LoginRequest.java             # feito (Etapa 1)
     RefreshRequest.java           # feito (Etapa 1)
@@ -239,6 +242,8 @@ com.auxiliocasamento.auth/
 ```
 
 > **Desvio em relação ao alvo original**: `RefreshTokenRepository` vive em `domain/`, não em `infrastructure/` — mesmo padrão adotado no módulo `users` (`UserRepository` em `domain/`).
+>
+> Os handlers JSON de 401/403 vivem no `auth/infrastructure` porque dependem do atributo de requisição definido pelo filtro JWT; o envelope em si (`ErrorResponse`) é do `shared`.
 
 ---
 

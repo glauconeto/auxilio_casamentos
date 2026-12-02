@@ -42,13 +42,17 @@ record ErrorDetail(
 | `MethodArgumentNotValidException` | `VALIDATION_ERROR` | 422 |
 | `ConstraintViolationException` | `VALIDATION_ERROR` | 422 |
 | `HttpMessageNotReadableException` | `MALFORMED_REQUEST` | 400 |
-| `MethodNotAllowedException` | `METHOD_NOT_ALLOWED` | 405 |
-| `NoResourceFoundException` | `NOT_FOUND` | 404 |
+| `HttpRequestMethodNotSupportedException` | `METHOD_NOT_ALLOWED` | 405 |
+| `NoHandlerFoundException` / `NoResourceFoundException` | `NOT_FOUND` | 404 |
 | `AccessDeniedException` (Spring Security) | `FORBIDDEN` | 403 |
 | `AuthenticationException` (Spring Security) | `UNAUTHORIZED` | 401 |
 | Qualquer `RuntimeException` não mapeada | `INTERNAL_ERROR` | 500 |
 
-Exceções de domínio de cada módulo são mapeadas pelo próprio handler via `@ExceptionHandler` especializado ou registradas centralmente por convenção.
+> Exceções de domínio de cada módulo são mapeadas pelo próprio handler via `@ExceptionHandler` especializado ou registradas centralmente por convenção.
+>
+> **Implementado**: `com.auxiliocasamento.shared.api.GlobalExceptionHandler` (Etapa 2 do auth).
+>
+> **401/403 vinda da cadeia de filtros do Spring Security** nunca chegam ao advice — são formatados por `JsonAuthenticationEntryPoint` / `JsonAccessDeniedHandler` (módulo `auth`) com o mesmo envelope. O filtro JWT registra o motivo do 401 no atributo `auth.error`, e o entry point o usa na mensagem.
 
 #### Exemplo de resposta de validação (422)
 
@@ -232,9 +236,10 @@ public final class Constants {
 
 ```
 com.auxiliocasamento.shared/
+  package-info.java              # @ApplicationModule(type = Type.OPEN) — ver nota abaixo
   api/
     GlobalExceptionHandler.java
-    RequestLoggingFilter.java
+    RequestLoggingFilter.java    # pendente
   dto/
     ErrorResponse.java
     ErrorDetail.java
@@ -257,6 +262,15 @@ com.auxiliocasamento.shared/
     DecimalScaleValidator.java
   Constants.java
 ```
+
+> **Nota (Etapa 2)**: o Spring Modulith só permite que outros módulos acessem os tipos expostos de um módulo — por padrão, os de pacotes `api`. Como `shared` é consumido por **todos** os módulos em vários pacotes (`dto`, `util`, `storage`, `validation`), ele é declarado como módulo **aberto** no `package-info.java`:
+>
+> ```java
+> @ApplicationModule(type = ApplicationModule.Type.OPEN, displayName = "Shared")
+> package com.auxiliocasamento.shared;
+> ```
+>
+> Sem isso, `ApplicationModules.verify()` falha (ex.: `auth` dependendo de `shared.dto.ErrorResponse`). Módulos abertos não escondem internals e ficam fora da detecção de ciclos — adequado para uma base de utilitários. `shared` continua **não dependendo** de nenhum módulo de negócio.
 
 ---
 
