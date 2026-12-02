@@ -48,9 +48,9 @@ record ErrorDetail(
 | `AuthenticationException` (Spring Security) | `UNAUTHORIZED` | 401 |
 | Qualquer `RuntimeException` não mapeada | `INTERNAL_ERROR` | 500 |
 
-> Exceções de domínio de cada módulo são mapeadas pelo próprio handler via `@ExceptionHandler` especializado ou registradas centralmente por convenção.
+> **Exceções de domínio (Etapa 3)**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code` — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente. Assim o `shared` conhece o **contrato** (envelope), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
 >
-> **Implementado**: `com.auxiliocasamento.shared.api.GlobalExceptionHandler` (Etapa 2 do auth).
+> **Implementado**: `com.auxiliocasamento.shared.api.GlobalExceptionHandler` (Etapa 2 do auth; mapeamento de `ApiException` na Etapa 3).
 >
 > **401/403 vinda da cadeia de filtros do Spring Security** nunca chegam ao advice — são formatados por `JsonAuthenticationEntryPoint` / `JsonAccessDeniedHandler` (módulo `auth`) com o mesmo envelope. O filtro JWT registra o motivo do 401 no atributo `auth.error`, e o entry point o usa na mensagem.
 
@@ -239,6 +239,7 @@ com.auxiliocasamento.shared/
   package-info.java              # @ApplicationModule(type = Type.OPEN) — ver nota abaixo
   api/
     GlobalExceptionHandler.java
+    ApiException.java              # base das exceções de domínio (Etapa 3) — ver §2
     RequestLoggingFilter.java    # pendente
   dto/
     ErrorResponse.java
@@ -263,7 +264,7 @@ com.auxiliocasamento.shared/
   Constants.java
 ```
 
-> **Nota (Etapa 2)**: o Spring Modulith só permite que outros módulos acessem os tipos expostos de um módulo — por padrão, os de pacotes `api`. Como `shared` é consumido por **todos** os módulos em vários pacotes (`dto`, `util`, `storage`, `validation`), ele é declarado como módulo **aberto** no `package-info.java`:
+> **Nota (Etapa 2, corrigida na Etapa 3)**: o Spring Modulith só permite que outros módulos acessem os tipos **expostos** de um módulo. Módulos *fechados* expõem por padrão apenas os tipos do **pacote raiz** — subpacotes (como `api/`) precisam de `@NamedInterface` no `package-info.java` (ver `users.md` §8). Como `shared` é consumido por **todos** os módulos em vários pacotes (`dto`, `util`, `storage`, `validation`), ele é declarado como módulo **aberto** no `package-info.java`:
 >
 > ```java
 > @ApplicationModule(type = ApplicationModule.Type.OPEN, displayName = "Shared")

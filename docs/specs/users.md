@@ -38,7 +38,7 @@ CREATE TABLE users (
 );
 ```
 
-> `password_hash`, `status` e `email_verified` pertencem ao fluxo de autenticação (`auth`): o módulo `users` **não lê nem escreve** esses campos em nenhuma operação de perfil e **nunca os expõe** em DTOs. Eles só são preenchidos no registro e alterados pelo fluxo `auth`.
+> `password_hash`, `status` e `email_verified` pertencem ao fluxo de autenticação (`auth`): o módulo `users` **não os utiliza em nenhuma operação de perfil** e **nunca os expõe em DTOs de perfil**. No registro (Etapa 3) o `UserRegisteredEventListener` persiste o hash vindo do `auth`, e `UserCredentials` (`users/api`) é a **única** projeção que o carrega — exclusivamente para o módulo `auth`.
 
 ### Entidade JPA
 
@@ -143,7 +143,7 @@ Base: `/api/v1/users`
 ## 5. Regras de negócio
 
 1. O `User` é criado ao consumir o evento `UserRegisteredEvent` do módulo `auth`. Nunca criar `User` diretamente fora desse fluxo.
-   > **Estado atual**: `UserService.register()` ainda cria o `User` diretamente (etapas 1-2, transição). Próxima etapa: `auth` publica `UserRegisteredEvent` e um `UserRegisteredEventListener` neste módulo assume a criação — a regra acima passa a valer integralmente.
+   > **Implementado (Etapa 3)**: `UserService.register()` foi removido; `UserRegisteredEventListener` (`users/application`) recebe o evento e persiste a linha com `saveAndFlush` na mesma transação do registro. O `auth` faz a pré-checagem de unicidade e trata a corrida de e-mail (constraint UNIQUE → 409).
 2. E-mail é imutável após o cadastro (mudança de e-mail é feature futura que exige revalidação).
 3. Antes de excluir a conta, verificar que o usuário não é o único `OWNER` de algum evento ativo. Se for, impedir a exclusão ou exigir transferência de ownership.
 4. `avatarUrl` deve ser uma URL válida (HTTPS). Upload de arquivo é responsabilidade do módulo `shared` (storage).
@@ -156,7 +156,9 @@ Base: `/api/v1/users`
 
 | Evento | Publicado por | Ação |
 |--------|--------------|------|
-| `UserRegisteredEvent` | `auth` | Cria o registro `User` no banco |
+| `UserRegisteredEvent` | `auth` | Cria o registro `User` no banco (`UserRegisteredEventListener`, Etapa 3) |
+
+> **Nota (Etapa 3)**: a **classe** do evento vive em `users/api` (módulo dono do agregado), mas quem **publica** é o `auth`. Se fosse declarada em `auth`, o listener aqui criaria a dependência inversa `users → auth` e o Spring Modulith reprovaria o ciclo com `auth → users` (leitura de credenciais) — ver `auth.md` §11.
 
 ---
 
@@ -173,18 +175,21 @@ Base: `/api/v1/users`
 ```
 com.auxiliocasamento.users/
   api/
+    package-info.java              # @NamedInterface — expõe o pacote (Etapa 3; ver nota)
     UserController.java            # pendente
+    UserAuthApi.java               # feito (Etapa 3) — API consumida pelo auth
+    UserRegisteredEvent.java       # feito (Etapa 3) — declarado aqui, publicado pelo auth
+    UserCredentials.java           # feito (Etapa 3) — id/nome/e-mail/hash/active p/ login
+    UserSummary.java               # feito (Etapa 3) — identidade p/ /auth/me e refresh
   application/
-    UserService.java
-    UserRegisteredEventListener.java  # pendente (etapa do módulo auth)
-    EmailAlreadyInUseException.java   # atual
+    UserService.java               # atual → implementa UserAuthApi (Etapa 3); register() removido
+    UserRegisteredEventListener.java  # feito (Etapa 3)
     UserNotFoundException.java         # atual
   domain/
     User.java
     UserRepository.java            # atual: repository no pacote domain
   infrastructure/                  # vazio hoje
   dto/
-    RegisterRequest.java           # atual → mover para auth/dto
     UpdateProfileRequest.java      # pendente
     UserResponse.java
     DeleteAccountRequest.java      # pendente
@@ -192,8 +197,9 @@ com.auxiliocasamento.users/
 
 > **Desvios em relação ao alvo**:
 > - `UserRepository` está em `domain/` (não em `infrastructure/`). Mantido assim: com Spring Data, a interface do repositório é considerada parte da abstração de persistência do domínio.
-> - `EmailAlreadyInUseException` e `UserNotFoundException` estão em `application/` e não em uma pasta de exceções — padrão adotado nas etapas 1-2 e mantido nos próximos módulos.
-> - Não existem controllers nem `UserRegisteredEventListener` ainda.
+> - `EmailAlreadyInUseException` e `UserNotFoundException` estavam em `application/`; na Etapa 3 a primeira **migrou para `auth/application`** (quem verifica a unicidade é o `auth`) e a segunda permanece aqui (uso futuro do `UserController`).
+> - `RegisterRequest` **migrou para `auth/dto`** na Etapa 3 — registro é responsabilidade do `auth` (ver §1).
+> - **Nota (Etapa 3)**: `users/api` leva `@NamedInterface` no `package-info.java` — módulos *fechados* do Spring Modulith só expõem por padrão os tipos do pacote raiz; sem a anotação, o `auth` seria reprovado no `ApplicationModules.verify()` ao consumir `UserAuthApi`/`UserRegisteredEvent` ("depend on non-exposed type").
 
 ---
 
@@ -202,10 +208,8 @@ com.auxiliocasamento.users/
 | Classe | Situação | HTTP |
 |--------|----------|------|
 | `UserNotFoundException` | Usuário não encontrado | 404 |
-| `EmailAlreadyInUseException` | E-mail já cadastrado (hoje neste módulo) | 409 |
+| `EmailAlreadyInUseException` | E-mail já cadastrado — **migrou para `auth/application`** na Etapa 3 (o `auth` pré-verifica a unicidade no registro) | 409 |
 | `CannotDeleteLastOwnerException` | Único owner de evento ativo | 409 |
-
-> `EmailAlreadyInUseException` migra para `auth` quando o registro passar a ser orquestrado por lá (ver §5.1).
 
 ---
 
@@ -213,15 +217,19 @@ com.auxiliocasamento.users/
 
 | Tipo | Cobertura mínima |
 |------|-----------------|
-| `UserServiceTest` (unitário) | Atualização de perfil, exclusão (happy path + restrições) |
-| `UserRegisteredEventListenerTest` | Criação de User ao receber evento |
-| `UserControllerIT` (`@WebMvcTest`) | Contrato HTTP dos endpoints |
+| `UserServiceTest` (unitário) | Atualização de perfil, exclusão (happy path + restrições) — **pendente** (operações de perfil vêm com o `UserController`) |
+| `UserRegisteredEventListenerTest` ✅ Etapa 3 (2 casos, unitário) | Criação de `User` a partir do evento (campos + status ACTIVE) e propagação da violação de unicidade para o publicador |
+| `AuthServiceIT` (compose) ✅ Etapa 3 | Fluxo ponta a ponta do registro via evento (o `users` é exercitado pelo `auth`) |
+| `UserControllerIT` (`@WebMvcTest`) | Contrato HTTP dos endpoints — **pendente** |
 | Módulo (`ApplicationModules.verify()`) | Sem dependências circulares |
 
 ---
 
 ## 11. Dependências inter-módulo
 
-- **Consome evento de**: `auth` (`UserRegisteredEvent`)
+- **Consome evento de**: `auth` (`UserRegisteredEvent` — classe declarada em `users/api`, ver §6)
 - **Publica evento para**: `events`, `tasks`, `notifications` (`UserDeletedEvent`)
-- **API pública**: `UserPublicApi` — interface que outros módulos usam para buscar nome/avatar por `userId` sem acessar internals.
+- **API pública**:
+  - `UserAuthApi` (`users/api`, Etapa 3) — credenciais/identidade para o `auth` (`existsByEmail`, `findByEmail`, `findById`), com as projeções `UserCredentials` e `UserSummary`;
+  - `UserPublicApi` (nome/avatar para `events`/`tasks`) — **pendente**, será adicionado quando esses módulos precisarem.
+- **Não depende de nenhum módulo**: o `users` não importa tipos do `auth` — por isso o evento é declarado aqui (ver §6).
