@@ -55,7 +55,7 @@ Corpo do `PATCH`, com dois campos. Cada um distingue **ausente**, **`null` expl�
 | `name` | preserva o valor atual | inválido (422) | espaços das pontas removidos antes de validar; 2 a 255 caracteres; em branco é inválido (422) |
 | `avatarUrl` | preserva o valor atual | remove o avatar | URI parseável, esquema `https`, host não vazio, máximo de 500 caracteres; `""` é inválido (422) |
 
-Qualquer outro campo no corpo é ignorado: e-mail, senha, `status` e `emailVerified` não são alteráveis por esta rota. A implementação precisa distinguir campo omitido de `null` explícito; Bean Validation aplicada diretamente a um record comum não expressa essa diferença.
+E-mail, senha, `passwordHash`, `status` e `emailVerified` não são alteráveis por esta rota: se enviados, são ignorados. A implementação precisa distinguir campo omitido de `null` explícito; Bean Validation aplicada diretamente a um record comum não expressa essa diferença.
 
 ### `UserResponse`
 ```java
@@ -114,7 +114,7 @@ Base: `/api/v1/users`
 - **Body**: `DeleteAccountRequest` (confirmação de senha)
 - **204 No Content**: a conta é removida de fato
 - **401**: senha incorreta
-- **409**: a pessoa é titular (`owner_id`) de algum evento (`CANNOT_DELETE_LAST_OWNER`); nada é removido. Antes é preciso transferir a titularidade ou apagar o evento (§5, regra 3)
+- **409**: a pessoa é titular (`owner_id`) de algum evento (`CANNOT_DELETE_LAST_OWNER`, nome provisório até a feature de exclusão de conta); nada é removido. Antes é preciso transferir a titularidade ou apagar o evento (§5, regra 3)
 - Cascata: os refresh tokens (`auth.md` §3) e as participações em eventos (`event_members`) são removidos junto com a conta; as demais referências ao usuário seguem a regra de chave estrangeira declarada na spec do módulo dono
 
 ### `GET /users/:id`

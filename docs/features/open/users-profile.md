@@ -84,13 +84,14 @@ Após criar a conta e autenticar-se, a pessoa precisa consultar e editar os pró
 - Depois: nome de 2 a 255 caracteres, aparado antes de validar no PATCH e no cadastro; `UserResponse` com sete campos, `status` e `emailVerified` somente leitura; regra executável para `avatarUrl`; 400 para JSON malformado; 401 `INVALID_TOKEN` para conta inexistente em `/users/me` (404 segue para `/users/:id`); `updatedAt` muda só quando algum valor muda.
 - Motivo: eliminar as contradições entre spec, registro e banco antes de implementar. A permanência de `status` e `emailVerified` na resposta será reavaliada quando o módulo `users` for finalizado.
 
-Aprovado por o responsável pelo projeto em 2026-12-03
+Aprovado pelo responsável pelo projeto em 2026-12-03
 
 ## Questões em aberto
 
 Não impedem implementar nem testar depois de desbloqueada, e nenhum critério as fixa:
 
 - `name` ou `avatarUrl` com tipo JSON diferente de string: deve ser recusado? Por padrão o desserializador converte número em texto e recusa objeto com 400.
+- Outros campos desconhecidos no corpo do `PATCH` (além de `email`, `password`, `passwordHash`, `status` e `emailVerified`): ignorar ou recusar?
 
 ## Plano
 
