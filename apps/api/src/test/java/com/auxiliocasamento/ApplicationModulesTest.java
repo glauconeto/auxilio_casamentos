@@ -27,7 +27,19 @@ class ApplicationModulesTest {
     @Tag("shared-authenticated-user.AC-04")
     @Tag("shared-authenticated-user.AV-06")
     @DisplayName("verificação passa e o users não depende do auth")
-    void usersNaoDependeDeAuth() {
+    void usersDoesNotDependOnAuth() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule users = modules.getModuleByName("users").orElseThrow();
+        assertThat(users.getDependencies(modules).containsModuleNamed("auth")).isFalse();
+    }
+
+    @Test
+    @Tag("users-profile.AC-14")
+    @Tag("users-profile.AV-28")
+    @DisplayName("com os endpoints de perfil, a verificação passa e o users segue sem depender do auth")
+    void verificationWithProfileEndpoints() {
         ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
         modules.verify();
 
