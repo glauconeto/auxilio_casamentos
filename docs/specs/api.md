@@ -139,7 +139,7 @@ Códigos `SNAKE_UPPER_CASE` retornados em `error.code`. Lista não exaustiva —
 | `EMAIL_ALREADY_IN_USE` | 409 | `auth` |
 | `INVALID_CREDENTIALS` | 401 | `auth` |
 | `INVALID_REFRESH_TOKEN` | 401 | `auth` |
-| `INVALID_TOKEN` | 401 | `auth` |
+| `INVALID_TOKEN` | 401 | `auth` / `users` |
 | `RATE_LIMITED` | 429 | `auth` |
 | `ITEM_ALREADY_RESERVED` | 409 | `registry` |
 | `INVALID_RSVP_TOKEN` | 401 | `guests` |

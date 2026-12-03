@@ -68,6 +68,8 @@ record RegisterRequest(
 ```
 
 > O registro é orquestrado pelo `auth`, por isso o DTO pertence a este módulo (`com.auxiliocasamento.auth.dto`).
+>
+> Os espaços das pontas de `name` são removidos **antes** da validação: o limite de 2 a 255 caracteres e a recusa de nome em branco valem sobre o valor aparado, que é o persistido (`users.md` §5).
 
 ### `LoginRequest`
 ```java
@@ -129,7 +131,7 @@ Os endpoints ficam em `AuthController` (`auth/api`), que valida o DTO e delega a
 - **409 Conflict**: e-mail já cadastrado (`EMAIL_ALREADY_IN_USE`)
 - **422 Unprocessable Entity**: validação do DTO
 - **429 Too Many Requests**: limite de registros por IP (`RATE_LIMITED`) — 5 req/min (`api.md` §8), consumido **antes** de qualquer trabalho
-- Fluxo (`AuthService.register()`): normaliza o e-mail (§6.5) e remove os espaços das pontas do nome; verifica a unicidade via `UserAuthApi.existsByEmail()`; gera o hash BCrypt da senha; publica `UserRegisteredEvent`. O `UserRegisteredEventListener` (módulo `users`) cria a conta na **mesma transação**, e o `auth` relê a conta para emitir os tokens (§11). Se a conta não existir após a publicação, o registro falha e nenhum token é emitido.
+- Fluxo (`AuthService.register()`): normaliza o e-mail (§6.5), com o nome já aparado antes da validação (§4); verifica a unicidade via `UserAuthApi.existsByEmail()`; gera o hash BCrypt da senha; publica `UserRegisteredEvent`. O `UserRegisteredEventListener` (módulo `users`) cria a conta na **mesma transação**, e o `auth` relê a conta para emitir os tokens (§11). Se a conta não existir após a publicação, o registro falha e nenhum token é emitido.
 - Dois registros simultâneos com o mesmo e-mail: a corrida é fechada pela constraint UNIQUE, que o `auth` converte em 409 `EMAIL_ALREADY_IN_USE`.
 
 ### `POST /auth/login`

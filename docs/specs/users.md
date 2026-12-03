@@ -36,7 +36,7 @@ O módulo é dono da tabela `users`.
 
 A exclusão de conta remove a linha (§5, regra 3); ela não usa o status `DELETED`.
 
-> `password_hash`, `status` e `email_verified` pertencem ao fluxo de autenticação (`auth`): o módulo `users` **não os utiliza em nenhuma operação de perfil** e **nunca os expõe em DTOs de perfil**. No registro, o `UserRegisteredEventListener` persiste o hash vindo do `auth`, e `UserCredentials` (`users/api`) é a **única** projeção que o carrega — exclusivamente para o módulo `auth`.
+> `password_hash` pertence ao fluxo de autenticação (`auth`): o módulo `users` **não o utiliza em nenhuma operação de perfil** e **nunca o expõe em DTOs de perfil**. `status` e `email_verified` aparecem no `UserResponse` somente para leitura: nenhuma operação de perfil os altera. No registro, o `UserRegisteredEventListener` persiste o hash vindo do `auth`, e `UserCredentials` (`users/api`) é a **única** projeção que o carrega — exclusivamente para o módulo `auth`.
 
 ### Entidade JPA
 
@@ -47,14 +47,15 @@ A entidade `com.auxiliocasamento.users.domain.User` mapeia a tabela, inclusive `
 ## 3. DTOs
 
 ### `UpdateProfileRequest`
-```java
-record UpdateProfileRequest(
-    @Size(min = 2, max = 150) String name,
-    @Size(max = 500) String avatarUrl   // URL HTTPS; null explícito remove o avatar
-) {}
-```
 
-Como a rota é `PATCH`, ambos os campos podem ser omitidos para preservar o valor atual. `name`, quando enviado, não pode ser `null` nem blank. `avatarUrl` omitido preserva o avatar; `avatarUrl: null` remove-o; uma string deve ser URL HTTPS válida. A implementação deve distinguir campo omitido de `null` explícito para ambos os campos; Bean Validation aplicada diretamente a um record comum não basta para expressar essa diferença.
+Corpo do `PATCH`, com dois campos. Cada um distingue **ausente**, **`null` explícito** e **valor**:
+
+| Campo | Ausente | `null` | String |
+|---|---|---|---|
+| `name` | preserva o valor atual | inválido (422) | espaços das pontas removidos antes de validar; 2 a 255 caracteres; em branco é inválido (422) |
+| `avatarUrl` | preserva o valor atual | remove o avatar | URI parseável, esquema `https`, host não vazio, máximo de 500 caracteres; `""` é inválido (422) |
+
+Qualquer outro campo no corpo é ignorado: e-mail, senha, `status` e `emailVerified` não são alteráveis por esta rota. A implementação precisa distinguir campo omitido de `null` explícito; Bean Validation aplicada diretamente a um record comum não expressa essa diferença.
 
 ### `UserResponse`
 ```java
@@ -62,12 +63,12 @@ record UserResponse(
     UUID id,
     String email,
     String name,
-    String status,          // "ACTIVE"
-    boolean emailVerified
+    String status,          // "ACTIVE", "SUSPENDED" ou "DELETED"; somente leitura
+    boolean emailVerified,  // somente leitura
+    String avatarUrl,       // sempre presente; null quando não há avatar
+    Instant createdAt       // ISO-8601 UTC
 ) {}
 ```
-
-O contrato de perfil inclui também `avatarUrl` (coluna `avatar_url`) e `createdAt`, como adição retrocompatível aos campos acima.
 
 > **Proibido** incluir `passwordHash` (nunca) e, em respostas de perfil público, o e-mail (ver `GET /users/:id`).
 
@@ -96,13 +97,18 @@ Base: `/api/v1/users`
 | `GET`    | `/users/:id` | ✅ Bearer | Perfil público de outro usuário (restrito) |
 
 ### `GET /users/me`
-- **200 OK**: `UserResponse`
+- **200 OK**: `UserResponse` da conta do token
+- **401**: sem access token válido (`UNAUTHORIZED`, `auth.md` §7), ou access token válido de uma conta que não existe mais (`INVALID_TOKEN`)
+- A rota não consulta o status da conta: um access token ainda válido de conta inativa é aceito (`auth.md` §6)
 
 ### `PATCH /users/me`
 - **Body**: `UpdateProfileRequest`
 - **200 OK**: `UserResponse` atualizado
-- **422**: validação
-- Campo ausente preserva o valor atual; `avatarUrl: null` remove o avatar; `name: null` é inválido.
+- **400**: JSON malformado (`MALFORMED_REQUEST`)
+- **401**: como em `GET /users/me`
+- **422**: validação (`VALIDATION_ERROR`); nenhum campo é alterado
+- Altera somente a conta do token, identificada pelo `AuthenticatedUser` (`shared.md` §13); a rota não aceita identificador de usuário
+- Campo ausente preserva o valor atual; `avatarUrl: null` remove o avatar; `name: null` é inválido
 
 ### `DELETE /users/me`
 - **Body**: `DeleteAccountRequest` (confirmação de senha)
@@ -123,9 +129,10 @@ Base: `/api/v1/users`
 1. O `User` é criado ao consumir o evento `UserRegisteredEvent` do módulo `auth`. Nunca criar `User` diretamente fora desse fluxo. O `UserRegisteredEventListener` (`users/application`) recebe o evento de forma síncrona e persiste a linha na mesma transação do registro, com o `INSERT` executado durante o tratamento do evento. O `auth` faz a pré-checagem de unicidade do e-mail e trata a corrida entre registros simultâneos (constraint `UNIQUE` → 409).
 2. E-mail é imutável após o cadastro (a mudança de e-mail exige revalidação e fica para uma versão posterior).
 3. A exclusão de conta é remoção real da linha. O banco a bloqueia (`events.owner_id` com `ON DELETE RESTRICT`) enquanto a pessoa for titular de qualquer evento existente: antes é preciso transferir a titularidade ou apagar o evento (`events.md` §5). O `users` declara uma interface (porta) para saber se a pessoa é titular de algum evento, e o `events` a implementa; o `users` não chama o `events`, pois isso criaria ciclo entre módulos (ADR-008).
-4. `avatarUrl`, quando informado como string, deve ser uma URL válida (HTTPS); `null` explícito remove o avatar e campo ausente preserva o valor. Upload de arquivo é responsabilidade do módulo `shared` (storage).
-5. `updatedAt` é atualizado automaticamente em qualquer PATCH.
-6. `passwordHash`, `status` e `emailVerified` nunca são lidos, escritos ou expostos por este módulo fora do fluxo de registro/`auth`.
+4. `avatarUrl`, quando informado como string, deve ser uma URI parseável, com esquema `https`, host não vazio e no máximo 500 caracteres; `""` é inválido. `null` explícito remove o avatar e campo ausente preserva o valor. Upload de arquivo é responsabilidade do módulo `shared` (storage).
+5. `updatedAt` muda somente quando algum valor da conta muda: um PATCH vazio ou que repete os valores atuais não o altera.
+6. `passwordHash` só é gravado no fluxo de registro e só sai do módulo para o `auth` (`UserCredentials`); operações de perfil não o leem, não o alteram e não o expõem. `status` e `emailVerified` são expostos no `UserResponse` somente para leitura; operações de perfil não os alteram.
+7. Nome: os espaços das pontas são removidos **antes** da validação, no cadastro (`auth.md` §4) e no PATCH; o valor aparado deve ter de 2 a 255 caracteres, não pode ficar em branco e é o que se persiste.
 
 ---
 
@@ -165,7 +172,8 @@ Os pacotes seguem as convenções do `AGENTS.md` §3.2, com estas regras própri
 
 | Classe | Situação | HTTP |
 |--------|----------|------|
-| `UserNotFoundException` | Usuário não encontrado | 404 |
+| `UserNotFoundException` | Usuário não encontrado (`GET /users/:id`) | 404 |
+| Exceção própria do `users` (código `INVALID_TOKEN`) | Access token válido de uma conta que não existe mais, em `/users/me` | 401 |
 | `CannotDeleteLastOwnerException` | Exclusão de conta de quem é titular de algum evento | 409 |
 
 O e-mail já cadastrado (409) é tratado pelo `auth` (`EmailAlreadyInUseException`, `auth.md` §9).
@@ -176,7 +184,7 @@ O e-mail já cadastrado (409) é tratado pelo `auth` (`EmailAlreadyInUseExceptio
 
 | Tipo | Cobertura mínima |
 |------|-----------------|
-| `UserServiceTest` (unitário) | Atualização de perfil, exclusão (happy path + restrições) |
+| `UserServiceTest` (unitário) | Atualização de perfil (aplicação seletiva, `updatedAt`, conta inexistente), exclusão (happy path + restrições) |
 | `UserRegisteredEventListenerTest` (unitário) | Criação de `User` a partir do evento (campos + status `ACTIVE`) e propagação da violação de unicidade para o publicador |
 | `AuthServiceIT` (integração, Compose) | Fluxo ponta a ponta do registro via evento (o `users` é exercitado pelo `auth`) |
 | `UserControllerIT` (integração com API e PostgreSQL/Compose) | Contrato HTTP e persistência do perfil e da exclusão de conta |
