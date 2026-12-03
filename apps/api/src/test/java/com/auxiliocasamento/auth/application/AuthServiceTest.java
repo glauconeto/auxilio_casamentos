@@ -11,6 +11,7 @@ import com.auxiliocasamento.users.api.UserRegisteredEvent;
 import com.auxiliocasamento.users.api.UserSummary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -67,6 +68,9 @@ class AuthServiceTest {
     // ---------------------------------------------------------------- registro
 
     @Test
+    @Tag("auth-core.AC-03")
+    @Tag("auth-core.AC-23")
+    @Tag("auth-core.AV-03")
     @DisplayName("register: normaliza e-mail/nome, publica o evento com hash e emite o par de tokens")
     void registerPublicaEventoETokens() {
         UUID userId = UUID.randomUUID();
@@ -94,6 +98,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-08")
+    @Tag("auth-core.AV-13")
     @DisplayName("rate limit de registro estourado → 429 antes de qualquer consulta")
     void registerBloqueadoPeloRateLimit() {
         doThrow(new RateLimitExceededException(30)).when(rateLimiter).check("register", IP);
@@ -107,6 +113,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-05")
+    @Tag("auth-core.AV-08")
     @DisplayName("register com e-mail já cadastrado → 409 sem publicar evento")
     void registerDuplicado() {
         when(userAuthApi.existsByEmail("duplicado@example.com")).thenReturn(true);
@@ -120,6 +128,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-05")
+    @Tag("auth-core.AV-09")
     @DisplayName("corrida de e-mail único (constraint no listener) → 409, não 500")
     void registerCorridaDeEmailUnico() {
         when(userAuthApi.existsByEmail(anyString())).thenReturn(false);
@@ -132,6 +142,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-06")
+    @Tag("auth-core.AV-10")
     @DisplayName("register sem listener que crie a conta → falha ruidosa (não emite token fantasma)")
     void registerSemCriacaoDaConta() {
         when(userAuthApi.existsByEmail(anyString())).thenReturn(false);
@@ -147,6 +159,8 @@ class AuthServiceTest {
     // ------------------------------------------------------------------- login
 
     @Test
+    @Tag("auth-core.AC-09")
+    @Tag("auth-core.AV-15")
     @DisplayName("login válido → consome a tentativa do rate limit e emite tokens")
     void loginValido() {
         UUID userId = UUID.randomUUID();
@@ -166,6 +180,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-10")
+    @Tag("auth-core.AV-18")
     @DisplayName("senha errada e e-mail inexistente → 401 com a MESMA mensagem (sem enumeração)")
     void credenciaisInvalidasSemVazarInformacao() {
         UUID userId = UUID.randomUUID();
@@ -185,6 +201,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-11")
+    @Tag("auth-core.AV-19")
     @DisplayName("conta inativa (SUSPENDED/DELETED) não autentica, mesmo com a senha correta")
     void loginContaInativa() {
         when(userAuthApi.findByEmail("suspenso@example.com")).thenReturn(Optional.of(
@@ -197,6 +215,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-12")
+    @Tag("auth-core.AV-22")
     @DisplayName("rate limit estourado → 429 antes de qualquer consulta de credencial")
     void loginBloqueadoPeloRateLimit() {
         doThrow(new RateLimitExceededException(30)).when(rateLimiter).check("login", IP);
@@ -212,6 +232,8 @@ class AuthServiceTest {
     // ----------------------------------------------------------------- refresh
 
     @Test
+    @Tag("auth-core.AC-13")
+    @Tag("auth-core.AV-25")
     @DisplayName("refresh: rotaciona o token e devolve novo par para o mesmo usuário")
     void refreshRotaciona() {
         UUID userId = UUID.randomUUID();
@@ -229,6 +251,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-15")
+    @Tag("auth-core.AV-30")
     @DisplayName("refresh com token inválido/revogado → 401 sem consultar o usuário")
     void refreshInvalido() {
         when(refreshTokenService.rotate(anyString(), anyString(), anyString()))
@@ -244,6 +268,8 @@ class AuthServiceTest {
     // ------------------------------------------------------- logout e /auth/me
 
     @Test
+    @Tag("auth-core.AC-17")
+    @Tag("auth-core.AV-35")
     @DisplayName("logout revoga o refresh token apresentado")
     void logoutRevoga() {
         authService.logout("token-qualquer");
@@ -251,6 +277,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-19")
+    @Tag("auth-core.AV-39")
     @DisplayName("/auth/me devolve o resumo do usuário autenticado")
     void meRetornaResumo() {
         UUID userId = UUID.randomUUID();
@@ -262,6 +290,8 @@ class AuthServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-21")
+    @Tag("auth-core.AV-40")
     @DisplayName("/auth/me com conta já excluída → 401 (o token deixa de valer)")
     void meContaExcluida() {
         assertThatThrownBy(() -> authService.me(UUID.randomUUID()))

@@ -1,6 +1,7 @@
 package com.auxiliocasamento.shared.api;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -59,6 +60,8 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @Tag("auth-core.AC-31")
+    @Tag("auth-core.AV-59")
     @DisplayName("validação de DTO → 422 VALIDATION_ERROR com details por campo")
     void validacao() throws Exception {
         mvc.perform(post("/api/v1/dummy")
@@ -72,6 +75,8 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @Tag("auth-core.AC-32")
+    @Tag("auth-core.AV-60")
     @DisplayName("corpo ilegível → 400 MALFORMED_REQUEST")
     void corpoMalformado() throws Exception {
         mvc.perform(post("/api/v1/dummy")
@@ -82,6 +87,8 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @Tag("auth-core.AC-33")
+    @Tag("auth-core.AV-61")
     @DisplayName("método não suportado → 405 METHOD_NOT_ALLOWED")
     void metodoNaoSuportado() throws Exception {
         mvc.perform(get("/api/v1/dummy").contentType(MediaType.APPLICATION_JSON))
@@ -90,6 +97,8 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @Tag("auth-core.AC-34")
+    @Tag("auth-core.AV-63")
     @DisplayName("erro não tratado → 500 INTERNAL_ERROR sem vazar a mensagem interna")
     void erroInterno() throws Exception {
         mvc.perform(get("/api/v1/boom"))
@@ -99,6 +108,8 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @Tag("auth-core.AC-33")
+    @Tag("auth-core.AV-62")
     @DisplayName("recurso inexistente → 404 NOT_FOUND")
     void naoEncontrado() throws Exception {
         mvc.perform(get("/api/v1/nao-existe"))
@@ -107,6 +118,8 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @Tag("auth-core.AC-35")
+    @Tag("auth-core.AV-64")
     @DisplayName("ApiException de domínio → status e code declarados na própria exceção")
     void excecaoDeDominio() throws Exception {
         mvc.perform(get("/api/v1/api-ex"))

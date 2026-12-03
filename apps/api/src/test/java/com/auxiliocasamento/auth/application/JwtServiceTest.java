@@ -1,6 +1,7 @@
 package com.auxiliocasamento.auth.application;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -16,6 +17,8 @@ class JwtServiceTest {
     private final JwtService jwtService = new JwtService(SECRET, 15);
 
     @Test
+    @Tag("auth-core.AC-22")
+    @Tag("auth-core.AV-42")
     @DisplayName("emite token assinado cujo subject é o userId")
     void emiteTokenComSubjectCorreto() {
         UUID userId = UUID.randomUUID();
@@ -28,6 +31,8 @@ class JwtServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-22")
+    @Tag("auth-core.AV-43")
     @DisplayName("access token não contém dados além de sub/iat/exp")
     void payloadMinimal() {
         String token = jwtService.generateAccessToken(UUID.randomUUID());
@@ -40,6 +45,8 @@ class JwtServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-23")
+    @Tag("auth-core.AV-44")
     @DisplayName("expira em 15 minutos (600 s) — config padrão")
     void expiresIn() {
         assertThat(jwtService.getExpiresInSeconds()).isEqualTo(15 * 60);
@@ -47,6 +54,8 @@ class JwtServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-24")
+    @Tag("auth-core.AV-45")
     @DisplayName("token não assinado por nós é rejeitado")
     void tokenDeOutroSigner() {
         JwtService attacker = new JwtService(SECRET + "-other", 15);
@@ -58,6 +67,8 @@ class JwtServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-24")
+    @Tag("auth-core.AV-46")
     @DisplayName("token adulterado (payload trocado) é rejeitado")
     void tokenAdulterado() {
         String valid = jwtService.generateAccessToken(UUID.randomUUID());
@@ -69,6 +80,8 @@ class JwtServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-24")
+    @Tag("auth-core.AV-47")
     @DisplayName("lixo/expirado nunca propaga a exceção original do jjwt")
     void lixoNaoPropagaJjwt() {
         assertThatThrownBy(() -> jwtService.getUserId("nao-e-um-jwt"))
@@ -78,6 +91,8 @@ class JwtServiceTest {
     }
 
     @Test
+    @Tag("auth-core.AC-24")
+    @Tag("auth-core.AV-48")
     @DisplayName("token expirado é rejeitado (TTL = 0)")
     void tokenExpirado() {
         JwtService expired = new JwtService(SECRET, 0);

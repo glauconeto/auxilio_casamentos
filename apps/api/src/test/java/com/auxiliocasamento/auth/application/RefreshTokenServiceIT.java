@@ -6,6 +6,7 @@ import com.auxiliocasamento.users.domain.User;
 import com.auxiliocasamento.users.domain.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,6 +52,8 @@ class RefreshTokenServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-16")
+    @Tag("auth-core.AV-31")
     @DisplayName("emite token de 64 chars e persiste apenas o hash SHA-256")
     void emiteEArmazenaApenasHash() {
         IssuedRefreshToken issued = service.issue(userId, "curl/8", "127.0.0.1");
@@ -68,6 +71,8 @@ class RefreshTokenServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-14")
+    @Tag("auth-core.AV-26")
     @DisplayName("rotação revoga o token antigo e emite um novo para o mesmo usuário")
     void rotacaoRevogaEmiteNovo() {
         IssuedRefreshToken first = service.issue(userId, null, null);
@@ -83,6 +88,8 @@ class RefreshTokenServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-15")
+    @Tag("auth-core.AV-27")
     @DisplayName("token já revogado não pode ser rotacionado de novo")
     void tokenRevogadoNaoRotaciona() {
         IssuedRefreshToken issued = service.issue(userId, null, null);
@@ -93,6 +100,8 @@ class RefreshTokenServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-15")
+    @Tag("auth-core.AV-28")
     @DisplayName("token desconhecido é rejeitado com mensagem única (sem enumeração)")
     void tokenDesconhecido() {
         String unknown = RefreshTokenService.sha256Hex("qualquer-coisa");
@@ -103,6 +112,8 @@ class RefreshTokenServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-15")
+    @Tag("auth-core.AV-29")
     @DisplayName("token expirado é rejeitado")
     void tokenExpirado() {
         RefreshToken expired = RefreshToken.issue(
@@ -115,6 +126,8 @@ class RefreshTokenServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-18")
+    @Tag("auth-core.AV-36")
     @DisplayName("logout é idempotente")
     void logoutIdempotente() {
         IssuedRefreshToken issued = service.issue(userId, null, null);
@@ -127,6 +140,8 @@ class RefreshTokenServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-16")
+    @Tag("auth-core.AV-32")
     @DisplayName("dois usuários têm tokens independentes")
     void usuariosIndependentes() {
         UUID other = users.save(new User(

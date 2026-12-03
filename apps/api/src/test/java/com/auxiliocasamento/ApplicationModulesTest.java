@@ -1,6 +1,7 @@
 package com.auxiliocasamento;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 
@@ -12,6 +13,8 @@ import org.springframework.modulith.core.ApplicationModules;
 class ApplicationModulesTest {
 
     @Test
+    @Tag("auth-core.AC-36")
+    @Tag("auth-core.AV-65")
     @DisplayName("módulos não têm dependências circulares nem acessos a internals")
     void verifyModules() {
         ApplicationModules.of(AuxilioCasamentoApplication.class).verify();

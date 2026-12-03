@@ -2,6 +2,7 @@ package com.auxiliocasamento.auth.infrastructure;
 
 import com.auxiliocasamento.auth.application.JwtService;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -37,6 +38,8 @@ class SecurityConfigIT {
     private JwtService jwtService;
 
     @Test
+    @Tag("auth-core.AC-29")
+    @Tag("auth-core.AV-57")
     @DisplayName("healthcheck é público (usado pelo container Docker)")
     void healthPublico() throws Exception {
         mvc.perform(get("/actuator/health"))
@@ -45,6 +48,8 @@ class SecurityConfigIT {
     }
 
     @Test
+    @Tag("auth-core.AC-25")
+    @Tag("auth-core.AV-49")
     @DisplayName("rota protegida sem token → 401 no envelope padrão")
     void semToken() throws Exception {
         mvc.perform(get("/api/v1/__test/whoami"))
@@ -54,6 +59,8 @@ class SecurityConfigIT {
     }
 
     @Test
+    @Tag("auth-core.AC-26")
+    @Tag("auth-core.AV-50")
     @DisplayName("token inválido → 401 informando o motivo, sem criar sessão")
     void tokenInvalido() throws Exception {
         mvc.perform(get("/api/v1/__test/whoami")
@@ -64,6 +71,8 @@ class SecurityConfigIT {
     }
 
     @Test
+    @Tag("auth-core.AC-27")
+    @Tag("auth-core.AV-53")
     @DisplayName("token válido → 200 com o userId e sem sessão (stateless)")
     void tokenValido() throws Exception {
         UUID userId = UUID.randomUUID();
@@ -101,6 +110,8 @@ class SecurityConfigIT {
     }
 
     @Test
+    @Tag("auth-core.AC-30")
+    @Tag("auth-core.AV-58")
     @DisplayName("CORS: origin do front-end liberada, outras bloqueadas")
     void cors() throws Exception {
         mvc.perform(options("/api/v1/__test/whoami")

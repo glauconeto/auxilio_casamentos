@@ -7,6 +7,7 @@ import com.auxiliocasamento.auth.dto.UserSummaryResponse;
 import com.auxiliocasamento.shared.api.ApiException;
 import com.auxiliocasamento.users.api.UserAuthApi;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -58,6 +59,8 @@ class AuthServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-02")
+    @Tag("auth-core.AV-02")
     @DisplayName("register cria a conta (via evento) e o login em seguida funciona")
     void registerECriaConta() {
         String email = novoEmail();
@@ -77,6 +80,8 @@ class AuthServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-05")
+    @Tag("auth-core.AV-07")
     @DisplayName("register duplicado → 409 EMAIL_ALREADY_IN_USE")
     void registerDuplicado() {
         String email = novoEmail();
@@ -89,6 +94,8 @@ class AuthServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-10")
+    @Tag("auth-core.AV-17")
     @DisplayName("credenciais inválidas → 401 com a mesma mensagem nos dois casos")
     void credenciaisInvalidas() {
         String email = novoEmail();
@@ -106,6 +113,8 @@ class AuthServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-12")
+    @Tag("auth-core.AV-21")
     @DisplayName("11ª tentativa de login no minuto → 429 RATE_LIMITED (contagem no Redis)")
     void rateLimitDeLogin() {
         String ip = novoIp();
@@ -121,6 +130,9 @@ class AuthServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-13")
+    @Tag("auth-core.AC-14")
+    @Tag("auth-core.AV-24")
     @DisplayName("refresh rotaciona; reutilizar o token antigo → 401")
     void refreshRotacionaNaoPermiteReuso() {
         String ip = novoIp();
@@ -137,6 +149,9 @@ class AuthServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-17")
+    @Tag("auth-core.AC-18")
+    @Tag("auth-core.AV-34")
     @DisplayName("logout revoga o refresh token (e é idempotente)")
     void logoutRevoga() {
         String ip = novoIp();
@@ -151,6 +166,10 @@ class AuthServiceIT {
     }
 
     @Test
+    @Tag("auth-core.AC-19")
+    @Tag("auth-core.AC-21")
+    @Tag("auth-core.AV-37")
+    @Tag("auth-core.AV-38")
     @DisplayName("/auth/me devolve a identidade; token de usuário inexistente → 401")
     void me() {
         String email = novoEmail();

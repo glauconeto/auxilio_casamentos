@@ -3,6 +3,7 @@ package com.auxiliocasamento.auth.api;
 import com.auxiliocasamento.auth.dto.AuthResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -66,6 +67,9 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-01")
+    @Tag("auth-core.AC-19")
+    @Tag("auth-core.AV-01")
     @DisplayName("POST /register → 201 com tokens; /me com o access token → 200")
     void registerEMe() throws Exception {
         String email = novoEmail();
@@ -86,6 +90,8 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-05")
+    @Tag("auth-core.AV-06")
     @DisplayName("POST /register duplicado → 409 EMAIL_ALREADY_IN_USE")
     void registerDuplicado() throws Exception {
         String email = novoEmail();
@@ -100,6 +106,8 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-07")
+    @Tag("auth-core.AV-11")
     @DisplayName("POST /register com dados inválidos → 422 VALIDATION_ERROR com os campos")
     void registerInvalido() throws Exception {
         mvc.perform(post("/api/v1/auth/register")
@@ -112,6 +120,8 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-08")
+    @Tag("auth-core.AV-12")
     @DisplayName("6º registro do mesmo IP no minuto → 429 RATE_LIMITED")
     void registerRateLimit() throws Exception {
         String ip = novoIp();
@@ -134,6 +144,10 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-09")
+    @Tag("auth-core.AC-10")
+    @Tag("auth-core.AV-14")
+    @Tag("auth-core.AV-16")
     @DisplayName("POST /login → 200; senha errada → 401 com mensagem única")
     void login() throws Exception {
         String email = novoEmail();
@@ -157,6 +171,8 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-12")
+    @Tag("auth-core.AV-20")
     @DisplayName("11ª tentativa de login no mesmo IP → 429 RATE_LIMITED")
     void loginRateLimit() throws Exception {
         String ip = novoIp();
@@ -180,6 +196,9 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-13")
+    @Tag("auth-core.AC-14")
+    @Tag("auth-core.AV-23")
     @DisplayName("POST /refresh rotaciona; reutilizar o token antigo → 401")
     void refreshRotacao() throws Exception {
         String ip = novoIp();
@@ -207,6 +226,8 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-17")
+    @Tag("auth-core.AV-33")
     @DisplayName("POST /logout exige Bearer, devolve 204 e invalida o refresh token")
     void logout() throws Exception {
         String ip = novoIp();
@@ -235,6 +256,8 @@ class AuthControllerIT {
     }
 
     @Test
+    @Tag("auth-core.AC-20")
+    @Tag("auth-core.AV-41")
     @DisplayName("GET /me sem token → 401 UNAUTHORIZED")
     void meSemToken() throws Exception {
         mvc.perform(get("/api/v1/auth/me"))

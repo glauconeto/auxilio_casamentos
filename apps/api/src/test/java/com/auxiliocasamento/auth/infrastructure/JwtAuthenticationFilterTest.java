@@ -5,6 +5,7 @@ import com.auxiliocasamento.auth.application.JwtService;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -30,6 +31,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    @Tag("auth-core.AC-27")
+    @Tag("auth-core.AV-54")
     @DisplayName("token válido autentica durante a cadeia e limpa o contexto ao fim da requisição")
     void tokenValido() throws Exception {
         MockHttpServletRequest request = bearer(jwtService.generateAccessToken(userId));
@@ -47,6 +50,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    @Tag("auth-core.AC-28")
+    @Tag("auth-core.AV-55")
     @DisplayName("sem header Authorization segue sem autenticação")
     void semHeader() throws Exception {
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
@@ -59,6 +64,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    @Tag("auth-core.AC-28")
+    @Tag("auth-core.AV-56")
     @DisplayName("header que não é Bearer é ignorado")
     void headerNaoBearer() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -73,6 +80,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    @Tag("auth-core.AC-26")
+    @Tag("auth-core.AV-51")
     @DisplayName("token inválido não autentica e registra o motivo para o 401")
     void tokenInvalido() throws Exception {
         MockHttpServletRequest request = bearer("token-lixo");
@@ -87,6 +96,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    @Tag("auth-core.AC-26")
+    @Tag("auth-core.AV-52")
     @DisplayName("token de outro segredo (assinatura inválida) é rejeitado")
     void tokenDeOutroSigner() throws Exception {
         JwtService attacker = new JwtService(SECRET + "-outro", 15);

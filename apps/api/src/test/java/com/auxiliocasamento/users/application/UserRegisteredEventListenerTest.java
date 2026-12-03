@@ -4,6 +4,7 @@ import com.auxiliocasamento.users.api.UserRegisteredEvent;
 import com.auxiliocasamento.users.domain.User;
 import com.auxiliocasamento.users.domain.UserRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -26,6 +27,8 @@ class UserRegisteredEventListenerTest {
             new UserRegisteredEventListener(userRepository);
 
     @Test
+    @Tag("auth-core.AC-04")
+    @Tag("auth-core.AV-04")
     @DisplayName("evento → linha User com e-mail/nome/hash recebidos e status ACTIVE")
     void criaUserAPartirDoEvento() {
         listener.on(new UserRegisteredEvent("novo@example.com", "Nova", "$2a$12$hash-abc"));
@@ -41,6 +44,8 @@ class UserRegisteredEventListenerTest {
     }
 
     @Test
+    @Tag("auth-core.AC-04")
+    @Tag("auth-core.AV-05")
     @DisplayName("violação de unicidade propaga para quem publicou (o auth converte em 409)")
     void violacaoDeUnicidadePropaga() {
         DataIntegrityViolationException violation =
