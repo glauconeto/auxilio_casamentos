@@ -206,7 +206,7 @@ Pacotes sob `com.auxiliocasamento.auth`:
 
 | Pacote | Conteúdo |
 |---|---|
-| `api` | `AuthController`, `AuthenticatedUser` (principal, com `currentUserId()`) e o `package-info.java` do pacote |
+| `api` | `AuthController` e o `package-info.java` do pacote |
 | `application` | Casos de uso (`AuthService`), `JwtService`, `RefreshTokenService` e exceções de domínio (§9) |
 | `domain` | `RefreshToken`, `RefreshTokenRepository` e `Role` |
 | `infrastructure` | `SecurityConfig`, filtro JWT, handlers JSON de 401/403 e `RateLimiter` |
@@ -216,7 +216,7 @@ Pacotes sob `com.auxiliocasamento.auth`:
 >
 > Os handlers JSON de 401/403 vivem no `auth/infrastructure` porque dependem do atributo de requisição definido pelo filtro JWT; o envelope em si (`ErrorResponse`) é do `shared`.
 >
-> `auth/api/package-info.java` declara `@NamedInterface` — módulos *fechados* do Spring Modulith só expõem por padrão os tipos do pacote raiz; sem a anotação, `ApplicationModules.verify()` reprova outros módulos ao consumir `AuthenticatedUser` (mesma regra de `users/api`).
+> `auth/api/package-info.java` declara `@NamedInterface`: módulos *fechados* do Spring Modulith só expõem por padrão os tipos do pacote raiz (mesma regra de `users/api`). O principal `AuthenticatedUser` não fica no `auth`: pertence ao `shared` (`shared.md` §13, ADR-007).
 
 ---
 
@@ -250,7 +250,7 @@ Convenção: `*IT` usa os serviços do Docker Compose (inclui `*ControllerIT`); 
 
 ## 11. Dependências inter-módulo
 
-- **Produz**: interface pública `AuthenticatedUser` (no pacote `auth/api`, exposto com `@NamedInterface`) consumida por outros módulos para obter o `userId` corrente; e publica o evento `UserRegisteredEvent`.
+- **Produz**: o evento `UserRegisteredEvent` e, por requisição autenticada, o principal `AuthenticatedUser`, preenchido pelo filtro JWT. O tipo pertence ao `shared` (`shared.md` §13): os demais módulos obtêm o `userId` corrente sem depender do `auth` (ADR-007).
 - **Consome**: a API pública `users/api` — `UserAuthApi` (credenciais/identidade para login, registro e `/auth/me`), `UserRegisteredEvent` e as projeções `UserCredentials`/`UserSummary`. O `auth` **nunca** acessa `users/domain`.
   > **Por que o evento é declarado em `users/api`**: com leitura de credenciais, a direção `auth → users` é inevitável; se o evento fosse declarado em `auth`, o listener em `users` criaria o sentido inverso e o Spring Modulith reprovaria o **ciclo** entre módulos fechados. Declarar o evento no módulo dono do agregado (DDD: descreve a criação de um `User`) mantém uma única direção de dependência. O `users` **não depende do `auth`**.
 - **Publicação de `UserRegisteredEvent`**: o listener é síncrono, na transação do registro. O evento carrega `passwordHash`, portanto não pode usar publicação persistida (`shared.md` §12).

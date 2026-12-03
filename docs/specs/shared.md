@@ -13,6 +13,7 @@
 - Rastreio de requisição (`X-Request-Id`, MDC) e logs estruturados.
 - Mascaramento de PII.
 - Interface de storage de arquivos.
+- Principal do usuário autenticado (`AuthenticatedUser`, §13).
 - Infraestrutura de publicação de eventos (tabela `event_publication`, §12).
 
 ---
@@ -191,6 +192,7 @@ Pacotes sob `com.auxiliocasamento.shared`:
 | `infrastructure.storage` | `StorageService` e suas implementações (§4) |
 | `util` | `PiiMasker` |
 | `config` | Beans transversais, como o `PasswordEncoder` (BCrypt, `auth.md` §6) |
+| `security` | `AuthenticatedUser` (§13) |
 
 O Spring Modulith só permite que outros módulos acessem os tipos **expostos** de um módulo. Módulos *fechados* expõem por padrão apenas os tipos do **pacote raiz** — subpacotes (como `api/`) precisam de `@NamedInterface` no `package-info.java`. Como `shared` é consumido por **todos** os módulos em vários pacotes, ele é declarado como módulo **aberto** no `package-info.java`:
 
@@ -205,7 +207,7 @@ Sem isso, `ApplicationModules.verify()` falha (ex.: `auth` dependendo de `shared
 
 ## 10. Dependências inter-módulo
 
-- **Consumido por todos os módulos**: `GlobalExceptionHandler`, `ApiException`, `ErrorResponse`, `PageResponse`, `StorageService`, `PiiMasker`.
+- **Consumido por todos os módulos**: `GlobalExceptionHandler`, `ApiException`, `ErrorResponse`, `PageResponse`, `StorageService`, `PiiMasker`, `AuthenticatedUser`.
 - **Não depende de nenhum outro módulo**: regra de Spring Modulith — `shared` está na base da hierarquia e nunca importa módulos de negócio.
 
 ---
@@ -220,6 +222,7 @@ Convenção: `*IT` usa os serviços do Docker Compose; `*Test` não usa (inclui 
 | `PageResponseTest` | Conversão de `Page<T>` para `PageResponse<T>` |
 | Limite de paginação (contrato HTTP) | `size` acima do máximo → 400 `MAX_PAGE_SIZE_EXCEEDED` |
 | `PiiMaskerTest` | Mascaramento de e-mail e telefone |
+| `AuthenticatedUserTest` | Leitura do usuário corrente com e sem autenticação no contexto |
 | Storage (`*IT`) | Upload e delete contra um emulador S3 executado pelo Compose, incluído quando o storage for implementado |
 
 ---
@@ -239,3 +242,20 @@ O `shared` é dono da tabela `event_publication`, o registro de publicações de
 
 - Um listener transacional do Modulith (`@ApplicationModuleListener` ou `@TransactionalEventListener`) faz o evento ser serializado nesta tabela.
 - **Eventos que carregam segredo não podem usar publicação persistida**: é o caso de `UserRegisteredEvent`, que carrega `passwordHash`. Todos os seus listeners são síncronos (`@EventListener`).
+
+---
+
+## 13. Principal do usuário autenticado
+
+```java
+// com.auxiliocasamento.shared.security.AuthenticatedUser
+public record AuthenticatedUser(UUID id) {
+    public static AuthenticatedUser current() { ... }
+    public static UUID currentUserId() { ... }
+}
+```
+
+- O filtro JWT do `auth` autentica a requisição com este principal; `id` é o `sub` do access token.
+- Sem usuário autenticado no contexto de segurança, `current()` e `currentUserId()` lançam `IllegalStateException`.
+- O papel (RBAC) não faz parte do principal: pertence à participação em cada evento (`auth.md` §2).
+- Todo módulo obtém o usuário autenticado por este tipo; o `users` não depende do `auth` (ADR-007).

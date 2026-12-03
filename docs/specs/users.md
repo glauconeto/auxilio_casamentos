@@ -192,4 +192,4 @@ O e-mail já cadastrado (409) é tratado pelo `auth` (`EmailAlreadyInUseExceptio
   - `UserAuthApi` (`users/api`) — credenciais/identidade para o `auth` (`existsByEmail`, `findByEmail`, `findById`), com as projeções `UserCredentials` (id, e-mail, nome, hash da senha e `active`, verdadeiro somente com status `ACTIVE`) e `UserSummary` (identidade, sem hash, para `/auth/me` e refresh);
   - porta de titularidade de eventos, declarada pelo `users` e implementada pelo `events` (§5, regra 3);
   - `UserPublicApi` (nome/avatar para `events`/`tasks`), introduzida quando esses módulos precisarem.
-- **Não depende de nenhum módulo**: o `users` não importa tipos do `auth` — por isso o evento é declarado aqui (ver §6) — nem chama o `events` (§5, regra 3).
+- **Não depende de nenhum módulo de negócio**: o `users` não importa tipos do `auth` — por isso o evento é declarado aqui (ver §6) e o usuário autenticado vem do `AuthenticatedUser`, do `shared` (`shared.md` §13, ADR-007) — nem chama o `events` (§5, regra 3).
