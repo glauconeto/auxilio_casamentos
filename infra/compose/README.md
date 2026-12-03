@@ -65,6 +65,21 @@ docker compose -f infra/compose/docker-compose.yml exec postgres createdb -U aux
 DB_NAME=auxilio_minha_branch mvn -f apps/api/pom.xml test
 ```
 
+## Documentação OpenAPI (Swagger)
+
+`SPRINGDOC_ENABLED` controla a UI (`/swagger-ui.html`) e a spec
+(`/v3/api-docs`): com `true` (padrão do `.env.example`, só para dev) ambas são
+anônimas; sem a variável ou com `false` o padrão é desligado e as rotas
+respondem 404. A suíte JUnit não testa o repasse da variável pelo Compose —
+para conferir na stack completa:
+
+```bash
+SPRINGDOC_ENABLED=true docker compose -f infra/compose/docker-compose.yml up -d --build api
+curl -s http://127.0.0.1:8080/v3/api-docs | head -c 200     # 200: documento OpenAPI
+docker compose -f infra/compose/docker-compose.yml up -d --build api   # sem a variável: 404
+curl -s http://127.0.0.1:8080/v3/api-docs                    # {"error":{"code":"NOT_FOUND",...
+```
+
 ## Operação
 
 - **Backup**: `docker compose -f infra/compose/docker-compose.yml exec postgres pg_dump -U auxilio auxilio_casamento > backup.sql`

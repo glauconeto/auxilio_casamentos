@@ -40,8 +40,11 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+    # Servidas e anônimas só em dev (spec api.md §12; padrão false: 404).
+    enabled: ${SPRINGDOC_ENABLED:false}
   swagger-ui:
     path: /swagger-ui.html
+    enabled: ${SPRINGDOC_ENABLED:false}
 
 app:
   cors:

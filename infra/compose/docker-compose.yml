@@ -120,6 +120,7 @@ services:
       RABBITMQ_USER: ${RABBITMQ_USER:-guest}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD em infra/compose/.env (copie de .env.example)}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET em infra/compose/.env (copie de .env.example; >= 32 chars)}
+      SPRINGDOC_ENABLED: ${SPRINGDOC_ENABLED:-false}
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:

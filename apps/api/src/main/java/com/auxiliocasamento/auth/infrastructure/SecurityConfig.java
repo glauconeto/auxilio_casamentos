@@ -70,6 +70,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/registry/*/reserve").permitAll()
                         // healthcheck do container Docker (infra/compose)
                         .requestMatchers("/actuator/health").permitAll()
+                        // documentação OpenAPI (spec api.md §12): anônima quando
+                        // habilitada; com SPRINGDOC_ENABLED=false os endpoints
+                        // nem existem e a resposta é 404, não 401. A variante
+                        // /v3/api-docs.yaml não é do contrato e segue exigindo
+                        // Bearer.
+                        .requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/swagger-config").permitAll()
                         // --- tudo mais exige Bearer ---
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
