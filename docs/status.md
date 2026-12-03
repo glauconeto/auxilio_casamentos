@@ -4,8 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [api-docs-exposure](features/open/api-docs-exposure.md)
-2. [auth-public-routes](features/open/auth-public-routes.md)
+1. [auth-public-routes](features/open/auth-public-routes.md)
 
 ## Áreas
 
@@ -25,14 +24,12 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [api-docs-exposure](features/open/api-docs-exposure.md)
 - [auth-public-routes](features/open/auth-public-routes.md)
 
 ## Divergências e dívidas conhecidas
 
 | ID | Código faz / spec diz (ou "sem teste") | Fonte | Resolvida por |
 |---|---|---|---|
-| openapi-exposicao | Swagger e `/v3/api-docs` exigem Bearer; `SPRINGDOC_ENABLED`, citada no README, não é lida | api §12 | api-docs-exposure |
 | rotas-publicas | Libera todo método em `/rsvp/**` e `/api/v1/registry/public/**`, e `/registry/*/reserve`; `/api/v1/rsvp` exige Bearer; `SecurityConfigIT` fixa o antigo | auth §7 | auth-public-routes |
 | conta-exclusao | Sem `DELETE /users/me`, porta de titularidade, `CannotDeleteLastOwnerException` e `UserDeletedEvent` | users §4, §7; ADR-008 | feature de exclusão de conta |
 | exclusao-decisoes | Indefinido: conferir a senha sem `users` depender de `auth` (e o código do 401); nome e dono de `CANNOT_DELETE_LAST_OWNER`; corrida com a FK vira 409? | users §4, §9; api §6 | feature de exclusão de conta |

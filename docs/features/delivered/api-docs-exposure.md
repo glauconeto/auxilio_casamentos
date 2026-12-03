@@ -1,6 +1,6 @@
 # Feature: documentação OpenAPI pública só quando habilitada
 
-> Estado: pronta
+> Estado: entregue em 2026-12-03
 > Tipo: feature
 > Módulos: auth, infra
 
@@ -67,15 +67,25 @@ Não impedem implementar nem testar, e nenhum critério as fixa:
 4. Criar os testes de integração com a documentação desabilitada e habilitada, em contextos separados, e aplicar as tags. O caso do padrão não pode herdar `SPRINGDOC_ENABLED` do ambiente de quem roda a suíte. Nenhum teste existente fixa essas rotas.
 5. Executar a suíte completa e o cenário manual.
 
-## Retomada
-
-- Branch: ainda não criada
-- Último commit: nenhum de implementação
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: passo 1 do plano
-- Bloqueio: nenhum
-
 ## Evidências
 
-Preencher na entrega.
+- Data: 2026-12-03
+- Ambiente: `postgres`, `redis` e `rabbitmq` do Compose de pé; suíte executada dentro de um contêiner `maven:3.9-eclipse-temurin-21` (Maven 3.9.16, Java 21.0.12.1) com `--network host`, cache `~/.m2` montado
+- Comando: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test`
+- Resultado: Tests run: 110, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS)
+- Commit ou PR verificado: `4103ffca926f9cb382d538ee58bff07cf3e069c9` (`feat(auth): expose OpenAPI docs only when enabled (feature api-docs-exposure)`), branch `main`, árvore de trabalho limpa após o commit
+- Filtro por critério: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test -Dgroups='api-docs-exposure.AC-01|api-docs-exposure.AC-02|api-docs-exposure.AC-03|api-docs-exposure.AC-04|api-docs-exposure.AC-05|api-docs-exposure.AV-01|api-docs-exposure.AV-02|api-docs-exposure.AV-03|api-docs-exposure.AV-04|api-docs-exposure.AV-05|api-docs-exposure.AV-06'` no mesmo commit: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+- Migrações criadas: nenhuma
+- Cenário `manual:` AV-06 executado na mesma data, contra a stack completa do Compose (`docker compose -f infra/compose/docker-compose.yml up -d --build api`, serviço `healthy` em ambas as configurações):
+  - com `SPRINGDOC_ENABLED=true` no `infra/compose/.env`: `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/v3/api-docs` → `200`, corpo com `{"openapi":"3.0.1",...}`
+  - sem a variável no `.env` (conteúdo original restaurado): a mesma consulta → `404` com corpo `{"error":{"code":"NOT_FOUND","message":"Recurso não encontrado","details":null}}`
+
+"Aprovado" abaixo significa que todos os testes com a tag do critério passaram na execução da suíte completa (AC-05, pelo cenário `manual:` executado e registrado acima).
+
+| Critério | Resultado | Prova |
+|---|---|---|
+| AC-01 | Aprovado | `api-docs-exposure.AC-01`, 2 testes (`SpringdocDisabledIT`) |
+| AC-02 | Aprovado | `api-docs-exposure.AC-02`, 1 teste (`SpringdocEnabledIT`) |
+| AC-03 | Aprovado | `api-docs-exposure.AC-03`, 1 teste (`SpringdocEnabledIT`) |
+| AC-04 | Aprovado | `api-docs-exposure.AC-04`, 1 teste (`SpringdocEnabledIT`) |
+| AC-05 | Aprovado | cenário `manual:` AV-06 executado (Compose + `curl`, 200 com a variável e 404 sem) |
