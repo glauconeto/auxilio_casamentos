@@ -6,6 +6,7 @@ import com.auxiliocasamento.auth.dto.LoginRequest;
 import com.auxiliocasamento.auth.dto.RefreshRequest;
 import com.auxiliocasamento.auth.dto.RegisterRequest;
 import com.auxiliocasamento.auth.dto.UserSummaryResponse;
+import com.auxiliocasamento.shared.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;

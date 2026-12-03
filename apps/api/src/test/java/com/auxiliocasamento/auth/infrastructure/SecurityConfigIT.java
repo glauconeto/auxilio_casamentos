@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -37,6 +38,9 @@ class SecurityConfigIT {
     @Autowired
     private JwtService jwtService;
 
+    @Value("${app.jwt.secret}")
+    private String jwtSecret;
+
     @Test
     @Tag("auth-core.AC-29")
     @Tag("auth-core.AV-57")
@@ -50,6 +54,8 @@ class SecurityConfigIT {
     @Test
     @Tag("auth-core.AC-25")
     @Tag("auth-core.AV-49")
+    @Tag("shared-authenticated-user.AC-03")
+    @Tag("shared-authenticated-user.AV-04")
     @DisplayName("rota protegida sem token → 401 no envelope padrão")
     void semToken() throws Exception {
         mvc.perform(get("/api/v1/__test/whoami"))
@@ -61,6 +67,8 @@ class SecurityConfigIT {
     @Test
     @Tag("auth-core.AC-26")
     @Tag("auth-core.AV-50")
+    @Tag("shared-authenticated-user.AC-03")
+    @Tag("shared-authenticated-user.AV-05")
     @DisplayName("token inválido → 401 informando o motivo, sem criar sessão")
     void tokenInvalido() throws Exception {
         mvc.perform(get("/api/v1/__test/whoami")
@@ -71,8 +79,27 @@ class SecurityConfigIT {
     }
 
     @Test
+    @Tag("shared-authenticated-user.AC-03")
+    @Tag("shared-authenticated-user.AV-05")
+    @DisplayName("token expirado → 401 informando o motivo")
+    void tokenExpirado() throws Exception {
+        // mesmo segredo da aplicação, TTL 0: já nasce expirado
+        JwtService expirado = new JwtService(jwtSecret, 0);
+        String token = expirado.generateAccessToken(UUID.randomUUID());
+
+        mvc.perform(get("/api/v1/__test/whoami")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.error.message").value("Access token inválido ou expirado"));
+    }
+
+    @Test
     @Tag("auth-core.AC-27")
     @Tag("auth-core.AV-53")
+    @Tag("shared-authenticated-user.AC-02")
+    @Tag("shared-authenticated-user.AC-03")
+    @Tag("shared-authenticated-user.AV-02")
     @DisplayName("token válido → 200 com o userId e sem sessão (stateless)")
     void tokenValido() throws Exception {
         UUID userId = UUID.randomUUID();

@@ -1,6 +1,6 @@
 package com.auxiliocasamento.auth.infrastructure;
 
-import com.auxiliocasamento.auth.api.AuthenticatedUser;
+import com.auxiliocasamento.shared.security.AuthenticatedUser;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;

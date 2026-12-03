@@ -1,4 +1,4 @@
-package com.auxiliocasamento.auth.api;
+package com.auxiliocasamento.shared.security;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -6,8 +6,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.UUID;
 
 /**
- * Principal do usuário autenticado — API pública do módulo {@code auth}
- * consumida pelos demais módulos (spec {@code auth.md} §11).
+ * Principal do usuário autenticado (spec {@code shared.md} §13).
+ *
+ * <p>O filtro JWT do {@code auth} preenche o contexto de segurança com este
+ * principal; {@code id} é o {@code sub} do access token. Todo módulo obtém o
+ * usuário corrente por aqui — o {@code users} não depende do {@code auth}
+ * (ADR-007).
  *
  * <p>O papel (RBAC) <strong>não</strong> está aqui: ele pertence ao
  * {@code EventMember} do módulo {@code events}, porque um mesmo usuário pode ter

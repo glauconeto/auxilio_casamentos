@@ -1,6 +1,6 @@
 package com.auxiliocasamento.auth.infrastructure;
 
-import com.auxiliocasamento.auth.api.AuthenticatedUser;
+import com.auxiliocasamento.shared.security.AuthenticatedUser;
 import com.auxiliocasamento.auth.application.JwtService;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
