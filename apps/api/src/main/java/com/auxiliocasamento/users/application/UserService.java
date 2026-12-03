@@ -121,6 +121,10 @@ public class UserService implements UserAuthApi {
     }
 
     private UserSummary toSummary(User user) {
-        return new UserSummary(user.getId(), user.getEmail(), user.getName());
+        return new UserSummary(
+                user.getId(),
+                user.getEmail(),
+                user.getName(),
+                "ACTIVE".equals(user.getStatus()));
     }
 }

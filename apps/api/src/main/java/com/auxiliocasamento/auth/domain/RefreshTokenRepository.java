@@ -12,5 +12,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
     List<RefreshToken> findByUserIdAndRevokedAtIsNull(UUID userId);
 
+    long countByUserId(UUID userId);
+
     long deleteByExpiresAtBefore(java.time.OffsetDateTime instant);
 }

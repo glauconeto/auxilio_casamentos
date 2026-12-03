@@ -203,6 +203,7 @@ class AuthServiceTest {
     @Test
     @Tag("auth-core.AC-11")
     @Tag("auth-core.AV-19")
+    @Tag("auth-inactive-account.AC-01")
     @DisplayName("conta inativa (SUSPENDED/DELETED) não autentica, mesmo com a senha correta")
     void loginWithInactiveAccount() {
         when(userAuthApi.findByEmail("suspenso@example.com")).thenReturn(Optional.of(
@@ -234,13 +235,14 @@ class AuthServiceTest {
     @Test
     @Tag("auth-core.AC-13")
     @Tag("auth-core.AV-25")
+    @Tag("auth-inactive-account.AC-05")
     @DisplayName("refresh: rotaciona o token e devolve novo par para o mesmo usuário")
     void refreshRotates() {
         UUID userId = UUID.randomUUID();
         when(refreshTokenService.rotate("antigo", UA, IP))
                 .thenReturn(new IssuedRefreshToken("novo", userId, OffsetDateTime.now().plusDays(7)));
         when(userAuthApi.findById(userId))
-                .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa")));
+                .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa", true)));
 
         AuthResponse response = authService.refresh("antigo", IP, UA);
 
@@ -279,11 +281,12 @@ class AuthServiceTest {
     @Test
     @Tag("auth-core.AC-19")
     @Tag("auth-core.AV-39")
+    @Tag("auth-inactive-account.AC-05")
     @DisplayName("/auth/me devolve o resumo do usuário autenticado")
     void meReturnsSummary() {
         UUID userId = UUID.randomUUID();
         when(userAuthApi.findById(userId))
-                .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa")));
+                .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa", true)));
 
         assertThat(authService.me(userId))
                 .isEqualTo(new UserSummaryResponse(userId, "Pessoa", "pessoa@example.com"));
@@ -296,5 +299,33 @@ class AuthServiceTest {
     void meWithDeletedAccount() {
         assertThatThrownBy(() -> authService.me(UUID.randomUUID()))
                 .isInstanceOf(InvalidTokenException.class);
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-02")
+    @DisplayName("refresh de conta inativa → 401 INVALID_REFRESH_TOKEN, sem novo par de tokens")
+    void refreshWithInactiveAccount() {
+        UUID userId = UUID.randomUUID();
+        when(refreshTokenService.rotate("antigo", UA, IP))
+                .thenReturn(new IssuedRefreshToken("novo", userId, OffsetDateTime.now().plusDays(7)));
+        when(userAuthApi.findById(userId))
+                .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa", false)));
+
+        assertThatThrownBy(() -> authService.refresh("antigo", IP, UA))
+                .isInstanceOfSatisfying(InvalidRefreshTokenException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("INVALID_REFRESH_TOKEN"));
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-03")
+    @DisplayName("/auth/me de conta inativa → 401 INVALID_TOKEN")
+    void meWithInactiveAccount() {
+        UUID userId = UUID.randomUUID();
+        when(userAuthApi.findById(userId))
+                .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa", false)));
+
+        assertThatThrownBy(() -> authService.me(userId))
+                .isInstanceOfSatisfying(InvalidTokenException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("INVALID_TOKEN"));
     }
 }

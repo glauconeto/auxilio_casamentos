@@ -133,6 +133,7 @@ class AuthServiceIT {
     @Tag("auth-core.AC-13")
     @Tag("auth-core.AC-14")
     @Tag("auth-core.AV-24")
+    @Tag("auth-inactive-account.AC-05")
     @DisplayName("refresh rotaciona; reutilizar o token antigo → 401")
     void refreshRotatesWithoutReuse() {
         String ip = newIp();

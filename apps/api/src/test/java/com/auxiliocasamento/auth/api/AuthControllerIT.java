@@ -1,6 +1,10 @@
 package com.auxiliocasamento.auth.api;
 
+import com.auxiliocasamento.auth.domain.RefreshTokenRepository;
 import com.auxiliocasamento.auth.dto.AuthResponse;
+import com.auxiliocasamento.users.domain.User;
+import com.auxiliocasamento.users.domain.UserRepository;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -12,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,6 +47,12 @@ class AuthControllerIT {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
 
     private static String newEmail() {
         return "ctrl-" + UUID.randomUUID() + "@example.com";
@@ -199,6 +210,7 @@ class AuthControllerIT {
     @Tag("auth-core.AC-13")
     @Tag("auth-core.AC-14")
     @Tag("auth-core.AV-23")
+    @Tag("auth-inactive-account.AC-05")
     @DisplayName("POST /refresh rotaciona; reutilizar o token antigo → 401")
     void refreshRotation() throws Exception {
         String ip = newIp();
@@ -263,5 +275,149 @@ class AuthControllerIT {
         mvc.perform(get("/api/v1/auth/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+    }
+
+    // ------------------------------------------- feature auth-inactive-account
+
+    /** Não há endpoint que muda o status: o teste altera direto no banco. */
+    private void setStatus(String email, String status) {
+        User user = userRepository.findByEmail(email).orElseThrow();
+        user.setStatus(status);
+        userRepository.save(user);
+    }
+
+    private JsonNode loginResponse(String email, String password) throws Exception {
+        MvcResult result = mvc.perform(post("/api/v1/auth/login")
+                        .header("X-Forwarded-For", newIp())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-01")
+    @Tag("auth-inactive-account.AV-01")
+    @Tag("auth-inactive-account.AV-02")
+    @DisplayName("login com a senha correta de conta SUSPENDED/DELETED → 401 INVALID_CREDENTIALS, mesma mensagem da senha errada")
+    void loginInactiveAccountDoesNotAuthenticate() throws Exception {
+        for (String status : List.of("SUSPENDED", "DELETED")) {
+            String email = newEmail();
+            register(email, newIp());
+            setStatus(email, status);
+
+            JsonNode inactive = loginResponse(email, PASSWORD);
+            JsonNode wrongPassword = loginResponse(email, "senha-errada-99");
+
+            assertThat(inactive.get("error").get("code").asText()).isEqualTo("INVALID_CREDENTIALS");
+            assertThat(inactive.has("accessToken")).isFalse();
+            assertThat(inactive.get("error").get("message").asText())
+                    .isEqualTo(wrongPassword.get("error").get("message").asText());
+        }
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-02")
+    @Tag("auth-inactive-account.AV-03")
+    @DisplayName("refresh de conta SUSPENDED → 401 INVALID_REFRESH_TOKEN e nenhum token novo persistido")
+    void refreshBlockedForSuspendedAccount() throws Exception {
+        assertRefreshBlockedForInactiveAccount("SUSPENDED");
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-02")
+    @Tag("auth-inactive-account.AV-04")
+    @DisplayName("refresh de conta DELETED → 401 INVALID_REFRESH_TOKEN e nenhum token novo persistido")
+    void refreshBlockedForDeletedAccount() throws Exception {
+        assertRefreshBlockedForInactiveAccount("DELETED");
+    }
+
+    private void assertRefreshBlockedForInactiveAccount(String status) throws Exception {
+        String email = newEmail();
+        AuthResponse registered = register(email, newIp());
+        UUID userId = registered.user().id();
+        long tokensBefore = refreshTokenRepository.countByUserId(userId);
+        setStatus(email, status);
+
+        mvc.perform(post("/api/v1/auth/refresh")
+                        .header("X-Forwarded-For", newIp())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + registered.refreshToken() + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("INVALID_REFRESH_TOKEN"))
+                .andExpect(jsonPath("$.accessToken").doesNotExist());
+
+        assertThat(refreshTokenRepository.countByUserId(userId)).isEqualTo(tokensBefore);
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-03")
+    @Tag("auth-inactive-account.AV-05")
+    @DisplayName("/auth/me com access token válido de conta SUSPENDED → 401 INVALID_TOKEN")
+    void meBlockedForSuspendedAccount() throws Exception {
+        assertMeBlockedForInactiveAccount("SUSPENDED");
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-03")
+    @Tag("auth-inactive-account.AV-06")
+    @DisplayName("/auth/me com access token válido de conta DELETED → 401 INVALID_TOKEN")
+    void meBlockedForDeletedAccount() throws Exception {
+        assertMeBlockedForInactiveAccount("DELETED");
+    }
+
+    private void assertMeBlockedForInactiveAccount(String status) throws Exception {
+        String email = newEmail();
+        AuthResponse registered = register(email, newIp());
+        setStatus(email, status);
+
+        mvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + registered.accessToken()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("INVALID_TOKEN"));
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-04")
+    @Tag("auth-inactive-account.AV-07")
+    @DisplayName("access token emitido antes da conta ficar inativa continua valendo: logout → 204")
+    void accessTokenIssuedBeforeSuspensionStillValidForLogout() throws Exception {
+        String email = newEmail();
+        AuthResponse registered = register(email, newIp());
+        setStatus(email, "SUSPENDED");
+
+        mvc.perform(post("/api/v1/auth/logout")
+                        .header("Authorization", "Bearer " + registered.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + registered.refreshToken() + "\"}"))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @Tag("auth-inactive-account.AC-05")
+    @Tag("auth-inactive-account.AV-08")
+    @DisplayName("conta ACTIVE: /auth/me 200 e refresh 200 com refresh token rotacionado")
+    void activeAccountFlowStillWorks() throws Exception {
+        String email = newEmail();
+        AuthResponse registered = register(email, newIp());
+
+        mvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + registered.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").exists())
+                .andExpect(jsonPath("$.email").value(email));
+
+        MvcResult result = mvc.perform(post("/api/v1/auth/refresh")
+                        .header("X-Forwarded-For", newIp())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + registered.refreshToken() + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andReturn();
+        AuthResponse refreshed = objectMapper.readValue(
+                result.getResponse().getContentAsString(), AuthResponse.class);
+        assertThat(refreshed.refreshToken()).isNotEqualTo(registered.refreshToken());
     }
 }

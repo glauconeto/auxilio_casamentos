@@ -106,12 +106,20 @@ public class AuthService {
     /**
      * Rotaciona o refresh token e devolve um novo par (spec §5 /refresh).
      * O token antigo é revogado — reutilizá-lo depois disso falha (401).
+     *
+     * @throws InvalidRefreshTokenException token inválido/expirado/revogado ou
+     *                                       conta inativa (§6.9): a recusa dentro
+     *                                       da transação desfaz a rotação — nada
+     *                                       é revogado nem persistido
      */
     @Transactional
     public AuthResponse refresh(String refreshToken, String ip, String userAgent) {
         IssuedRefreshToken rotated = refreshTokenService.rotate(refreshToken, userAgent, ip);
         UserSummary user = userAuthApi.findById(rotated.userId())
                 .orElseThrow(InvalidRefreshTokenException::new);
+        if (!user.active()) {
+            throw new InvalidRefreshTokenException();
+        }
         return new AuthResponse(
                 jwtService.generateAccessToken(rotated.userId()),
                 rotated.token(),
@@ -127,13 +135,17 @@ public class AuthService {
     /**
      * Identidade do usuário autenticado (spec §5 /auth/me).
      *
-     * @throws InvalidTokenException se a conta não existir mais (ex.: excluída) —
-     *                               o token deixa de valer, 401
+     * @throws InvalidTokenException a conta não existe mais (ex.: excluída) ou
+     *                               está inativa (§6.9) — o token deixa de valer
+     *                               neste endpoint, 401
      */
     public UserSummaryResponse me(UUID userId) {
-        return userAuthApi.findById(userId)
-                .map(user -> new UserSummaryResponse(user.id(), user.name(), user.email()))
+        UserSummary user = userAuthApi.findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("Access token inválido ou expirado"));
+        if (!user.active()) {
+            throw new InvalidTokenException("Access token inválido ou expirado");
+        }
+        return new UserSummaryResponse(user.id(), user.name(), user.email());
     }
 
     private AuthResponse issueTokens(UUID userId, UserSummaryResponse user, String ip, String userAgent) {
