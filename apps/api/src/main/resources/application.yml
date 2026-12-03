@@ -54,7 +54,13 @@ app:
     access-ttl-minutes: 15
     refresh-ttl-days: 7
   security:
-    login-rate-limit:
-      # 10 tentativas de login por minuto por IP (spec auth.md §5) — janela fixa no Redis.
-      max-attempts: 10
-      window-seconds: 60
+    rate-limits:
+      # Janela fixa por IP no Redis (spec api.md §8) — escopos do RateLimiter.
+      login:
+        # 10 tentativas de login por minuto por IP (spec auth.md §5).
+        max-attempts: 10
+        window-seconds: 60
+      register:
+        # 5 registros por minuto por IP (spec api.md §8).
+        max-attempts: 5
+        window-seconds: 60

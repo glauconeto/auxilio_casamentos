@@ -4,7 +4,7 @@ import com.auxiliocasamento.auth.dto.AuthResponse;
 import com.auxiliocasamento.auth.dto.LoginRequest;
 import com.auxiliocasamento.auth.dto.RegisterRequest;
 import com.auxiliocasamento.auth.dto.UserSummaryResponse;
-import com.auxiliocasamento.auth.infrastructure.LoginRateLimiter;
+import com.auxiliocasamento.auth.infrastructure.RateLimiter;
 import com.auxiliocasamento.users.api.UserAuthApi;
 import com.auxiliocasamento.users.api.UserCredentials;
 import com.auxiliocasamento.users.api.UserRegisteredEvent;
@@ -29,8 +29,9 @@ import java.util.UUID;
  * {@link UserAuthApi} — o módulo {@code auth} nunca toca em
  * {@code users/domain} (ver spec {@code auth.md} §11).
  *
- * <p><strong>Rate limit de login</strong>: 10 tentativas/min por IP, verificado
- * <em>antes</em> de qualquer trabalho ( {@link LoginRateLimiter}).
+ * <p><strong>Rate limit de endpoints públicos</strong>: registro (5/min) e
+ * login (10/min) por IP, verificados <em>antes</em> de qualquer trabalho
+ * ({@link RateLimiter}).
  */
 @Service
 public class AuthService {
@@ -40,7 +41,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final ApplicationEventPublisher eventPublisher;
-    private final LoginRateLimiter loginRateLimiter;
+    private final RateLimiter rateLimiter;
 
     public AuthService(
             UserAuthApi userAuthApi,
@@ -48,23 +49,25 @@ public class AuthService {
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
             ApplicationEventPublisher eventPublisher,
-            LoginRateLimiter loginRateLimiter) {
+            RateLimiter rateLimiter) {
         this.userAuthApi = userAuthApi;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.eventPublisher = eventPublisher;
-        this.loginRateLimiter = loginRateLimiter;
+        this.rateLimiter = rateLimiter;
     }
 
     /**
      * Cria a conta e emite o par de tokens (spec §5 /register).
      *
+     * @throws RateLimitExceededException limite de registros por IP estourado (429)
      * @throws EmailAlreadyInUseException e-mail já cadastrado (409) — inclusive na
      *                                    corrida entre dois registros simultâneos
      */
     @Transactional
     public AuthResponse register(RegisterRequest request, String ip, String userAgent) {
+        rateLimiter.check("register", ip);
         String email = normalize(request.email());
         if (userAuthApi.existsByEmail(email)) {
             throw new EmailAlreadyInUseException();
@@ -86,11 +89,11 @@ public class AuthService {
     /**
      * Autentica e emite o par de tokens (spec §5 /login).
      *
-     * @throws LoginRateLimitExceededException limite por IP estourado (429)
+     * @throws RateLimitExceededException limite por IP estourado (429)
      * @throws InvalidCredentialsException      e-mail inexistente, senha errada ou conta inativa (401)
      */
     public AuthResponse login(LoginRequest request, String ip, String userAgent) {
-        loginRateLimiter.check(ip);
+        rateLimiter.check("login", ip);
         UserCredentials credentials = userAuthApi.findByEmail(normalize(request.email()))
                 .orElseThrow(InvalidCredentialsException::new);
         if (!credentials.active()

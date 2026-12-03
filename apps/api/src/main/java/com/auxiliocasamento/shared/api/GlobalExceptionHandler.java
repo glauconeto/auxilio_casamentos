@@ -4,6 +4,7 @@ import com.auxiliocasamento.shared.dto.ErrorResponse;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -95,7 +96,10 @@ public class GlobalExceptionHandler {
     /** Exceção de domínio de qualquer módulo (status + code declarados na própria exceção). */
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApi(ApiException ex) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setAll(ex.getHeaders());
         return ResponseEntity.status(ex.getStatus())
+                .headers(headers)
                 .body(ErrorResponse.of(ex.getCode(), ex.getMessage()));
     }
 

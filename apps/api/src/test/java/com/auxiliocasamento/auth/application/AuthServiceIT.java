@@ -34,7 +34,7 @@ class AuthServiceIT {
      *  ser atingido por virada de janela de 60s no meio da execução. */
     @DynamicPropertySource
     static void janelaDeRateLimit(DynamicPropertyRegistry registry) {
-        registry.add("app.security.login-rate-limit.window-seconds", () -> 3600);
+        registry.add("app.security.rate-limits.login.window-seconds", () -> 3600);
     }
 
     private static final String UA = "authservice-it/1.0";
@@ -116,7 +116,7 @@ class AuthServiceIT {
                     .isInstanceOf(InvalidCredentialsException.class);
         }
         assertThatThrownBy(() -> authService.login(alvo, ip, UA))
-                .isInstanceOfSatisfying(LoginRateLimitExceededException.class,
+                .isInstanceOfSatisfying(RateLimitExceededException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("RATE_LIMITED"));
     }
 

@@ -3,16 +3,20 @@ package com.auxiliocasamento.auth.application;
 import com.auxiliocasamento.shared.api.ApiException;
 import org.springframework.http.HttpStatus;
 
-/**
- * Mais que o limite de tentativas de login do IP → 429 (spec {@code auth.md} §5).
- *
- * <p>Janela fixa de 10 tentativas de login por minuto por IP, contada no
- * Redis (ver {@code LoginRateLimiter}).
- */
-public class LoginRateLimitExceededException extends ApiException {
+import java.util.Map;
 
-    public LoginRateLimitExceededException() {
+/**
+ * Mais que o limite de requisições do IP em endpoint público → 429
+ * (spec {@code api.md} §8: login 10/min, registro 5/min), com header
+ * {@code Retry-After} indicando os segundos até a janela expirar.
+ *
+ * <p>Janela fixa por escopo no Redis (ver {@code RateLimiter}).
+ */
+public class RateLimitExceededException extends ApiException {
+
+    public RateLimitExceededException(long retryAfterSeconds) {
         super(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED",
-                "Muitas tentativas de login. Tente novamente em instantes.");
+                "Muitas requisições. Tente novamente em instantes.",
+                Map.of("Retry-After", String.valueOf(Math.max(1, retryAfterSeconds))));
     }
 }

@@ -4,7 +4,7 @@ import com.auxiliocasamento.auth.dto.AuthResponse;
 import com.auxiliocasamento.auth.dto.LoginRequest;
 import com.auxiliocasamento.auth.dto.RegisterRequest;
 import com.auxiliocasamento.auth.dto.UserSummaryResponse;
-import com.auxiliocasamento.auth.infrastructure.LoginRateLimiter;
+import com.auxiliocasamento.auth.infrastructure.RateLimiter;
 import com.auxiliocasamento.users.api.UserAuthApi;
 import com.auxiliocasamento.users.api.UserCredentials;
 import com.auxiliocasamento.users.api.UserRegisteredEvent;
@@ -47,7 +47,7 @@ class AuthServiceTest {
     private PasswordEncoder passwordEncoder;
     private RefreshTokenService refreshTokenService;
     private ApplicationEventPublisher eventPublisher;
-    private LoginRateLimiter rateLimiter;
+    private RateLimiter rateLimiter;
     private AuthService authService;
 
     private final JwtService jwtService =
@@ -59,7 +59,7 @@ class AuthServiceTest {
         passwordEncoder = new BCryptPasswordEncoder(4); // força baixa só para velocidade do teste
         refreshTokenService = mock(RefreshTokenService.class);
         eventPublisher = mock(ApplicationEventPublisher.class);
-        rateLimiter = mock(LoginRateLimiter.class);
+        rateLimiter = mock(RateLimiter.class);
         authService = new AuthService(
                 userAuthApi, passwordEncoder, jwtService, refreshTokenService, eventPublisher, rateLimiter);
     }
@@ -90,6 +90,20 @@ class AuthServiceTest {
         assertThat(response.refreshToken()).isEqualTo("refresh-1");
         assertThat(response.expiresIn()).isEqualTo(900);
         assertThat(response.user()).isEqualTo(new UserSummaryResponse(userId, "Nova", "novo@example.com"));
+        verify(rateLimiter).check("register", IP);
+    }
+
+    @Test
+    @DisplayName("rate limit de registro estourado → 429 antes de qualquer consulta")
+    void registerBloqueadoPeloRateLimit() {
+        doThrow(new RateLimitExceededException(30)).when(rateLimiter).check("register", IP);
+
+        assertThatThrownBy(() -> authService.register(
+                new RegisterRequest("alvo@example.com", "Nome", "senha1234"), IP, UA))
+                .isInstanceOfSatisfying(RateLimitExceededException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo("RATE_LIMITED"));
+
+        verifyNoInteractions(userAuthApi, eventPublisher, refreshTokenService);
     }
 
     @Test
@@ -146,7 +160,7 @@ class AuthServiceTest {
         AuthResponse response = authService.login(
                 new LoginRequest("  PESSOA@Example.com ", "senha-secreta"), IP, UA);
 
-        verify(rateLimiter).check(IP);
+        verify(rateLimiter).check("login", IP);
         assertThat(jwtService.getUserId(response.accessToken())).isEqualTo(userId);
         assertThat(response.refreshToken()).isEqualTo("refresh-2");
     }
@@ -185,11 +199,11 @@ class AuthServiceTest {
     @Test
     @DisplayName("rate limit estourado → 429 antes de qualquer consulta de credencial")
     void loginBloqueadoPeloRateLimit() {
-        doThrow(new LoginRateLimitExceededException()).when(rateLimiter).check(IP);
+        doThrow(new RateLimitExceededException(30)).when(rateLimiter).check("login", IP);
 
         assertThatThrownBy(() -> authService.login(
                 new LoginRequest("alvo@example.com", "senha1234"), IP, UA))
-                .isInstanceOfSatisfying(LoginRateLimitExceededException.class,
+                .isInstanceOfSatisfying(RateLimitExceededException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("RATE_LIMITED"));
 
         verifyNoInteractions(userAuthApi, refreshTokenService);

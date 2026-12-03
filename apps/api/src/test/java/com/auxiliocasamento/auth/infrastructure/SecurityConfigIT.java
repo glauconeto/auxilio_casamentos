@@ -77,18 +77,19 @@ class SecurityConfigIT {
     }
 
     @Test
-    @DisplayName("rotas públicas respondem sem token (404 do recurso, não 401)")
+    @DisplayName("rotas públicas respondem sem token (validação, não 401)")
     void rotasPublicas() throws Exception {
         mvc.perform(get("/rsvp/qualquer-link"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
 
-        // CSRF desabilitado: POST sem token CSRF não pode virar 403
+        // Etapa 4: /auth/register existe — sem token ele valida o corpo (422),
+        // não 401. CSRF desabilitado: POST sem token CSRF não pode virar 403.
         mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"a@b.com\"}"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
     }
 
     @Test
