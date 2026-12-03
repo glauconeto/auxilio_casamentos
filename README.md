@@ -4,6 +4,7 @@ Aplicação de auxílio à organização de casamentos (dashboard, lista de dese
 
 ## Documentação
 
+- [Estado do projeto](docs/status.md) — ponto de entrada para andamento e próximos passos.
 - [DOCUMENTACAO.md](docs/DOCUMENTACAO.md) — especificação inicial completa (produto, arquitetura, modelo de dados, API, roadmap).
 - [docs/specs/](docs/specs/) — especificação por módulo · [docs/adr/](docs/adr/) — decisões de arquitetura.
 - [infra/compose/README.md](infra/compose/README.md) — ambiente Docker local.
@@ -28,5 +29,4 @@ mvn -f apps/api/pom.xml test
 
 ## Status
 
-- **Fase 0** — fundação: docs, ADRs, specs e infra Docker local.
-- **Fase 1 (em andamento)** — backend: módulo `users` (etapas 1-2) e módulo `auth` (etapa 1: JWT + refresh tokens).
+Consulte o [estado atualizado do projeto](docs/status.md), que também indica a próxima entrega e suas evidências.

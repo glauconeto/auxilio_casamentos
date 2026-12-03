@@ -162,3 +162,7 @@ docs/
 - Não commitar segredos.
 - Não usar H2 em testes de integração.
 - Não chamar Axios diretamente em componentes React.
+
+## 13. Fluxo do second brain
+
+Para qualquer tarefa que altere comportamento, siga o [fluxo do second brain](docs/guides/second-brain.md): comece por `docs/status.md`, consulte specs/ADRs/planos relevantes, confirme o estado no código e nos testes e registre critérios, evidências e pendências ao concluir. Planos de feature devem ligar critérios de aceite a cenários de teste identificáveis. Não marque algo como implementado ou testado sem evidência no repositório e sem executar a verificação correspondente.

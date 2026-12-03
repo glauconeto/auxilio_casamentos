@@ -68,10 +68,12 @@ public class User {
 ### `UpdateProfileRequest`
 ```java
 record UpdateProfileRequest(
-    @NotBlank @Size(min = 2, max = 150) String name,
-    @Size(max = 500) String avatarUrl   // URL validada
+    @Size(min = 2, max = 150) String name,
+    @Size(max = 500) String avatarUrl   // URL HTTPS; null explícito remove o avatar
 ) {}
 ```
+
+Como a rota é `PATCH`, ambos os campos podem ser omitidos para preservar o valor atual. `name`, quando enviado, não pode ser `null` nem blank. `avatarUrl` omitido preserva o avatar; `avatarUrl: null` remove-o; uma string deve ser URL HTTPS válida. A implementação deve distinguir campo omitido de `null` explícito para ambos os campos; Bean Validation aplicada diretamente a um record comum não basta para expressar essa diferença.
 
 ### `UserResponse`
 ```java
@@ -97,7 +99,7 @@ record RegisterRequest(
 ) {}
 ```
 
-> **Estado atual**: vive em `com.auxiliocasamento.users.dto`. Alvo: mover para `com.auxiliocasamento.auth.dto`, já que registro é responsabilidade do `auth` (ver §1).
+> **Estado atual**: o DTO de registro vive em `com.auxiliocasamento.auth.dto`, pois registro é responsabilidade do `auth`. Esse exemplo permanece aqui apenas como referência histórica do contrato de entrada.
 
 ### `DeleteAccountRequest`
 ```java
@@ -126,6 +128,7 @@ Base: `/api/v1/users`
 - **Body**: `UpdateProfileRequest`
 - **200 OK**: `UserResponse` atualizado
 - **422**: validação
+- Campo ausente preserva o valor atual; `avatarUrl: null` remove o avatar; `name: null` é inválido.
 
 ### `DELETE /users/me`
 - **Body**: `DeleteAccountRequest` (confirmação de senha)
@@ -146,7 +149,7 @@ Base: `/api/v1/users`
    > **Implementado (Etapa 3)**: `UserService.register()` foi removido; `UserRegisteredEventListener` (`users/application`) recebe o evento e persiste a linha com `saveAndFlush` na mesma transação do registro. O `auth` faz a pré-checagem de unicidade e trata a corrida de e-mail (constraint UNIQUE → 409).
 2. E-mail é imutável após o cadastro (mudança de e-mail é feature futura que exige revalidação).
 3. Antes de excluir a conta, verificar que o usuário não é o único `OWNER` de algum evento ativo. Se for, impedir a exclusão ou exigir transferência de ownership.
-4. `avatarUrl` deve ser uma URL válida (HTTPS). Upload de arquivo é responsabilidade do módulo `shared` (storage).
+4. `avatarUrl`, quando informado como string, deve ser uma URL válida (HTTPS); `null` explícito remove o avatar e campo ausente preserva o valor. Upload de arquivo é responsabilidade do módulo `shared` (storage).
 5. `updatedAt` é atualizado automaticamente em qualquer PATCH.
 6. `passwordHash`, `status` e `emailVerified` nunca são lidos, escritos ou expostos por este módulo fora do fluxo de registro/`auth`.
 
@@ -220,7 +223,7 @@ com.auxiliocasamento.users/
 | `UserServiceTest` (unitário) | Atualização de perfil, exclusão (happy path + restrições) — **pendente** (operações de perfil vêm com o `UserController`) |
 | `UserRegisteredEventListenerTest` ✅ Etapa 3 (2 casos, unitário) | Criação de `User` a partir do evento (campos + status ACTIVE) e propagação da violação de unicidade para o publicador |
 | `AuthServiceIT` (compose) ✅ Etapa 3 | Fluxo ponta a ponta do registro via evento (o `users` é exercitado pelo `auth`) |
-| `UserControllerIT` (`@WebMvcTest`) | Contrato HTTP dos endpoints — **pendente** |
+| `UserControllerIT` (integração com API e PostgreSQL/Compose) | Contrato HTTP e persistência do perfil — **pendente**; casos rastreados em `docs/features/users-profile.md` |
 | Módulo (`ApplicationModules.verify()`) | Sem dependências circulares |
 
 ---
