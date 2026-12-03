@@ -143,7 +143,7 @@ Os endpoints ficam em `AuthController` (`auth/api`), que valida o DTO e delega a
 ### `POST /auth/refresh`
 - **Body**: `RefreshRequest`
 - **200 OK**: novo `AuthResponse` (tokens rotacionados)
-- **401 Unauthorized**: token inválido, expirado ou revogado (`INVALID_REFRESH_TOKEN`)
+- **401 Unauthorized**: token inválido, expirado ou revogado, ou conta inativa (§6.9) (`INVALID_REFRESH_TOKEN`); nenhum token novo é emitido, e a resposta não distingue o motivo
 - O token apresentado é revogado na hora e um novo é emitido; reutilizar o antigo depois disso falha com 401 (limita o uso de um token roubado).
 
 ### `POST /auth/logout`
@@ -156,7 +156,7 @@ Os endpoints ficam em `AuthController` (`auth/api`), que valida o DTO e delega a
 ### `GET /auth/me`
 - **Header**: `Authorization: Bearer <accessToken>`
 - **200 OK**: `UserSummaryResponse`
-- **401 Unauthorized**: não autenticado (§7), ou access token válido de uma conta que não existe mais, por exemplo excluída (`INVALID_TOKEN`): o token deixa de valer.
+- **401 Unauthorized**: não autenticado (§7), ou access token válido de uma conta que não existe mais, por exemplo excluída, ou que está inativa (§6.9) (`INVALID_TOKEN`): a conta não é reconhecida.
 
 ---
 
@@ -170,7 +170,7 @@ Os endpoints ficam em `AuthController` (`auth/api`), que valida o DTO e delega a
 6. **Expiração**: tokens expirados retornam 401; refresh expirado exige novo login.
 7. **Logout**: revoga o refresh token específico. O access token permanece válido até expirar (TTL curto mitiga isso).
 8. Nunca expor detalhes de qual campo falhou em erro de autenticação (evitar enumeração de e-mails). `InvalidCredentialsException` tem mensagem única para os três casos: e-mail inexistente, senha errada e conta inativa.
-9. **Conta inativa**: `status != ACTIVE` (SUSPENDED/DELETED) não autentica — mesmo com a senha correta. O `users` expõe isso como o flag `active` de `UserCredentials`; o `auth` não conhece o vocabulário de status do `users`.
+9. **Conta inativa**: com `status != ACTIVE` (SUSPENDED/DELETED), a conta não obtém tokens novos — `/auth/login` (mesmo com a senha correta) e `/auth/refresh` respondem 401 — nem é reconhecida em `/auth/me` (401). Access tokens já emitidos continuam valendo nas demais rotas até expirar (no máximo 15 minutos): o filtro JWT não consulta a conta. Todo fluxo que suspender uma conta deve revogar os refresh tokens dela. O `users` expõe a condição como o flag `active` das projeções de `users/api`; o `auth` não conhece o vocabulário de status do `users`.
 
 ---
 
@@ -226,9 +226,9 @@ Pacotes sob `com.auxiliocasamento.auth`:
 |--------|----------|------|--------|
 | `EmailAlreadyInUseException` | E-mail já cadastrado | 409 | `EMAIL_ALREADY_IN_USE` |
 | `InvalidCredentialsException` | Login inválido (mensagem única) | 401 | `INVALID_CREDENTIALS` |
-| `InvalidRefreshTokenException` | Refresh inválido/expirado/revogado | 401 | `INVALID_REFRESH_TOKEN` |
+| `InvalidRefreshTokenException` | Refresh inválido/expirado/revogado, ou de conta inativa | 401 | `INVALID_REFRESH_TOKEN` |
 | `RateLimitExceededException` | Limite por IP em endpoint público: login 10/min e registro 5/min (`api.md` §8) | 429 | `RATE_LIMITED` |
-| `InvalidTokenException` | Access token que não vale: JWT inválido ou expirado, ou conta que não existe mais (`/auth/me`) | 401 | `INVALID_TOKEN`; quando a recusa ocorre na cadeia de filtros, a resposta é `UNAUTHORIZED` (§7) |
+| `InvalidTokenException` | Access token que não vale: JWT inválido ou expirado, ou conta que não existe mais ou está inativa (`/auth/me`) | 401 | `INVALID_TOKEN`; quando a recusa ocorre na cadeia de filtros, a resposta é `UNAUTHORIZED` (§7) |
 
 > Todas estendem `shared.api.ApiException` (status + `code` declarados na própria exceção; a 429 carrega o header `Retry-After` com os segundos até a janela expirar): o `GlobalExceptionHandler` as mapeia para o envelope da API sem que o `shared` conheça os tipos do `auth` (spec `shared.md` §2).
 
@@ -240,7 +240,7 @@ Convenção: `*IT` usa os serviços do Docker Compose (inclui `*ControllerIT`); 
 
 | Tipo | Cobertura mínima |
 |------|-----------------|
-| `AuthServiceTest` (unitário) | Registro (evento + tokens + normalização + rate limit), login (válido, senha errada, e-mail inexistente com mensagem igual, conta inativa, rate limit), refresh (rotação + token inválido), logout, me (ok + conta excluída), corrida de e-mail único |
+| `AuthServiceTest` (unitário) | Registro (evento + tokens + normalização + rate limit), login (válido, senha errada, e-mail inexistente com mensagem igual, conta inativa, rate limit), refresh (rotação + token inválido + conta inativa), logout, me (ok + conta excluída + conta inativa), corrida de e-mail único |
 | `AuthServiceIT` (integração, compose) | Fluxo ponta a ponta: register → login → me; duplicado → 409; rate limit 11ª tentativa → 429; refresh com reuso → 401; logout idempotente |
 | `JwtServiceTest` (unitário) | Emissão, validação, expiração de tokens |
 | `AuthControllerIT` (integração, compose) | Contrato HTTP de cada endpoint: 201 + `/me`, duplicado 409, validação 422, login 200/401, rate limit 429 (login e registro), refresh com reuso 401, logout 204/exige Bearer, `/me` sem token 401 |
