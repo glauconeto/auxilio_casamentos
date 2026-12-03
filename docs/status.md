@@ -4,9 +4,8 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [auth-inactive-account](features/open/auth-inactive-account.md)
-2. [api-docs-exposure](features/open/api-docs-exposure.md)
-3. [auth-public-routes](features/open/auth-public-routes.md)
+1. [api-docs-exposure](features/open/api-docs-exposure.md)
+2. [auth-public-routes](features/open/auth-public-routes.md)
 
 ## Áreas
 
@@ -27,14 +26,12 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 ## Em aberto
 
 - [api-docs-exposure](features/open/api-docs-exposure.md)
-- [auth-inactive-account](features/open/auth-inactive-account.md)
 - [auth-public-routes](features/open/auth-public-routes.md)
 
 ## Divergências e dívidas conhecidas
 
 | ID | Código faz / spec diz (ou "sem teste") | Fonte | Resolvida por |
 |---|---|---|---|
-| conta-inativa | Refresh e `/auth/me` não verificam o status da conta | auth §6 | auth-inactive-account |
 | openapi-exposicao | Swagger e `/v3/api-docs` exigem Bearer; `SPRINGDOC_ENABLED`, citada no README, não é lida | api §12 | api-docs-exposure |
 | rotas-publicas | Libera todo método em `/rsvp/**` e `/api/v1/registry/public/**`, e `/registry/*/reserve`; `/api/v1/rsvp` exige Bearer; `SecurityConfigIT` fixa o antigo | auth §7 | auth-public-routes |
 | conta-exclusao | Sem `DELETE /users/me`, porta de titularidade, `CannotDeleteLastOwnerException` e `UserDeletedEvent` | users §4, §7; ADR-008 | feature de exclusão de conta |

@@ -1,6 +1,6 @@
 # Feature: conta inativa não renova sessão
 
-> Estado: pronta
+> Estado: entregue em 2026-12-03
 > Tipo: feature
 > Módulos: auth, users
 
@@ -69,15 +69,23 @@ Não impedem implementar nem testar, e nenhum critério as fixa:
 4. Acrescentar os cenários de integração (HTTP contra o Compose), alterando o status pelo repositório do `users`, e aplicar as tags, inclusive nos testes de conta inativa no login e de rotação que já existem.
 5. Executar a suíte completa.
 
-## Retomada
-
-- Branch: ainda não criada
-- Último commit: nenhum de implementação
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: passo 1 do plano
-- Bloqueio: nenhum
-
 ## Evidências
 
-Preencher na entrega.
+- Data: 2026-12-03
+- Ambiente: `postgres`, `redis` e `rabbitmq` do Compose de pé; suíte executada dentro de um contêiner `maven:3.9-eclipse-temurin-21` (Maven 3.9.16, Java 21.0.12.1) com `--network host`, cache `~/.m2` montado
+- Comando: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test`
+- Resultado: Tests run: 105, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS)
+- Commit ou PR verificado: `f6d80b19ca247f7177bb4c9332e17cd26928c613` (`feat(auth): block inactive accounts on refresh and /auth/me (feature auth-inactive-account)`), branch `main`, árvore de trabalho limpa após o commit
+- Filtro por critério: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test -Dgroups='auth-inactive-account.AC-01|auth-inactive-account.AC-02|auth-inactive-account.AC-03|auth-inactive-account.AC-04|auth-inactive-account.AC-05|auth-inactive-account.AV-01|auth-inactive-account.AV-02|auth-inactive-account.AV-03|auth-inactive-account.AV-04|auth-inactive-account.AV-05|auth-inactive-account.AV-06|auth-inactive-account.AV-07|auth-inactive-account.AV-08'` no mesmo commit: Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+- Migrações criadas: nenhuma
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há (nenhum registro entregue declara `manual:`)
+
+"Aprovado" abaixo significa que todos os testes com a tag do critério passaram na execução da suíte completa.
+
+| Critério | Resultado | Prova |
+|---|---|---|
+| AC-01 | Aprovado | `auth-inactive-account.AC-01`, 2 testes (`AuthServiceTest`, `AuthControllerIT`) |
+| AC-02 | Aprovado | `auth-inactive-account.AC-02`, 3 testes (`AuthServiceTest`, 2 `AuthControllerIT`) |
+| AC-03 | Aprovado | `auth-inactive-account.AC-03`, 3 testes (`AuthServiceTest`, 2 `AuthControllerIT`) |
+| AC-04 | Aprovado | `auth-inactive-account.AC-04`, 1 teste (`AuthControllerIT`) |
+| AC-05 | Aprovado | `auth-inactive-account.AC-05`, 5 testes (2 `AuthServiceTest`, 2 `AuthControllerIT`, 1 `AuthServiceIT`) |
