@@ -65,9 +65,17 @@ public class SecurityConfig {
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh").permitAll()
-                        .requestMatchers("/rsvp/**").permitAll()
-                        .requestMatchers("/api/v1/registry/public/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/registry/*/reserve").permitAll()
+                        // rotas públicas por método e caminho exatos (spec
+                        // auth.md §7): RSVP por token opaco (guests.md §4) e
+                        // lista pública de presentes (registry.md §4); todo o
+                        // resto exige Bearer
+                        .requestMatchers(HttpMethod.GET, "/api/v1/rsvp/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/rsvp/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/registry/public/*").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/registry/public/*/items/*/reserve").permitAll()
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/api/v1/registry/public/*/items/*/reserve").permitAll()
                         // healthcheck do container Docker (infra/compose)
                         .requestMatchers("/actuator/health").permitAll()
                         // documentação OpenAPI (spec api.md §12): anônima quando

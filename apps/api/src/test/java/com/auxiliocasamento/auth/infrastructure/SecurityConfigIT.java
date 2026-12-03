@@ -11,13 +11,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.RequestBuilder;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -112,28 +117,120 @@ class SecurityConfigIT {
         assertThat(result.getRequest().getSession(false)).isNull();
     }
 
-    @Test
-    @DisplayName("rotas públicas respondem sem token (validação, não 401)")
-    void publicRoutes() throws Exception {
-        mvc.perform(get("/rsvp/qualquer-link"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    // ------------------------------------------ feature auth-public-routes
+    // Sem controller no caminho, anônimo responde 404; exigir token responde 401.
 
-        // Etapa 4: /auth/register existe — sem token ele valida o corpo (422),
-        // não 401. CSRF desabilitado: POST sem token CSRF não pode virar 403.
-        mvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"a@b.com\"}"))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+    private static final String ERROR_CODE_PATH = "$.error.code";
+
+    @Test
+    @Tag("auth-public-routes.AC-01")
+    @Tag("auth-public-routes.AV-01")
+    @DisplayName("GET e POST /api/v1/rsvp/{token} anônimos: 404 sem controller, nunca 401")
+    void rsvpTokenRoutesAreAnonymous() throws Exception {
+        for (RequestBuilder request : List.of(get("/api/v1/rsvp/abc"), post("/api/v1/rsvp/abc"))) {
+            mvc.perform(request)
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath(ERROR_CODE_PATH).value("NOT_FOUND"));
+        }
     }
 
     @Test
-    @DisplayName("POST /api/v1/registry/*/reserve é anônimo (spec auth.md §7)")
-    void registryReserveIsAnonymous() throws Exception {
-        mvc.perform(post("/api/v1/registry/qualquer/reserve"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    @Tag("auth-public-routes.AC-02")
+    @Tag("auth-public-routes.AV-02")
+    @DisplayName("rotas públicas de presentes anônimas: 404 sem controller, nunca 401")
+    void registryPublicRoutesAreAnonymous() throws Exception {
+        for (RequestBuilder request : List.of(
+                get("/api/v1/registry/public/abc"),
+                post("/api/v1/registry/public/abc/items/1/reserve"),
+                delete("/api/v1/registry/public/abc/items/1/reserve"))) {
+            mvc.perform(request)
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath(ERROR_CODE_PATH).value("NOT_FOUND"));
+        }
+    }
+
+    @Test
+    @Tag("auth-public-routes.AC-03")
+    @Tag("auth-public-routes.AV-03")
+    @DisplayName("métodos não listados nos três caminhos públicos → 401 UNAUTHORIZED")
+    void unlistedMethodsRequireToken() throws Exception {
+        List<RequestBuilder> requests = List.of(
+                put("/api/v1/rsvp/abc"),
+                patch("/api/v1/rsvp/abc"),
+                delete("/api/v1/rsvp/abc"),
+                post("/api/v1/registry/public/abc"),
+                put("/api/v1/registry/public/abc"),
+                patch("/api/v1/registry/public/abc"),
+                delete("/api/v1/registry/public/abc"),
+                get("/api/v1/registry/public/abc/items/1/reserve"),
+                put("/api/v1/registry/public/abc/items/1/reserve"),
+                patch("/api/v1/registry/public/abc/items/1/reserve"));
+        for (var request : requests) {
+            mvc.perform(request)
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath(ERROR_CODE_PATH).value("UNAUTHORIZED"));
+        }
+    }
+
+    @Test
+    @Tag("auth-public-routes.AC-04")
+    @Tag("auth-public-routes.AV-04")
+    @DisplayName("outros caminhos sob os prefixos públicos → 401 UNAUTHORIZED")
+    void otherPathsUnderThePublicPrefixesRequireToken() throws Exception {
+        for (String path : List.of(
+                "/api/v1/rsvp",
+                "/api/v1/rsvp/abc/extra",
+                "/api/v1/registry/public",
+                "/api/v1/registry/public/abc/items",
+                "/api/v1/registry/public/abc/items/1")) {
+            mvc.perform(get(path))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath(ERROR_CODE_PATH).value("UNAUTHORIZED"));
+            mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath(ERROR_CODE_PATH).value("UNAUTHORIZED"));
+        }
+    }
+
+    @Test
+    @Tag("auth-public-routes.AC-05")
+    @Tag("auth-public-routes.AV-05")
+    @DisplayName("GET e POST /rsvp/{token} fora de /api/v1 deixam de ser anônimos → 401")
+    void legacyRsvpOutsideApiRequiresToken() throws Exception {
+        for (RequestBuilder request : List.of(get("/rsvp/abc"), post("/rsvp/abc"))) {
+            mvc.perform(request)
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath(ERROR_CODE_PATH).value("UNAUTHORIZED"));
+        }
+    }
+
+    @Test
+    @Tag("auth-public-routes.AC-06")
+    @Tag("auth-public-routes.AV-06")
+    @DisplayName("POST /api/v1/registry/{id}/reserve deixa de ser anônimo → 401")
+    void legacyRegistryReserveRequiresToken() throws Exception {
+        mvc.perform(post("/api/v1/registry/abc/reserve"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath(ERROR_CODE_PATH).value("UNAUTHORIZED"));
+    }
+
+    @Test
+    @Tag("auth-public-routes.AC-07")
+    @Tag("auth-public-routes.AV-07")
+    @DisplayName("register, login e refresh sem token chegam à validação (422); health anônimo → 200")
+    void authAndHealthRoutesRemainAnonymous() throws Exception {
+        // CSRF desabilitado: POST sem token CSRF não pode virar 403.
+        for (String path : List.of("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh")) {
+            mvc.perform(post(path)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{}"))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        }
+
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
     }
 
     @Test
