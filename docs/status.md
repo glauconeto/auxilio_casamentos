@@ -71,9 +71,16 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | rate-limit-global | Limite de 300 req/min por usuário autenticado não implementado | api §8 | a definir |
 | rate-limit-proxy | IP vem de `X-Forwarded-For` ou `X-Real-IP` sem lista de proxies confiáveis | auth §5 | decidir antes de expor a API |
 | event-publication | Retenção e limpeza da tabela indefinidas | shared §12 | primeiro listener persistido |
-| auth-sem-teste | Sem teste: 403 da cadeia de filtros, precedência do IP, truncamento do `User-Agent` | auth §5, §7 | próxima feature de `auth` |
+| auth-sem-teste | Sem teste: 403 da cadeia de filtros; precedência do IP; gravação do IP e do `User-Agent` (truncado) no refresh token; filtro JWT seguir a cadeia sem `Authorization` ou com `Basic`; duração configurada dos tokens (15 min e 7 dias), HS256 e custo 12 do BCrypt | auth §3, §5 a §7 | próxima feature de `auth` |
+| auth-sem-teste-http | Sem teste: 422 de login, refresh e logout; limites da senha; logout de token desconhecido; `/auth/me` de conta inexistente por HTTP; `CORS_ALLOWED_ORIGINS`, métodos e headers do CORS | auth §4, §5; api §9 | próxima feature de `auth` |
+| cadastro-sem-teste | Sem teste contra o banco: corrida de e-mail (só simulada), propagação da falha do listener ao publicador, atomicidade do registro e cascata dos refresh tokens | auth §3, §5; users §5 | próxima feature de `auth` |
+| email-trim-http | E-mail com espaços nas pontas responde 422 (confirmado no login da API local); a spec manda aparar antes de consultar | auth §5, §6 | `fix:` na próxima feature de `auth` |
+| ip-longo | IP vindo de header não é cortado e a coluna aceita 64 caracteres: valor maior deve causar 500 (inferido do código) | auth §3, §5 | decidir cortar ou recusar; próxima feature de `auth` |
+| teste-rate-limit | `AuthControllerIT` usa a janela de 60 s: os testes de limite podem falhar na virada da janela | `AuthControllerIT` | correção direta |
+| openapi-anotacoes | DTOs sem `@Schema`; 429 do registro sem `@ApiResponse` | api §12 | próxima feature de `auth` |
+| prototipo-ux | Prototipar o dashboard e o fluxo de RSVP para validar a experiência | DOCUMENTACAO §14 | antes do front-end |
+| jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |
 | jwt-displayname | `@DisplayName` diz "15 minutos (600 s)"; 15 minutos são 900 s | `JwtServiceTest` | correção direta |
-| sem-registro | Nenhum teste tem `@Tag`; `auth` e a persistência de `users` não têm registro em `delivered/` | guia de testes | registro retroativo |
 | sem-ci | Não há CI nem lint: suíte e `check-docs.sh` são manuais; criação de evento (Fase 0) ausente | DOCUMENTACAO §14 | features da Fase 0 |
 | infra-futura | Provedor de cloud, de object storage e CDN indefinidos | DOCUMENTACAO §13, §17 | antes de sair do servidor doméstico |
 | residuos | `docs/arquitetura.png` mostra Vue 3 e worker separado, contra ADR-001 e ADR-003; comentário de andamento no `docker-compose.yml` | os próprios arquivos | limpeza direta |
