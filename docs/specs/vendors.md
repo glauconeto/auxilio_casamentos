@@ -15,8 +15,9 @@
 
 ## 2. Modelo de dados
 
-### Migrações
-- `V9__vendors.sql`
+O módulo é dono das tabelas `vendors` e `vendor_contracts`.
+
+### Tabelas (rascunho)
 
 ```sql
 CREATE TABLE vendors (
@@ -49,6 +50,11 @@ CREATE TABLE vendor_contracts (
 CREATE INDEX idx_vendors_event ON vendors(event_id);
 CREATE INDEX idx_vendor_contracts_vendor ON vendor_contracts(vendor_id);
 ```
+
+### Efeitos de exclusão
+
+- Excluir o evento apaga seus fornecedores e contratos (cascata no banco). Os arquivos dos contratos no storage são apagados pelo consumo de `EventDeletedEvent` (§6).
+- Excluir um fornecedor apaga seus contratos; despesas vinculadas permanecem, sem fornecedor (ver `budget.md`).
 
 ### Categorias de fornecedor (`VendorCategory` enum)
 `BUFFET`, `DECORATION`, `PHOTO_VIDEO`, `MUSIC`, `VENUE`, `WEDDING_DRESS`, `SUIT`, `FLOWERS`, `CAKE`, `TRANSPORTATION`, `HONEYMOON`, `BEAUTY`, `INVITATIONS`, `MC`, `OTHER`
@@ -154,16 +160,17 @@ Base: `/api/v1`
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/vendors` | `COLLABORATOR` | Lista fornecedores do evento |
+| `GET`    | `/events/:id/vendors` | `COLLABORATOR` | Lista fornecedores do evento (paginado) |
 | `POST`   | `/events/:id/vendors` | `ASSESSOR` | Cadastra fornecedor |
 | `GET`    | `/events/:id/vendors/:vendorId` | `COLLABORATOR` | Detalhe do fornecedor |
 | `PATCH`  | `/events/:id/vendors/:vendorId` | `ASSESSOR` | Atualiza fornecedor |
 | `DELETE` | `/events/:id/vendors/:vendorId` | `OWNER` | Remove fornecedor |
 
 #### Parâmetros de filtro em `GET /events/:id/vendors`
+Paginação conforme `api.md` §4.
+
 ```
-?page=0&size=20
-&category=BUFFET|DECORATION|...
+?category=BUFFET|DECORATION|...
 &sort=name,asc
 ```
 
@@ -171,7 +178,7 @@ Base: `/api/v1`
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/vendors/:vendorId/contracts` | `COLLABORATOR` | Lista contratos do fornecedor |
+| `GET`    | `/vendors/:vendorId/contracts` | `COLLABORATOR` | Lista contratos do fornecedor (array) |
 | `POST`   | `/vendors/:vendorId/contracts` | `ASSESSOR` | Cria contrato |
 | `GET`    | `/vendors/:vendorId/contracts/:contractId` | `COLLABORATOR` | Detalhe do contrato |
 | `PATCH`  | `/vendors/:vendorId/contracts/:contractId` | `ASSESSOR` | Atualiza contrato |
@@ -184,10 +191,10 @@ Base: `/api/v1`
 1. Um fornecedor pertence a um evento. Não é compartilhado entre eventos.
 2. Um fornecedor pode ter múltiplos contratos (ex.: contrato parcial + aditivo).
 3. Contrato com `status = ACTIVE` não pode ser deletado — deve ser cancelado primeiro.
-4. `fileUrl` aponta para um arquivo no storage (S3/R2). O upload do arquivo é responsabilidade do módulo `shared`.
+4. `fileUrl` aponta para um arquivo no storage. O upload do arquivo é responsabilidade do módulo `shared` (interface de storage, `shared.md` §4).
 5. `dueDate` próxima (≤ 7 dias) gera um alerta no dashboard.
-6. Ao deletar um fornecedor, contratos vinculados são removidos em cascata (soft-delete a considerar na fase 2).
-7. Acesso por papel `VENDOR`: um usuário com papel `VENDOR` no evento pode ver apenas os fornecedores e contratos vinculados ao seu cadastro. **Implementação fase 2** — na v1, apenas `OWNER/ASSESSOR/COLLABORATOR` acessam.
+6. Ao deletar um fornecedor, contratos vinculados são removidos em cascata (soft-delete a considerar posteriormente).
+7. Acesso por papel `VENDOR`: um usuário com papel `VENDOR` no evento pode ver apenas os fornecedores e contratos vinculados ao seu cadastro. Esse acesso é posterior à v1 — na v1, apenas `OWNER/ASSESSOR/COLLABORATOR` acessam.
 
 ---
 
@@ -203,6 +210,14 @@ public interface VendorPublicApi {
 
 Consumida pelo módulo `budget` (vincular despesa a fornecedor) e `events` (alertas de pagamento no dashboard).
 
+### Eventos consumidos
+
+| Evento | Publicado por | Ação |
+|--------|--------------|------|
+| `EventDeletedEvent` | `events` | Apaga do storage os arquivos referenciados por `file_url` nos contratos dos fornecedores do evento |
+
+A cascata do banco apaga as linhas; o consumo do evento cuida só dos arquivos. As URLs somem com a cascata: o evento precisa ser tratado antes do `DELETE` ou carregar o necessário.
+
 ---
 
 ## 7. Estrutura de pacotes
@@ -215,6 +230,7 @@ com.auxiliocasamento.vendors/
   application/
     VendorService.java
     ContractService.java
+    EventDeletedEventListener.java
   domain/
     Vendor.java
     VendorContract.java
@@ -251,5 +267,6 @@ com.auxiliocasamento.vendors/
 |------|-----------------|
 | `VendorServiceTest` | CRUD, filtros |
 | `ContractServiceTest` | CRUD, regra de deleção de contrato ativo |
+| `EventDeletedEventListenerTest` | Remoção dos arquivos de contratos na exclusão do evento |
 | `VendorControllerIT` | Contrato HTTP + autorização |
 | Módulo | `ApplicationModules.verify()` |

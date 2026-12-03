@@ -18,8 +18,9 @@
 
 ## 2. Modelo de dados
 
-### Migrações
-- `V7__guests.sql`
+O módulo é dono das tabelas `guest_groups`, `guests` e `guest_rsvps`.
+
+### Tabelas (rascunho)
 
 ```sql
 CREATE TABLE guest_groups (
@@ -61,6 +62,13 @@ CREATE INDEX idx_guests_group ON guests(group_id);
 CREATE INDEX idx_guests_rsvp_token ON guests(rsvp_token);
 CREATE INDEX idx_guest_rsvps_guest ON guest_rsvps(guest_id);
 ```
+
+### Efeitos de exclusão
+
+- Excluir o evento apaga seus grupos, convidados e respostas de RSVP (cascata no banco).
+- Excluir um grupo mantém os convidados, sem grupo.
+- Excluir um convidado apaga sua resposta de RSVP.
+- O módulo **não consome** `EventDeletedEvent`: não há efeito externo ao banco a tratar.
 
 ### `invite_status` (enum `InviteStatus`)
 - `PENDING` — convite ainda não enviado
@@ -164,7 +172,7 @@ Base: `/api/v1`
 
 | Método | Path | Auth | Papel mínimo | Descrição |
 |--------|------|------|-------------|-----------|
-| `GET`    | `/events/:id/guests` | ✅ | `COLLABORATOR` | Lista com filtros e paginação |
+| `GET`    | `/events/:id/guests` | ✅ | `COLLABORATOR` | Lista com filtros (paginado) |
 | `POST`   | `/events/:id/guests` | ✅ | `ASSESSOR` | Cadastra convidado |
 | `GET`    | `/events/:id/guests/metrics` | ✅ | `COLLABORATOR` | Métricas agregadas |
 | `POST`   | `/events/:id/guests/import` | ✅ | `ASSESSOR` | Importa CSV/XLSX |
@@ -184,14 +192,16 @@ Base: `/api/v1`
 
 | Método | Path | Auth | Papel mínimo | Descrição |
 |--------|------|------|-------------|-----------|
-| `GET`    | `/events/:id/guest-groups` | ✅ | `COLLABORATOR` | Lista grupos |
+| `GET`    | `/events/:id/guest-groups` | ✅ | `COLLABORATOR` | Lista grupos (array) |
 | `POST`   | `/events/:id/guest-groups` | ✅ | `ASSESSOR` | Cria grupo |
 | `PATCH`  | `/events/:id/guest-groups/:groupId` | ✅ | `ASSESSOR` | Renomeia grupo |
 | `DELETE` | `/events/:id/guest-groups/:groupId` | ✅ | `ASSESSOR` | Remove grupo (desvincula convidados) |
 
 #### Parâmetros de filtro em `GET /events/:id/guests`
+Paginação conforme `api.md` §4.
+
 ```
-?page=0&size=20&sort=name,asc
+?sort=name,asc
 &groupId=
 &inviteStatus=PENDING|SENT|VIEWED|RESPONDED
 &attending=true|false

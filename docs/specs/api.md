@@ -89,7 +89,9 @@ Operações sem corpo de resposta retornam **204 No Content** (ex.: DELETE, logo
 
 ## 4. Paginação
 
-Todos os endpoints de listagem aceitam os parâmetros de query abaixo e retornam o envelope paginado da seção 3.
+Endpoints de listagem são **paginados salvo indicação na spec do módulo**. Cada spec marca cada endpoint de listagem como **paginado** ou **array**: paginam-se as coleções que crescem; as listas simples retornam o array JSON diretamente.
+
+Esta seção e o envelope da seção 3 são a fonte única do formato de paginação. Um endpoint paginado aceita os parâmetros de query abaixo e retorna o envelope paginado, com os seis campos de `meta`.
 
 | Parâmetro | Tipo | Padrão | Máximo | Descrição |
 |-----------|------|--------|--------|-----------|
@@ -97,7 +99,7 @@ Todos os endpoints de listagem aceitam os parâmetros de query abaixo e retornam
 | `size` | `int` | `20` | `100` | Itens por página |
 | `sort` | `string` | varia por recurso | — | `campo,direção` ex.: `name,asc` |
 
-`size > 100` retorna 400 com `code: MAX_PAGE_SIZE_EXCEEDED`.
+`size > 100` retorna 400 com `code: MAX_PAGE_SIZE_EXCEEDED`. A rejeição exige validação explícita: o `Pageable` padrão do Spring não a faz.
 
 ---
 
@@ -129,6 +131,7 @@ Códigos `SNAKE_UPPER_CASE` retornados em `error.code`. Lista não exaustiva —
 | `VALIDATION_ERROR` | 422 | `shared` |
 | `MALFORMED_REQUEST` | 400 | `shared` |
 | `NOT_FOUND` | 404 | `shared` |
+| `METHOD_NOT_ALLOWED` | 405 | `shared` |
 | `UNAUTHORIZED` | 401 | `shared` / `auth` |
 | `FORBIDDEN` | 403 | `shared` / `events` |
 | `INTERNAL_ERROR` | 500 | `shared` |
@@ -172,7 +175,7 @@ Nunca retornar `null` em campos obrigatórios — usar o tipo correto ou omitir 
 | `POST /registry/public/:token/items/:id/reserve` | 10 req | 1 min por IP |
 | Demais endpoints autenticados | 300 req | 1 min por usuário |
 
-> **Implementado (auth, Etapa 3-4)**: `POST /auth/login` e `POST /auth/register` — janela fixa por IP no Redis (`RateLimiter`, `app.security.rate-limits`), com header `Retry-After`. Os demais itens vêm com os respectivos módulos (`rsvp`, `registry`) e com o limite global autenticado (**pendente**).
+`POST /auth/login` e `POST /auth/register` usam janela fixa por IP, contada no Redis, com limites configuráveis em `app.security.rate-limits` (ver `auth.md` §5).
 
 Resposta ao exceder: **429 Too Many Requests** com header `Retry-After: <segundos>`.
 
@@ -230,8 +233,8 @@ Antes de considerar um endpoint pronto:
 - [ ] DTO de entrada com anotações Jakarta Validation
 - [ ] DTO de saída (nunca expor entidade JPA)
 - [ ] Autorização verificada (papel mínimo documentado na spec do módulo)
-- [ ] Paginação via `Pageable` se for listagem
+- [ ] Se for listagem: marcada como paginada ou array na spec do módulo; se paginada, `Pageable` e as regras da seção 4
 - [ ] Resposta de erro mapeada em `GlobalExceptionHandler`
 - [ ] `@Operation` e `@ApiResponse` no controller
-- [ ] Teste de contrato (`@WebMvcTest`) cobrindo happy path + principais erros
+- [ ] Teste de contrato HTTP cobrindo happy path + principais erros: `*ControllerTest` (slice `@WebMvcTest`, sem o Compose) ou `*ControllerIT` (contra o Compose)
 - [ ] Rate limiting aplicado se endpoint público

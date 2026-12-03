@@ -17,8 +17,9 @@
 
 ## 2. Modelo de dados
 
-### Migrações
-- `V8__registry.sql`
+O módulo é dono das tabelas `registry_items`, `registry_reservations` e `registry_public_links`.
+
+### Tabelas (rascunho)
 
 ```sql
 CREATE TABLE registry_items (
@@ -59,6 +60,12 @@ CREATE TABLE registry_public_links (
 CREATE INDEX idx_registry_items_event ON registry_items(event_id);
 CREATE INDEX idx_registry_public_token ON registry_public_links(token);
 ```
+
+### Efeitos de exclusão
+
+- Excluir o evento apaga seus itens, reservas e link público (cascata no banco).
+- Excluir um item apaga sua reserva.
+- O módulo **não consome** `EventDeletedEvent`: não há efeito externo ao banco a tratar.
 
 ---
 
@@ -145,7 +152,7 @@ Base: `/api/v1`
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/registry` | `COLLABORATOR` | Lista todos os itens (com reservas) |
+| `GET`    | `/events/:id/registry` | `COLLABORATOR` | Lista os itens, com reservas (paginado) |
 | `POST`   | `/events/:id/registry` | `OWNER` | Cria item |
 | `PATCH`  | `/events/:id/registry/:itemId` | `OWNER` | Atualiza item |
 | `DELETE` | `/events/:id/registry/:itemId` | `OWNER` | Remove item |
@@ -156,14 +163,15 @@ Base: `/api/v1`
 
 | Método | Path | Descrição |
 |--------|------|-----------|
-| `GET`  | `/registry/public/:token` | Lista itens públicos da lista |
+| `GET`  | `/registry/public/:token` | Lista itens públicos da lista (paginado) |
 | `POST` | `/registry/public/:token/items/:itemId/reserve` | Reserva um item anonimamente |
 | `DELETE` | `/registry/public/:token/items/:itemId/reserve` | Cancela reserva (por nome+email) |
 
 #### Parâmetros de filtro em `GET /events/:id/registry`
+Paginação conforme `api.md` §4.
+
 ```
-?page=0&size=20
-&status=AVAILABLE|RESERVED|PURCHASED
+?status=AVAILABLE|RESERVED|PURCHASED
 &priority=LOW|MEDIUM|HIGH
 &category=
 &sort=sortOrder,asc | price,desc | name,asc

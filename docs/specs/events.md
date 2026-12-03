@@ -18,25 +18,25 @@
 
 ## 2. Modelo de dados
 
-### Migrações
-- `V3__events.sql`
-- `V4__event_members.sql`
-- `V5__locations.sql`
-- `V6__schedule_items.sql`
+O módulo é dono das tabelas `events`, `event_members`, `event_locations` e `event_schedule_items`.
 
-### Tabelas
+### Tabela `events`
+
+| Campo | Tipo | Restrições |
+|-------|------|------------|
+| `id` | `UUID` | Chave primária, gerada automaticamente |
+| `owner_id` | `UUID` | Obrigatório; referencia `users(id)` com `ON DELETE RESTRICT`; titular principal; indexado |
+| `title` | `VARCHAR(255)` | Obrigatório |
+| `description` | `TEXT` | Opcional |
+| `wedding_date` | `DATE` | Opcional |
+| `created_at` | `TIMESTAMPTZ` | Obrigatório, preenchido automaticamente |
+| `updated_at` | `TIMESTAMPTZ` | Obrigatório, preenchido automaticamente |
+
+Efeitos de remoção: apagar um evento apaga em cascata seus membros, locais e itens de cronograma (as tabelas de outros módulos declaram a própria regra na spec do módulo). Apagar um usuário é recusado pelo banco enquanto ele for `owner_id` de algum evento; quando permitido, suas participações em `event_members` saem em cascata.
+
+### Demais tabelas (rascunho de DDL)
 
 ```sql
-CREATE TABLE events (
-    id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    owner_id        UUID NOT NULL REFERENCES users(id),
-    title           VARCHAR(255) NOT NULL,
-    description     TEXT,
-    wedding_date    DATE,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
 CREATE TABLE event_members (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     event_id    UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -68,7 +68,6 @@ CREATE TABLE event_schedule_items (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_events_owner ON events(owner_id);
 CREATE INDEX idx_event_members_event ON event_members(event_id);
 CREATE INDEX idx_event_members_user ON event_members(user_id);
 CREATE INDEX idx_schedule_event ON event_schedule_items(event_id, sort_order);
@@ -173,11 +172,13 @@ record DashboardResponse(
 
 Base: `/api/v1/events`
 
+Listagens marcadas como *(paginado)* seguem a paginação de `api.md` §4; as marcadas como *(array)* devolvem uma lista simples.
+
 ### Eventos
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events` | ✅ autenticado | Lista eventos do usuário |
+| `GET`    | `/events` | ✅ autenticado | Lista eventos do usuário *(paginado)* |
 | `POST`   | `/events` | ✅ autenticado | Cria novo evento |
 | `GET`    | `/events/:id` | `COLLABORATOR` | Detalhe do evento |
 | `PATCH`  | `/events/:id` | `OWNER` | Atualiza dados do evento |
@@ -188,7 +189,7 @@ Base: `/api/v1/events`
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/members` | `COLLABORATOR` | Lista membros |
+| `GET`    | `/events/:id/members` | `COLLABORATOR` | Lista membros *(array)* |
 | `POST`   | `/events/:id/members` | `OWNER` | Convida membro por e-mail |
 | `PATCH`  | `/events/:id/members/:userId` | `OWNER` | Altera papel |
 | `DELETE` | `/events/:id/members/:userId` | `OWNER` | Remove membro |
@@ -197,7 +198,7 @@ Base: `/api/v1/events`
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/locations` | `COLLABORATOR` | Lista locais |
+| `GET`    | `/events/:id/locations` | `COLLABORATOR` | Lista locais *(array)* |
 | `POST`   | `/events/:id/locations` | `ASSESSOR` | Adiciona local |
 | `PATCH`  | `/events/:id/locations/:locId` | `ASSESSOR` | Atualiza local |
 | `DELETE` | `/events/:id/locations/:locId` | `OWNER` | Remove local |
@@ -206,7 +207,7 @@ Base: `/api/v1/events`
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/schedule` | `COLLABORATOR` | Lista itens ordenados |
+| `GET`    | `/events/:id/schedule` | `COLLABORATOR` | Lista itens ordenados *(array)* |
 | `POST`   | `/events/:id/schedule` | `ASSESSOR` | Adiciona item |
 | `PATCH`  | `/events/:id/schedule/:itemId` | `ASSESSOR` | Atualiza item |
 | `DELETE` | `/events/:id/schedule/:itemId` | `ASSESSOR` | Remove item |
@@ -215,19 +216,21 @@ Base: `/api/v1/events`
 
 ## 5. Regras de negócio
 
-1. Um usuário pode criar múltiplos eventos (casamentos). O criador se torna automaticamente `OWNER` e um `EventMember` é criado.
-2. `OWNER` não pode ser removido via `/members`. Transferência de ownership é uma ação explícita (a implementar).
+1. Um usuário pode criar múltiplos eventos (casamentos). O criador se torna automaticamente `OWNER` e um `EventMember` é criado; ele é o titular do evento (`owner_id`).
+2. `OWNER` não pode ser removido via `/members`. Transferência de titularidade é uma ação explícita: atualiza `owner_id` e `event_members` juntos, de modo que o novo titular seja membro `OWNER`.
 3. Para operações em subitens (locais, cronograma, membros), verificar que o usuário autenticado é membro do evento com papel suficiente.
 4. O dashboard agrega dados de módulos externos via chamadas às interfaces públicas de `guests`, `budget` e `tasks`. Usar cache Redis (TTL 60s) para evitar recálculo a cada request.
 5. `daysUntilWedding` é calculado em tempo real. Negativo indica que o casamento já ocorreu.
-6. Convite de membro: se o e-mail já tem conta, adiciona diretamente. Se não tem, registra o convite pendente (implementação futura — fase 2).
-7. Um evento excluído remove em cascata todos os subitens relacionados.
+6. Convite de membro: se o e-mail já tem conta, adiciona diretamente. Se não tem, registra o convite pendente (em uma versão posterior).
+7. Um evento excluído remove em cascata, no banco, todos os subitens relacionados. O `EventDeletedEvent` cuida apenas dos efeitos externos ao banco (§7).
+8. Um evento pode ter vários membros `OWNER`, e `event_members` é a fonte da autorização. `owner_id` indica o titular principal, que deve sempre ser um membro `OWNER` do evento.
+9. Enquanto uma pessoa for titular de qualquer evento existente, sua conta não pode ser excluída: antes é preciso transferir a titularidade ou apagar o evento (`users.md` §5, ADR-008).
 
 ---
 
 ## 6. Autorização por papel
 
-O helper `EventAuthorizationService` verifica se o usuário autenticado tem papel suficiente para o evento:
+O helper `EventAuthorizationService` verifica se o usuário autenticado tem papel suficiente para o evento, a partir do papel registrado em `event_members`:
 
 ```
 OWNER > ASSESSOR > COLLABORATOR
@@ -245,7 +248,9 @@ eventAuthorizationService.requireRole(eventId, currentUserId, EventRole.ASSESSOR
 | Evento | Consumido por | Dados |
 |--------|--------------|-------|
 | `EventCreatedEvent` | `budget` (cria categorias padrão) | `eventId`, `ownerId` |
-| `EventDeletedEvent` | `guests`, `registry`, `vendors`, `budget`, `tasks` | `eventId` |
+| `EventDeletedEvent` | `vendors` (apaga do storage os arquivos de contratos, `file_url`), `budget` (apaga do storage os comprovantes, `receipt_url`) | `eventId` |
+
+As linhas dos módulos ligadas ao evento são apagadas pela cascata do banco; o `EventDeletedEvent` existe para os efeitos externos. Como a cascata apaga as linhas que guardam as URLs, o evento precisa ser tratado antes do `DELETE` ou carregar o necessário.
 
 ---
 
@@ -303,6 +308,8 @@ public interface EventPublicApi {
 }
 ```
 
+O `events` também implementa a porta de titularidade declarada pelo `users` (`users.md` §11), que informa se uma pessoa é titular de algum evento.
+
 ---
 
 ## 10. Exceções de domínio
@@ -323,5 +330,5 @@ public interface EventPublicApi {
 |------|-----------------|
 | `EventServiceTest` | CRUD, autorização, regras de negócio |
 | `EventDashboardServiceTest` | Agregação de métricas; mock de interfaces externas |
-| `EventControllerIT` (`@WebMvcTest`) | Contrato HTTP + autorização |
+| `EventControllerIT` (integração, Compose) ou `EventControllerTest` (`@WebMvcTest`) | Contrato HTTP + autorização |
 | Módulo (`ApplicationModules.verify()`) | Sem dependências circulares |

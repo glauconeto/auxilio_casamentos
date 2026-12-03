@@ -8,12 +8,12 @@
 ## 1. Responsabilidades
 
 - Tratamento centralizado de exceções (`@RestControllerAdvice`).
-- Classe padrão de resposta de erro (`ErrorResponse`).
+- Classe padrão de resposta de erro (`ErrorResponse`) e base das exceções de domínio (`ApiException`).
 - Paginação padronizada (`PageResponse<T>`).
-- Upload de arquivos para object storage (S3/R2).
-- Utilitários de data/hora, strings e UUID.
-- Constantes globais e anotações de validação customizadas.
-- Configuração de logs estruturados (MDC).
+- Rastreio de requisição (`X-Request-Id`, MDC) e logs estruturados.
+- Mascaramento de PII.
+- Interface de storage de arquivos.
+- Infraestrutura de publicação de eventos (tabela `event_publication`, §12).
 
 ---
 
@@ -48,11 +48,9 @@ record ErrorDetail(
 | `AuthenticationException` (Spring Security) | `UNAUTHORIZED` | 401 |
 | Qualquer `RuntimeException` não mapeada | `INTERNAL_ERROR` | 500 |
 
-> **Exceções de domínio (Etapa 3, headers na Etapa 4)**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code` e **headers opcionais de resposta** (usados pelo `auth` para o `Retry-After` de 429, spec `api.md` §8) — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente. Assim o `shared` conhece o **contrato** (envelope + headers), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
->
-> **Implementado**: `com.auxiliocasamento.shared.api.GlobalExceptionHandler` (Etapa 2 do auth; mapeamento de `ApiException` na Etapa 3).
->
-> **401/403 vinda da cadeia de filtros do Spring Security** nunca chegam ao advice — são formatados por `JsonAuthenticationEntryPoint` / `JsonAccessDeniedHandler` (módulo `auth`) com o mesmo envelope. O filtro JWT registra o motivo do 401 no atributo `auth.error`, e o entry point o usa na mensagem.
+**Exceções de domínio**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code` e **headers opcionais de resposta** (usados pelo `auth` para o `Retry-After` de 429, spec `api.md` §8) — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente para o envelope. Assim o `shared` conhece o **contrato** (envelope + headers), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
+
+**401/403 vindos da cadeia de filtros do Spring Security** nunca chegam ao advice — são formatados pelo módulo `auth` com o mesmo envelope (`auth.md` §7).
 
 #### Exemplo de resposta de validação (422)
 
@@ -63,7 +61,7 @@ record ErrorDetail(
     "message": "Requisição inválida",
     "details": [
       { "field": "email", "message": "must be a well-formed email address" },
-      { "field": "password", "message": "size must be between 8 and 72" }
+      { "field": "password", "message": "size must be between 8 and 128" }
     ]
   }
 }
@@ -73,35 +71,31 @@ record ErrorDetail(
 
 ## 3. Paginação padronizada
 
+Parâmetros, limites, envelope e a escolha entre listagem paginada ou array são definidos em `api.md` (§3 e §4). O `shared` fornece os tipos que produzem o envelope e a validação do limite.
+
 ### `PageResponse<T>`
 
 ```java
+// com.auxiliocasamento.shared.dto.PageResponse
 record PageResponse<T>(
     List<T> data,
-    PageMeta meta
-) {}
-
-record PageMeta(
-    int page,
-    int size,
-    long total,
-    int totalPages,
-    boolean hasNext,
-    boolean hasPrevious
+    PageMeta meta          // campos do `meta` de api.md §3
 ) {}
 ```
 
 #### Utilitário de conversão
 
 ```java
-// com.auxiliocasamento.shared.dto.PageResponse
+// em PageResponse
 public static <T> PageResponse<T> of(Page<T> page) { ... }
 ```
 
-Uso em qualquer controller:
+Uso nos controllers de listagens paginadas:
 ```java
 return ResponseEntity.ok(PageResponse.of(service.list(pageable)));
 ```
+
+O limite máximo de `size` (`api.md` §4) é imposto por validação explícita no `shared`: um valor acima dele responde 400 `MAX_PAGE_SIZE_EXCEEDED`, sem truncamento silencioso.
 
 ---
 
@@ -118,28 +112,9 @@ public interface StorageService {
 }
 ```
 
-### Implementação `S3StorageService`
-
-- Usa AWS SDK v2 (ou Cloudflare R2 via endpoint compatível).
-- Configurado via env: `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_ENDPOINT` (para R2).
 - `folder`: escopo do arquivo, ex. `receipts`, `contracts`, `avatars`.
-- Retorna a URL pública ou o path relativo (configurável por env `STORAGE_PUBLIC_BASE_URL`).
-
-### Configuração (`application.yml`)
-
-```yaml
-app:
-  storage:
-    provider: s3           # s3 | r2 | local (dev)
-    bucket: ${STORAGE_BUCKET:auxilio-casamento-dev}
-    region: ${STORAGE_REGION:us-east-1}
-    endpoint: ${STORAGE_ENDPOINT:}      # vazio = AWS padrão
-    public-base-url: ${STORAGE_PUBLIC_BASE_URL:}
-```
-
-### Implementação local (dev)
-
-`LocalStorageService` salva em `./uploads/` e serve via endpoint estático. Apenas para desenvolvimento — não usar em produção.
+- `upload` retorna a URL pública ou o path relativo do arquivo, conforme configuração.
+- Os módulos de negócio dependem apenas da interface. Fluxo de upload, provedor, configuração e implementações são definidos pela feature que primeiro usar o storage.
 
 ---
 
@@ -179,35 +154,16 @@ Configuração com Logback + `logstash-logback-encoder` em `logback-spring.xml`.
 
 ## 6. Validações customizadas
 
-### `@ValidUUID`
-
-Valida que uma `String` é um UUID v4 válido. Usada em DTOs que recebem IDs como string.
-
-### `@FutureOrPresentDate`
-
-Valida que uma `LocalDate` não é anterior a hoje. Usada em datas de eventos e tarefas.
-
-### `@DecimalScale(max = 2)`
-
-Valida que um `BigDecimal` tem no máximo 2 casas decimais. Usada em valores monetários.
+O `shared` não define validações customizadas: usar Jakarta Bean Validation (ex.: `@Digits` para casas decimais de valores monetários, `@FutureOrPresent` para datas) e o tipo `UUID` para identificadores.
 
 ---
 
 ## 7. Utilitários
 
-### `TokenGenerator`
-
-```java
-// com.auxiliocasamento.shared.util.TokenGenerator
-public class TokenGenerator {
-    public static String generateOpaque(int bytes);   // hex de N bytes via SecureRandom
-    public static String generateUuid();              // UUID.randomUUID().toString()
-}
-```
-
 ### `PiiMasker`
 
 ```java
+// com.auxiliocasamento.shared.util.PiiMasker
 public class PiiMasker {
     public static String maskEmail(String email);   // j***@gmail.com
     public static String maskPhone(String phone);   // (**) *****-1234
@@ -220,74 +176,66 @@ Usado em logs e mensagens de erro para nunca expor PII.
 
 ## 8. Constantes
 
-```java
-// com.auxiliocasamento.shared.Constants
-public final class Constants {
-    public static final String API_V1 = "/api/v1";
-    public static final int DEFAULT_PAGE_SIZE = 20;
-    public static final int MAX_PAGE_SIZE = 100;
-    public static final int BCRYPT_STRENGTH = 12;
-}
-```
+O `shared` não define classe de constantes. Os valores têm dono nas specs: base path e paginação em `api.md` §1 e §4; custo do BCrypt em `auth.md` §6.
 
 ---
 
 ## 9. Estrutura de pacotes
 
-```
-com.auxiliocasamento.shared/
-  package-info.java              # @ApplicationModule(type = Type.OPEN) — ver nota abaixo
-  api/
-    GlobalExceptionHandler.java
-    ApiException.java              # base das exceções de domínio (Etapa 3; headers opcionais na Etapa 4) — ver §2
-    RequestLoggingFilter.java    # pendente
-  dto/
-    ErrorResponse.java
-    ErrorDetail.java
-    PageResponse.java
-    PageMeta.java
-  infrastructure/
-    storage/
-      StorageService.java          # interface
-      S3StorageService.java
-      LocalStorageService.java
-  util/
-    TokenGenerator.java
-    PiiMasker.java
-  validation/
-    ValidUUID.java
-    ValidUUIDValidator.java
-    FutureOrPresentDate.java
-    FutureOrPresentDateValidator.java
-    DecimalScale.java
-    DecimalScaleValidator.java
-  Constants.java
+Pacotes sob `com.auxiliocasamento.shared`:
+
+| Pacote | Conteúdo |
+|---|---|
+| `api` | `GlobalExceptionHandler`, `ApiException` (§2) e `RequestLoggingFilter` (§5) |
+| `dto` | `ErrorResponse`, `ErrorDetail`, `PageResponse`, `PageMeta` |
+| `infrastructure.storage` | `StorageService` e suas implementações (§4) |
+| `util` | `PiiMasker` |
+| `config` | Beans transversais, como o `PasswordEncoder` (BCrypt, `auth.md` §6) |
+
+O Spring Modulith só permite que outros módulos acessem os tipos **expostos** de um módulo. Módulos *fechados* expõem por padrão apenas os tipos do **pacote raiz** — subpacotes (como `api/`) precisam de `@NamedInterface` no `package-info.java`. Como `shared` é consumido por **todos** os módulos em vários pacotes, ele é declarado como módulo **aberto** no `package-info.java`:
+
+```java
+@ApplicationModule(type = ApplicationModule.Type.OPEN, displayName = "Shared")
+package com.auxiliocasamento.shared;
 ```
 
-> **Nota (Etapa 2, corrigida na Etapa 3)**: o Spring Modulith só permite que outros módulos acessem os tipos **expostos** de um módulo. Módulos *fechados* expõem por padrão apenas os tipos do **pacote raiz** — subpacotes (como `api/`) precisam de `@NamedInterface` no `package-info.java` (ver `users.md` §8). Como `shared` é consumido por **todos** os módulos em vários pacotes (`dto`, `util`, `storage`, `validation`), ele é declarado como módulo **aberto** no `package-info.java`:
->
-> ```java
-> @ApplicationModule(type = ApplicationModule.Type.OPEN, displayName = "Shared")
-> package com.auxiliocasamento.shared;
-> ```
->
-> Sem isso, `ApplicationModules.verify()` falha (ex.: `auth` dependendo de `shared.dto.ErrorResponse`). Módulos abertos não escondem internals e ficam fora da detecção de ciclos — adequado para uma base de utilitários. `shared` continua **não dependendo** de nenhum módulo de negócio.
+Sem isso, `ApplicationModules.verify()` falha (ex.: `auth` dependendo de `shared.dto.ErrorResponse`). Módulos abertos não escondem internals e ficam fora da detecção de ciclos — adequado para uma base de utilitários. `shared` **não depende** de nenhum módulo de negócio.
 
 ---
 
 ## 10. Dependências inter-módulo
 
-- **Consumido por todos os módulos**: `GlobalExceptionHandler`, `PageResponse`, `StorageService`, utilitários.
+- **Consumido por todos os módulos**: `GlobalExceptionHandler`, `ApiException`, `ErrorResponse`, `PageResponse`, `StorageService`, `PiiMasker`.
 - **Não depende de nenhum outro módulo**: regra de Spring Modulith — `shared` está na base da hierarquia e nunca importa módulos de negócio.
 
 ---
 
 ## 11. Testes esperados
 
+Convenção: `*IT` usa os serviços do Docker Compose; `*Test` não usa (inclui slice `@WebMvcTest`, como `*ControllerTest`).
+
 | Tipo | Cobertura mínima |
 |------|-----------------|
 | `GlobalExceptionHandlerTest` | Mapeamento de cada tipo de exceção para HTTP + envelope |
 | `PageResponseTest` | Conversão de `Page<T>` para `PageResponse<T>` |
-| `TokenGeneratorTest` | Aleatoriedade, comprimento, unicidade |
+| Limite de paginação (contrato HTTP) | `size` acima do máximo → 400 `MAX_PAGE_SIZE_EXCEEDED` |
 | `PiiMaskerTest` | Mascaramento de e-mail e telefone |
-| `S3StorageServiceIT` | Upload/delete com Testcontainers (LocalStack) |
+| Storage (`*IT`) | Upload e delete contra um emulador S3 executado pelo Compose, incluído quando o storage for implementado |
+
+---
+
+## 12. Tabela de infraestrutura `event_publication`
+
+O `shared` é dono da tabela `event_publication`, o registro de publicações de eventos do Spring Modulith (`JpaEventPublication`). Ela precisa existir no schema porque o Hibernate roda com `ddl-auto: validate`.
+
+| Campo | Tipo | Restrições |
+|---|---|---|
+| `id` | UUID | chave primária |
+| `event_type` | texto (máx. 255) | opcional |
+| `listener_id` | texto (máx. 255) | obrigatório |
+| `publication_date` | data/hora | obrigatório |
+| `serialized_event` | texto | obrigatório; o evento serializado |
+| `completion_date` | data/hora | opcional; nulo = publicação não concluída; indexado |
+
+- Um listener transacional do Modulith (`@ApplicationModuleListener` ou `@TransactionalEventListener`) faz o evento ser serializado nesta tabela.
+- **Eventos que carregam segredo não podem usar publicação persistida**: é o caso de `UserRegisteredEvent`, que carrega `passwordHash`. Todos os seus listeners são síncronos (`@EventListener`).

@@ -16,8 +16,9 @@
 
 ## 2. Modelo de dados
 
-### Migrações
-- `V11__tasks.sql`
+O módulo é dono da tabela `tasks`.
+
+### Tabela (rascunho)
 
 ```sql
 CREATE TABLE tasks (
@@ -39,6 +40,12 @@ CREATE INDEX idx_tasks_event ON tasks(event_id);
 CREATE INDEX idx_tasks_assignee ON tasks(assignee_id);
 CREATE INDEX idx_tasks_due_date ON tasks(due_date) WHERE status NOT IN ('DONE', 'CANCELLED');
 ```
+
+### Efeitos de exclusão
+
+- Excluir o evento apaga suas tarefas (cascata no banco).
+- Excluir a conta de um usuário mantém as tarefas, com `assignee_id` e `created_by` nulos onde apontavam para ele (FK `SET NULL`).
+- O módulo **não consome** `EventDeletedEvent` nem `UserDeletedEvent`: não há efeito externo ao banco a tratar.
 
 ### Status (`TaskStatus`)
 - `TODO` — a fazer
@@ -115,7 +122,7 @@ Base: `/api/v1`
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/tasks` | `COLLABORATOR` | Lista tarefas com filtros e paginação |
+| `GET`    | `/events/:id/tasks` | `COLLABORATOR` | Lista tarefas com filtros (paginado) |
 | `POST`   | `/events/:id/tasks` | `ASSESSOR` | Cria tarefa |
 | `GET`    | `/events/:id/tasks/:taskId` | `COLLABORATOR` | Detalhe da tarefa |
 | `PATCH`  | `/events/:id/tasks/:taskId` | `COLLABORATOR`* | Atualiza tarefa |
@@ -125,9 +132,10 @@ Base: `/api/v1`
 > *`COLLABORATOR` pode atualizar apenas o `status` de tarefas atribuídas a si. Atualizar outros campos requer `ASSESSOR`.
 
 #### Parâmetros de filtro em `GET /events/:id/tasks`
+Paginação conforme `api.md` §4.
+
 ```
-?page=0&size=20
-&status=TODO|IN_PROGRESS|DONE|CANCELLED
+?status=TODO|IN_PROGRESS|DONE|CANCELLED
 &priority=LOW|MEDIUM|HIGH|URGENT
 &assigneeId=
 &overdue=true

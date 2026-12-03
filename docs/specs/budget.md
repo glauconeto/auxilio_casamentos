@@ -18,8 +18,7 @@
 
 ## 2. Modelo de dados
 
-### Migrações
-- `V10__budget.sql`
+O módulo é dono das tabelas `budget_categories` e `expenses`. `expenses` referencia `vendors` (módulo `vendors`), cuja tabela precisa existir antes. Apagar o evento apaga categorias e despesas em cascata; apagar o fornecedor deixa `vendor_id` nulo.
 
 ```sql
 CREATE TABLE budget_categories (
@@ -166,6 +165,8 @@ record BudgetSummaryResponse(
 
 Base: `/api/v1`
 
+O papel `ASSESSOR` apenas **lê** o financeiro: toda escrita (categorias e despesas) exige `OWNER`.
+
 ### Categorias
 
 | Método | Path | Papel mínimo | Descrição |
@@ -180,11 +181,11 @@ Base: `/api/v1`
 
 | Método | Path | Papel mínimo | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/expenses` | `COLLABORATOR` | Lista despesas com filtros e paginação |
-| `POST`   | `/events/:id/expenses` | `ASSESSOR` | Registra despesa |
+| `GET`    | `/events/:id/expenses` | `COLLABORATOR` | Lista despesas com filtros *(paginado, `api.md` §4)* |
+| `POST`   | `/events/:id/expenses` | `OWNER` | Registra despesa |
 | `GET`    | `/events/:id/expenses/:expId` | `COLLABORATOR` | Detalhe da despesa |
-| `PATCH`  | `/events/:id/expenses/:expId` | `ASSESSOR` | Atualiza despesa |
-| `DELETE` | `/events/:id/expenses/:expId` | `ASSESSOR` | Remove despesa |
+| `PATCH`  | `/events/:id/expenses/:expId` | `OWNER` | Atualiza despesa |
+| `DELETE` | `/events/:id/expenses/:expId` | `OWNER` | Remove despesa |
 
 #### Parâmetros de filtro em `GET /events/:id/expenses`
 ```
@@ -204,11 +205,12 @@ Base: `/api/v1`
 1. **Categorias padrão**: ao criar um evento (`EventCreatedEvent`), o módulo `budget` cria um conjunto de categorias padrão com `plannedAmount = 0`: Cerimônia, Recepção, Vestuário, Fotografia/Vídeo, Flores/Decoração, Música, Convites, Lua de Mel, Outros.
 2. **`spentAmount`** inclui despesas `PAID` e `PENDING` (compromisso já assumido). Despesas canceladas não contam.
 3. **Alerta de estouro**: `spentAmount > plannedAmount` → `overBudget = true`. O dashboard retorna a lista de categorias com `overBudget = true`.
-4. **`OVERDUE`**: despesas com `due_date < today` e `status = PENDING` são retornadas com `status = OVERDUE` em tempo real (calculado no `service`, não atualizado no banco automaticamente). Uma rotina periódica pode atualizar o campo (fase 2).
+4. **`OVERDUE`**: despesas com `due_date < today` e `status = PENDING` são retornadas com `status = OVERDUE` em tempo real (calculado no `service`, não atualizado no banco automaticamente). Uma rotina periódica pode atualizar o campo (em uma versão posterior).
 5. **Excluir categoria com despesas**: só permitido se não houver despesas vinculadas. Retornar 409 com lista das despesas.
 6. `receiptUrl` aponta para o storage (módulo `shared`).
 7. `vendor_id` é opcional. Se informado, valida existência via `VendorPublicApi`.
-8. **Relatório** (`GET /budget/report`): retorna JSON estruturado; exportação para PDF/CSV é fase 2.
+8. **Relatório** (`GET /budget/report`): retorna JSON estruturado; a exportação para PDF/CSV fica para uma versão posterior.
+9. **Assessor**: `ASSESSOR` só lê o financeiro; criar, alterar ou remover categorias e despesas exige `OWNER`.
 
 ---
 
@@ -217,6 +219,9 @@ Base: `/api/v1`
 | Evento | Publicado por | Ação |
 |--------|--------------|------|
 | `EventCreatedEvent` | `events` | Cria categorias padrão |
+| `EventDeletedEvent` | `events` | Apaga do storage os comprovantes (`receipt_url`) das despesas do evento |
+
+Categorias e despesas são apagadas pela cascata do banco. Como a cascata apaga as linhas que guardam as URLs, o `EventDeletedEvent` precisa ser tratado antes do `DELETE` ou carregar o necessário.
 
 ---
 
@@ -279,7 +284,7 @@ com.auxiliocasamento.budget/
 
 | Tipo | Cobertura mínima |
 |------|-----------------|
-| `BudgetServiceTest` | Cálculo de `spentAmount`, `remainingAmount`, `overBudget`; criação de categorias padrão |
+| `BudgetServiceTest` | Cálculo de `spentAmount`, `remainingAmount`, `overBudget`; criação de categorias padrão; remoção dos comprovantes na exclusão do evento |
 | `ExpenseServiceTest` | CRUD, cálculo de OVERDUE, validação de categoria |
-| `BudgetControllerIT` | Contrato HTTP + autorização |
+| `BudgetControllerIT` | Contrato HTTP + autorização (inclusive `ASSESSOR` sem escrita) |
 | Módulo | `ApplicationModules.verify()` |

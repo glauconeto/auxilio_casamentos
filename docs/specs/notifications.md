@@ -11,8 +11,9 @@
 - Enviar e-mails via Resend (provedor definido).
 - Rastrear status de envio (enfileirado / enviado / falhou).
 - Fornecer templates de mensagens.
+- Anonimizar o e-mail retido no histórico quando a conta do destinatário é excluída.
 
-> **Fase 1**: apenas e-mail. WhatsApp e push são fase 2.
+> **v1**: apenas e-mail. WhatsApp e push são posteriores.
 
 ---
 
@@ -26,7 +27,7 @@ NotificationEventListener
       │
       ▼
 NotificationDispatchService
-      │  (v1: síncrono via ApplicationEvent; v2: fila RabbitMQ — já previsto na infra)
+      │  (v1: síncrono via ApplicationEvent; posterior: fila RabbitMQ — já previsto na infra)
       ▼
 EmailSenderService → Provedor externo
       │
@@ -40,7 +41,9 @@ Na v1, o envio é síncrono via Spring Application Events para simplificar. A mi
 
 ## 3. Modelo de dados
 
-### Migração: `V12__notifications.sql`
+O módulo é dono da tabela `notification_log`.
+
+### Tabela (rascunho)
 
 ```sql
 CREATE TABLE notification_log (
@@ -63,6 +66,11 @@ CREATE INDEX idx_notification_log_status    ON notification_log(status)
 ```
 
 > `body_html` não é persistido — gerado em tempo de envio a partir do template para evitar armazenar PII desnecessariamente.
+
+### Efeitos de exclusão
+
+- Excluir o evento mantém os registros, com `event_id` nulo (FK `SET NULL`).
+- Excluir a conta mantém os registros, com `recipient_id` nulo (FK `SET NULL`) e `recipient_email` anonimizado (§4).
 
 ### Tipos de notificação (`NotificationType`)
 
@@ -90,6 +98,12 @@ CREATE INDEX idx_notification_log_status    ON notification_log(status)
 | `TaskDueSoonEvent` | `tasks` | `TASK_DUE_SOON` ao responsável |
 | `ContractDueSoonEvent` | `vendors` | `VENDOR_CONTRACT_DUE` ao casal |
 
+### Exclusão de conta (`UserDeletedEvent`)
+
+Publicado por `users`; não gera notificação. Ação: anonimizar `recipient_email` nos registros de `notification_log` cujo `recipient_id` é o da conta excluída. O campo continua preenchido, com um valor que não identifica a pessoa.
+
+A cascata do banco anula `recipient_id`, e depois dela esses registros não podem mais ser localizados: o evento precisa ser tratado antes do `DELETE` ou carregar o necessário.
+
 ---
 
 ## 5. DTOs internos
@@ -111,8 +125,8 @@ record NotificationMessage(
 
 Na v1, o módulo **não expõe endpoints REST**. Todas as notificações são disparadas por eventos de domínio.
 
-**Fase 2 (planejado)**:
-- `GET /events/:id/notifications` — histórico de notificações enviadas.
+**Posterior**:
+- `GET /events/:id/notifications` — histórico de notificações enviadas (paginado, `api.md` §4).
 - `POST /events/:id/notifications/resend/:logId` — reenvio manual.
 
 ---
@@ -159,7 +173,7 @@ com.auxiliocasamento.notifications/
   infrastructure/
     NotificationLogRepository.java
     EmailSenderService.java          # interface
-    SmtpEmailSenderService.java      # implementação padrão
+    ResendEmailSenderService.java      # implementação padrão
   dto/
     NotificationMessage.java         # interno
 ```
@@ -179,7 +193,7 @@ vendor_contract_due.html
 
 ## 10. Dependências inter-módulo
 
-- **Consome eventos de**: `auth`, `guests`, `events`, `budget`, `tasks`, `vendors`.
+- **Consome eventos de**: `auth`, `users`, `guests`, `events`, `budget`, `tasks`, `vendors`.
 - **Não publica eventos** nem expõe API pública na v1.
 - **Não acessa internals** de outros módulos — recebe apenas os dados embutidos nos eventos.
 
@@ -190,6 +204,6 @@ vendor_contract_due.html
 | Tipo | Cobertura mínima |
 |------|-----------------|
 | `NotificationDispatchServiceTest` | Despacho por tipo; idempotência; retry |
-| `NotificationEventListenerTest` | Escuta de cada evento e geração correta da mensagem |
-| `SmtpEmailSenderServiceTest` | Mock do transport; contagem de tentativas |
+| `NotificationEventListenerTest` | Escuta de cada evento e geração correta da mensagem; anonimização na exclusão de conta |
+| `ResendEmailSenderServiceTest` | Mock do transport; contagem de tentativas |
 | Módulo | `ApplicationModules.verify()` |
