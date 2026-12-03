@@ -53,7 +53,7 @@ Não há endpoint que mude o status: os testes o alteram direto no banco.
 - Depois: refresh responde 401 `INVALID_REFRESH_TOKEN` e `/auth/me` responde 401 `INVALID_TOKEN` para conta inativa; access tokens já emitidos valem até expirar nas demais rotas; fluxos de suspensão devem revogar os refresh tokens; `UserSummary` passa a informar `active`.
 - Motivo: sem o bloqueio no refresh, a conta inativa mantém acesso por tempo indefinido.
 
-Aprovado por o responsável pelo projeto em 2026-12-03
+Aprovado pelo responsável pelo projeto em 2026-12-03
 
 ## Questões em aberto
 

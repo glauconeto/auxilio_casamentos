@@ -117,6 +117,8 @@ public interface StorageService {
 - `upload` retorna a URL pública ou o path relativo do arquivo, conforme configuração.
 - Os módulos de negócio dependem apenas da interface. Fluxo de upload, provedor, configuração e implementações são definidos pela feature que primeiro usar o storage.
 
+Uma implementação em disco local, se existir, é só para desenvolvimento e não pode ser usada em produção.
+
 ---
 
 ## 5. Logging estruturado (MDC)

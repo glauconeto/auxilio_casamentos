@@ -27,5 +27,5 @@ docker compose -f infra/compose/docker-compose.yml up -d --build
 mvn -f apps/api/pom.xml test
 
 # API em http://localhost:8080
-# Swagger (disponível quando SPRINGDOC_ENABLED=true): http://localhost:8080/swagger-ui.html
+# Swagger: http://localhost:8080/swagger-ui.html (condições de acesso em docs/specs/api.md §12)
 ```

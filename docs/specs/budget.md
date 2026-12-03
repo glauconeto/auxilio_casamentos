@@ -205,11 +205,11 @@ O papel `ASSESSOR` apenas **lê** o financeiro: toda escrita (categorias e despe
 1. **Categorias padrão**: ao criar um evento (`EventCreatedEvent`), o módulo `budget` cria um conjunto de categorias padrão com `plannedAmount = 0`: Cerimônia, Recepção, Vestuário, Fotografia/Vídeo, Flores/Decoração, Música, Convites, Lua de Mel, Outros.
 2. **`spentAmount`** inclui despesas `PAID` e `PENDING` (compromisso já assumido). Despesas canceladas não contam.
 3. **Alerta de estouro**: `spentAmount > plannedAmount` → `overBudget = true`. O dashboard retorna a lista de categorias com `overBudget = true`.
-4. **`OVERDUE`**: despesas com `due_date < today` e `status = PENDING` são retornadas com `status = OVERDUE` em tempo real (calculado no `service`, não atualizado no banco automaticamente). Uma rotina periódica pode atualizar o campo (em uma versão posterior).
+4. **`OVERDUE`**: despesas com `due_date < today` e `status = PENDING` são retornadas com `status = OVERDUE` em tempo real (calculado no `service`, não atualizado no banco automaticamente). Uma rotina periódica pode atualizar o campo (fora da primeira entrega do módulo).
 5. **Excluir categoria com despesas**: só permitido se não houver despesas vinculadas. Retornar 409 com lista das despesas.
 6. `receiptUrl` aponta para o storage (módulo `shared`).
 7. `vendor_id` é opcional. Se informado, valida existência via `VendorPublicApi`.
-8. **Relatório** (`GET /budget/report`): retorna JSON estruturado; a exportação para PDF/CSV fica para uma versão posterior.
+8. **Relatório** (`GET /budget/report`): retorna JSON estruturado; a exportação para PDF/CSV fica fora da primeira entrega do módulo; a fase é a do [roadmap](../DOCUMENTACAO.md).
 9. **Assessor**: `ASSESSOR` só lê o financeiro; criar, alterar ou remover categorias e despesas exige `OWNER`.
 
 ---

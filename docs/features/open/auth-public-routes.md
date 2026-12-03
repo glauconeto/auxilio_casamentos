@@ -56,7 +56,7 @@ Todas as requisições sem header `Authorization`.
 - Depois: cinco rotas sob `/api/v1`, por método e caminho exatos; todo o resto exige Bearer.
 - Motivo: alinhar a segurança às rotas de `guests.md` e `registry.md` e reduzir a superfície anônima.
 
-Aprovado por o responsável pelo projeto em 2026-12-03
+Aprovado pelo responsável pelo projeto em 2026-12-03
 
 ## Questões em aberto
 

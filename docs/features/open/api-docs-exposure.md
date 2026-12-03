@@ -51,7 +51,7 @@ A documentação anuncia o Swagger UI e `/v3/api-docs`, mas as quatro rotas exig
 - Depois: servidas e anônimas somente com `SPRINGDOC_ENABLED=true`; padrão `false`; desabilitadas respondem 404.
 - Motivo: a UI protegida não abre no navegador, e em produção o mapa da API não deve ficar exposto.
 
-Aprovado por o responsável pelo projeto em 2026-12-03
+Aprovado pelo responsável pelo projeto em 2026-12-03
 
 ## Questões em aberto
 

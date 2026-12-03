@@ -127,7 +127,7 @@ A lista de módulos e as regras de fronteira estão no [AGENTS.md](../AGENTS.md)
 
 ### 6.3 Front-end
 
-SPA responsiva (PWA). Contrato do front-end: [spec frontend](specs/frontend.md).
+SPA responsiva (PWA), com SSR opcional; GraphQL é considerado para a Fase 2. Contrato do front-end: [spec frontend](specs/frontend.md).
 
 ---
 

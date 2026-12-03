@@ -47,7 +47,7 @@ O `users` precisa saber quem é o usuário autenticado, mas importar `Authentica
 - Depois: o tipo pertence ao `shared` (`shared.md` §13); o `auth` o preenche pelo filtro JWT e o `users` não depende do `auth`.
 - Motivo: o uso pelo `users` criaria um ciclo entre módulos (ADR-007).
 
-Aprovado por o responsável pelo projeto em 2026-12-03
+Aprovado pelo responsável pelo projeto em 2026-12-03
 
 ## Questões em aberto
 
