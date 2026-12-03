@@ -4,11 +4,10 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [shared-authenticated-user](features/open/shared-authenticated-user.md)
-2. [users-profile](features/open/users-profile.md)
-3. [auth-inactive-account](features/open/auth-inactive-account.md)
-4. [api-docs-exposure](features/open/api-docs-exposure.md)
-5. [auth-public-routes](features/open/auth-public-routes.md)
+1. [users-profile](features/open/users-profile.md)
+2. [auth-inactive-account](features/open/auth-inactive-account.md)
+3. [api-docs-exposure](features/open/api-docs-exposure.md)
+4. [auth-public-routes](features/open/auth-public-routes.md)
 
 ## Áreas
 
@@ -31,14 +30,12 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 - [api-docs-exposure](features/open/api-docs-exposure.md)
 - [auth-inactive-account](features/open/auth-inactive-account.md)
 - [auth-public-routes](features/open/auth-public-routes.md)
-- [shared-authenticated-user](features/open/shared-authenticated-user.md)
 - [users-profile](features/open/users-profile.md)
 
 ## Divergências e dívidas conhecidas
 
 | ID | Código faz / spec diz (ou "sem teste") | Fonte | Resolvida por |
 |---|---|---|---|
-| principal-no-auth | `AuthenticatedUser` está em `auth/api`; a spec o põe no `shared` | shared §13 | shared-authenticated-user |
 | perfil-ausente | Sem GET/PATCH `/users/me` nem coluna `avatar_url`; `UserResponse` sem `avatarUrl` e `createdAt`; sem `UserServiceTest` e `UserControllerIT` | users §2-4, §10 | users-profile |
 | cadastro-trim | Cadastro valida o nome antes de aparar: `" a "` grava 1 caractere | auth §4 | users-profile |
 | conta-inativa | Refresh e `/auth/me` não verificam o status da conta | auth §6 | auth-inactive-account |

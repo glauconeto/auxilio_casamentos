@@ -1,6 +1,6 @@
 # Feature: principal autenticado no módulo shared
 
-> Estado: pronta
+> Estado: entregue em 2026-12-03
 > Tipo: feature
 > Módulos: shared, auth, users
 
@@ -61,15 +61,22 @@ Aprovado pelo responsável pelo projeto em 2026-12-03
 4. Acrescentar o teste unitário do principal, o caso de token expirado em `SecurityConfigIT` e, junto do `ApplicationModulesTest`, a verificação das dependências do `users`; aplicar as tags.
 5. Executar a suíte completa.
 
-## Retomada
-
-- Branch: ainda não criada
-- Último commit: nenhum de implementação
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: passo 1 do plano
-- Bloqueio: nenhum
-
 ## Evidências
 
-Preencher na entrega.
+- Data: 2026-12-03
+- Ambiente: `postgres`, `redis` e `rabbitmq` do Compose de pé; Java 21.0.13.1 e Maven 3.9.10
+- Comando: `mvn -f apps/api/pom.xml test`
+- Resultado: Tests run: 71, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS)
+- Commit ou PR verificado: `d83f0bab5786c414aa56458f54bf508ef940135f` (`feat(shared): move AuthenticatedUser principal to shared/security (feature shared-authenticated-user)`), branch `main`, árvore de trabalho limpa após o commit
+- Filtro por critério: `mvn -f apps/api/pom.xml test -Dgroups='shared-authenticated-user.AC-01|shared-authenticated-user.AC-02|shared-authenticated-user.AC-03|shared-authenticated-user.AC-04|shared-authenticated-user.AV-01|shared-authenticated-user.AV-02|shared-authenticated-user.AV-03|shared-authenticated-user.AV-04|shared-authenticated-user.AV-05|shared-authenticated-user.AV-06'` no mesmo commit: Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+- Migrações criadas: nenhuma
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há (nenhum registro entregue declara `manual:`)
+
+"Aprovado" abaixo significa que todos os testes com a tag do critério passaram na execução da suíte completa.
+
+| Critério | Resultado | Prova |
+|---|---|---|
+| AC-01 | Aprovado | `shared-authenticated-user.AC-01`, 1 teste (`AuthenticatedUserTest`) |
+| AC-02 | Aprovado | `shared-authenticated-user.AC-02`, 3 testes (`AuthenticatedUserTest`, `SecurityConfigIT`) |
+| AC-03 | Aprovado | `shared-authenticated-user.AC-03`, 4 testes (`SecurityConfigIT`) |
+| AC-04 | Aprovado | `shared-authenticated-user.AC-04`, 1 teste (`ApplicationModulesTest`) |
