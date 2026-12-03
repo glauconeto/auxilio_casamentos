@@ -4,22 +4,32 @@ Este arquivo orienta agentes (e desenvolvedores) sobre padrões, convenções e 
 
 ## 1. Visão geral
 
-- Monorepo com back-end (`apps/api`) em **Spring Boot 3 + Spring Modulith (Java 21)** e front-end (`apps/web`) em **React 18 + Vite + TypeScript** (a criar).
+- Monorepo com back-end (`apps/api`) em **Spring Boot 3 + Spring Modulith (Java 21)** e front-end (`apps/web`) em **React 18 + Vite + TypeScript**.
 - Banco: **PostgreSQL** + **Flyway** para migrações.
 - Cache/fila: **Redis** + **RabbitMQ**.
 - Infra local: **Docker Compose** em `infra/compose`.
-- Documentação de produto: `DOCUMENTACAO.md`.
+- Documentação de produto: `docs/DOCUMENTACAO.md`.
 
 ## 2. Estrutura do repositório
 
 ```
 apps/
   api/            # Spring Boot (Maven)
-  web/            # React 18 (Vite) — a criar
+  web/            # React 18 (Vite)
 infra/
   compose/        # docker-compose.yml
 docs/
+  status.md       # estado, prioridades e divergências
+  DOCUMENTACAO.md # produto: visão, requisitos, fluxos, LGPD, roadmap
+  specs/          # comportamento esperado por módulo
   adr/            # Architecture Decision Records
+  guides/         # fluxo do second brain e testes
+  features/
+    FEATURE_TEMPLATE.md
+    open/         # features em curso
+    delivered/    # registros de entrega (congelados)
+scripts/
+  check-docs.sh   # verificação da documentação
 ```
 
 - Não misturar código de front e back em um mesmo módulo.
@@ -43,7 +53,7 @@ docs/
 ### 3.3 API REST
 - Base path: `/api/v1`.
 - Recursos no plural: `/events`, `/guests`, `/expenses`.
-- Paginação: `?page=&size=&sort=` (Spring Data `Pageable`). Resposta: `{ data, meta: { total, page, size } }`.
+- Paginação: parâmetros, envelope, limites e quais listagens são paginadas seguem [`docs/specs/api.md`](docs/specs/api.md) §4 e a spec do módulo.
 - Erros: `{ error: { code, message, details } }` com status HTTP apropriado.
 - Validação: Jakarta Bean Validation nos DTOs (`@NotBlank`, `@Email`, `@Size`, etc.).
 - Datas em ISO-8601 (UTC). Valores monetários como `BigDecimal`.
@@ -51,6 +61,8 @@ docs/
 ### 3.4 Persistência
 - Hibernate `ddl-auto: validate` (nunca `update`/`create` em prod).
 - Toda alteração de schema via **Flyway** (`V{n}__descricao.sql`), por módulo quando possível.
+- Número de migração não é reservado em spec nem em plano: escolhe-se na implementação, olhando `db/migration`. Migração presente na `main` está congelada; a ainda não integrada deve ser renumerada antes do merge, se houver colisão. Branches/worktrees paralelos usam `DB_NAME` próprio (ver [`infra/compose/README.md`](infra/compose/README.md)).
+- Tabelas não exigem prefixo de módulo; cada spec declara as tabelas que possui.
 - Repositórios Spring Data JPA. Queries complexas via `@Query` ou Specification — evitar SQL nativo salvo necessidade.
 - Transações: `@Transactional` no service; leitura com `@Transactional(readOnly = true)`.
 
@@ -84,9 +96,14 @@ docs/
   - Os defaults de `application.yml` já apontam para `localhost:5432` / `localhost:6379` / `localhost:5672`; Flyway aplica as migrações no banco do compose durante o teste.
 - Testes de módulo: **Spring Modulith** (`spring-modulith-starter-test`).
 - Cobertura mínima sugerida: 70% em services.
-- Nomenclatura: `*Test` (unitário), `*IT` (integração).
+- Nomenclatura (o sufixo indica a infraestrutura):
+  - `*IT`: usa o Compose (inclui `*ControllerIT`).
+  - `*Test`: não usa o Compose (unitários e slices `@WebMvcTest`, como `*ControllerTest`).
+  - Como teste de contrato HTTP de um endpoint, vale qualquer um dos dois.
+- Sem Testcontainers; um emulador S3 entra no Compose quando o storage for implementado.
 - Testes devem ser independentes e não depender de ordem.
-- Usar `@SpringBootTest` com parcimônia; preferir slices (`@WebMvcTest`, `@DataJpaTest`).
+- Usar `@SpringBootTest` com parcimônia; preferir slices (`@WebMvcTest`; `@DataJpaTest` precisa do banco do Compose, portanto é `*IT`).
+- Guia prático e ligação entre testes e critérios de aceite: [`docs/guides/testing.md`](docs/guides/testing.md) e [`docs/guides/second-brain.md`](docs/guides/second-brain.md).
 
 ## 6. Swagger / OpenAPI
 
@@ -101,9 +118,9 @@ docs/
 ### 7.1 Stack
 - React 18 + TypeScript. Componentes funcionais com hooks.
 - Build: Vite. Estado de servidor: TanStack Query. Estado global: Zustand.
-- Roteamento: TanStack Router ou React Router v6.
+- Roteamento: TanStack Router (ver [`docs/specs/frontend.md`](docs/specs/frontend.md)).
 - HTTP: Axios com interceptors (JWT + refresh).
-- Estilo: Tailwind CSS. Componentes: shadcn/ui (a decidir).
+- Estilo: Tailwind CSS. Componentes: shadcn/ui.
 - Animações: Framer Motion.
 - Formulários: React Hook Form + Zod.
 - Testes: Vitest + Testing Library + Playwright (E2E).
@@ -127,7 +144,7 @@ docs/
   docker compose -f infra/compose/docker-compose.yml down                         # mantém volumes
   docker compose -f infra/compose/docker-compose.yml down -v                      # apaga dados
   ```
-- Redes nomeadas: `backend` (dados + api) e `edge` (api + futuro front-end).
+- Redes nomeadas: `backend` (dados + api) e `edge` (api + front-end).
   Não usar `internal: true`: o Docker não publica portas em rede interna e os testes em host precisam de `localhost:5432/6379/5672`.
 - Portas publicadas somente em `127.0.0.1`; volumes nomeados por serviço (`pgdata`, `redisdata`, `rabbitmqdata`); `restart: unless-stopped`, healthchecks e log rotativo (`10m` × `3`) em todos.
 - Dockerfile multi-stage (cache do `pom.xml` → Maven build → JRE runtime, usuário não-root).
@@ -143,9 +160,10 @@ docs/
 
 ## 10. Documentação
 
-- Mudanças de arquitetura/decisão: criar ADR em `docs/adr/`.
-- Atualizar `DOCUMENTACAO.md` quando escopo/stack mudarem.
-- Manter `README.md` com instruções de execução.
+- Um fato, um dono: comportamento esperado em `docs/specs/`, motivo em `docs/adr/`, estado e prioridades em `docs/status.md`, produto em `docs/DOCUMENTACAO.md`. Em vez de copiar, linkar.
+- Specs, ADRs, `docs/DOCUMENTACAO.md`, `AGENTS.md` e READMEs não registram andamento.
+- Decisão de arquitetura: ADR novo em `docs/adr/`; ADR aceito não é reescrito.
+- Atualizar `docs/DOCUMENTACAO.md` quando o produto mudar e `README.md` quando a forma de executar mudar.
 
 ## 11. Segurança e LGPD
 
@@ -165,4 +183,6 @@ docs/
 
 ## 13. Fluxo do second brain
 
-Para qualquer tarefa que altere comportamento, siga o [fluxo do second brain](docs/guides/second-brain.md): comece por `docs/status.md`, consulte specs/ADRs/planos relevantes, confirme o estado no código e nos testes e registre critérios, evidências e pendências ao concluir. Planos de feature devem ligar critérios de aceite a cenários de teste identificáveis. Não marque algo como implementado ou testado sem evidência no repositório e sem executar a verificação correspondente.
+- Para qualquer tarefa que altere comportamento, siga o [fluxo do second brain](docs/guides/second-brain.md), começando por [`docs/status.md`](docs/status.md). Features em curso ficam em `docs/features/open/`; registros de entrega, em `docs/features/delivered/`.
+- **Antes de concluir qualquer tarefa**, rode `scripts/check-docs.sh` e resolva as falhas.
+- Não declare algo implementado ou testado sem evidência no repositório e sem executar a verificação correspondente.

@@ -5,11 +5,13 @@ Aplicação de auxílio à organização de casamentos (dashboard, lista de dese
 ## Documentação
 
 - [Estado do projeto](docs/status.md) — ponto de entrada para andamento e próximos passos.
-- [DOCUMENTACAO.md](docs/DOCUMENTACAO.md) — especificação inicial completa (produto, arquitetura, modelo de dados, API, roadmap).
+- [DOCUMENTACAO.md](docs/DOCUMENTACAO.md) — produto: visão, requisitos, fluxos, privacidade e roadmap.
 - [docs/specs/](docs/specs/) — especificação por módulo · [docs/adr/](docs/adr/) — decisões de arquitetura.
+- [Fluxo do second brain](docs/guides/second-brain.md) · [guia de testes](docs/guides/testing.md).
+- [AGENTS.md](AGENTS.md) — convenções do repositório.
 - [infra/compose/README.md](infra/compose/README.md) — ambiente Docker local.
 
-## Stack (definida)
+## Stack
 
 - Back-end: Spring Boot 3 + Spring Modulith (Java), PostgreSQL, Redis, Flyway.
 - Front-end: React 18 + Vite + Zustand + Tailwind + shadcn/ui + Framer Motion.
@@ -21,12 +23,9 @@ Aplicação de auxílio à organização de casamentos (dashboard, lista de dese
 cp infra/compose/.env.example infra/compose/.env
 docker compose -f infra/compose/docker-compose.yml up -d --build
 
-# 2. Testes (unitários + integração — usam o Postgres do compose)
+# 2. Testes (unitários + integração — os de integração usam Postgres, Redis e RabbitMQ do Compose)
 mvn -f apps/api/pom.xml test
 
-# API em http://localhost:8080 · Swagger: http://localhost:8080/swagger-ui.html
+# API em http://localhost:8080
+# Swagger (disponível quando SPRINGDOC_ENABLED=true): http://localhost:8080/swagger-ui.html
 ```
-
-## Status
-
-Consulte o [estado atualizado do projeto](docs/status.md), que também indica a próxima entrega e suas evidências.

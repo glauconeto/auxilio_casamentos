@@ -1,7 +1,7 @@
 # Infra local (Docker Compose)
 
 Ambiente de desenvolvimento do **Auxílio ao Casamento**: Postgres, Redis, RabbitMQ
-e (opcional) a API.
+e a API (opcional).
 
 ## Primeira vez
 
@@ -33,18 +33,18 @@ docker compose -f infra/compose/docker-compose.yml down -v   # apaga os dados
 | Serviço | Imagem | Porta (só 127.0.0.1) | Volume | Uso |
 |---|---|---|---|---|
 | `postgres` | postgres:16-alpine | `${POSTGRES_PORT:-5432}` | `pgdata` | banco + Flyway |
-| `redis` | redis:7-alpine (AOF) | `${REDIS_PORT:-6379}` | `redisdata` | cache/filas |
-| `rabbitmq` | rabbitmq:3.13-management | `${RABBITMQ_PORT:-5672}` / mgmt `15672` | `rabbitmqdata` | eventos/mensagens |
+| `redis` | redis:7-alpine (AOF) | `${REDIS_PORT:-6379}` | `redisdata` | cache e contadores (nunca fonte da verdade) |
+| `rabbitmq` | rabbitmq:3.13-management-alpine | `${RABBITMQ_PORT:-5672}` / mgmt `${RABBITMQ_MGMT_PORT:-15672}` | `rabbitmqdata` | eventos/mensagens |
 | `api` | build `apps/api` | `${API_PORT:-8080}` | — | Spring Boot |
 
 ## Redes
 
-- **`internal`** (`internal: true`): postgres, redis e rabbitmq + api. Isolada —
-  nenhum container nessa rede acessa a internet nem é alcançável por rota externa.
-- **`edge`**: api (e o futuro front-end em dev).
+- **`backend`**: camada de dados — postgres, redis, rabbitmq e api.
+- **`edge`**: camada de aplicação — api (e o front-end em dev).
 
-As portas são publicadas apenas em `127.0.0.1`, então nada fica exposto na rede
-local além do necessário.
+Nenhuma rede usa `internal: true`: o Docker não publica portas em rede interna, e
+os testes executados no host precisam de `localhost:5432/6379/5672`. As portas são
+publicadas apenas em `127.0.0.1`, então nada fica exposto na rede local.
 
 ## Integração com os testes
 
@@ -53,8 +53,16 @@ defaults de `apps/api/src/main/resources/application.yml`, que coincidem com o
 `.env.example`:
 
 ```bash
-docker compose -f infra/compose/docker-compose.yml up -d   # levantar antes
+docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq   # levantar antes
 mvn -f apps/api/pom.xml test
+```
+
+Branches ou worktrees paralelos usam um banco próprio (`DB_NAME`), para que as
+migrações de um não interfiram no outro:
+
+```bash
+docker compose -f infra/compose/docker-compose.yml exec postgres createdb -U auxilio auxilio_minha_branch
+DB_NAME=auxilio_minha_branch mvn -f apps/api/pom.xml test
 ```
 
 ## Operação
@@ -63,4 +71,6 @@ mvn -f apps/api/pom.xml test
 - **Reset completo**: `down -v` e subir de novo (as migrações do Flyway recriam o schema)
 - **Logs**: todos os serviços usam `json-file` com `max-size 10m` / `max-file 3`
   (não enchem o disco)
+- **Healthcheck**: todos os serviços têm um; a `api` só sobe depois que postgres,
+  redis e rabbitmq estão saudáveis
 - **Reinício**: `restart: unless-stopped` em todos — a infra volta sozinha após reboot

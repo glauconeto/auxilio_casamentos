@@ -1,8 +1,7 @@
-# Auxílio ao Casamento — Documentação Inicial
+# Auxílio ao Casamento — Documentação de Produto
 
-> Documento de planejamento e especificação inicial da aplicação de auxílio ao casamento.
-> Foco: infraestrutura e back-end, com visão completa do produto para alinhamento entre os membros da equipe.
-> Última atualização: 2026-11-27
+> Visão de produto: objetivos, requisitos, fluxos, privacidade e roadmap, para alinhamento entre os membros da equipe.
+> O comportamento esperado de cada módulo está nas [specs](specs/), os motivos das decisões nos [ADRs](adr/) e o andamento no [status](status.md).
 
 ---
 
@@ -55,7 +54,7 @@ Informações práticas e rápidas em uma única tela:
 
 - Cadastro de itens com nome, descrição, link, imagem, preço, prioridade.
 - Status: disponível / reservado / comprado.
-- Reserva anônima por convidados (sem revelar quem comprou, até o casamento).
+- Reserva anônima por convidados, sem necessidade de conta: o casal vê o nome informado; o e-mail fica oculto até a data do casamento.
 - Categorias e filtros.
 - Compartilhamento via link público.
 
@@ -74,7 +73,7 @@ Informações práticas e rápidas em uma única tela:
 - Cronograma/timeline do dia (cerimônia, fotos, coquetel, jantar, festa, encerramento).
 - Fornecedores vinculados (buffet, decoração, foto/vídeo, música, etc.) com contatos e contratos.
 - Checklist de tarefas com responsáveis e prazos.
-- Mapa de mesas (layout) — fase 2.
+- Mapa de mesas (layout) — posterior (ver [roadmap](#14-roadmap)).
 - Cronograma de pagamentos vinculado a fornecedores.
 
 ### 3.5 Controle de gastos e custos (Budget)
@@ -120,301 +119,43 @@ Informações práticas e rápidas em uma única tela:
 
 ### 6.1 Visão geral (monólito modular → microserviços futuros)
 
-Na v1, adotamos um **monólito modular** com front-end desacoplado, facilitando evolução para microserviços se necessário.
-
-```mermaid
-flowchart LR
-    U[Usuários / Convidados] --> CDN[CDN / Edge]
-    CDN --> FE[Front-end Web (SPA/PWA)]
-    FE --> API[API Gateway / BFF]
-    API --> AUTH[Auth Service]
-    API --> CORE[Core API (monólito modular)]
-    CORE --> DB[(PostgreSQL)]
-    CORE --> CACHE[(Redis)]
-    CORE --> STORAGE[(Object Storage S3/R2)]
-    CORE --> QUEUE[(Fila - e-mails/notifs)]
-    QUEUE --> WORKER[Workers]
-    WORKER --> EMAIL[Provedor de E-mail]
-```
+Na v1, adotamos um **monólito modular** com front-end desacoplado, facilitando evolução para microserviços se necessário. Motivos e consequências: [ADR-001](adr/ADR-001-monolito-modular.md) (monólito modular), [ADR-002](adr/ADR-002-monorepo.md) (monorepo) e [ADR-004](adr/ADR-004-rabbitmq.md) (mensageria).
 
 ### 6.2 Módulos do back-end (monólito modular — Spring Modulith)
 
-Implementação em **Spring Boot** usando **Spring Modulith**, onde cada módulo é um pacote isolado com sua própria API, domínio e persistência, comunicando-se via chamadas internas e eventos de domínio (Application Events). Isso mantém o monólito simples na v1 e permite extrair módulos para serviços independentes no futuro.
-
-- `auth` — autenticação, sessões, RBAC (Spring Security + JWT).
-- `users` — contas, perfis.
-- `events` — casamento/evento, locais, cronograma.
-- `guests` — convidados, RSVP, grupos, mesas.
-- `registry` — lista de desejos.
-- `vendors` — fornecedores, contratos.
-- `budget` — orçamento, despesas, categorias.
-- `tasks` — checklist e tarefas.
-- `notifications` — fila de notificações (eventos de domínio → workers).
-- `shared` — utilitários, erros, validação, logging.
-
-Cada módulo expõe sua API interna (interfaces públicas) e persiste em tabelas com prefixo do módulo. Comunicação entre módulos via chamadas de serviço internas e eventos de domínio (não HTTP) na v1. Cada módulo possui seu próprio schema/migração (Flyway) e testes de módulo (Spring Modulith).
+A lista de módulos e as regras de fronteira estão no [AGENTS.md](../AGENTS.md) (§2 e §3). Responsabilidades, contratos e dados de cada módulo estão na spec correspondente: [auth](specs/auth.md), [users](specs/users.md), [events](specs/events.md), [guests](specs/guests.md), [registry](specs/registry.md), [vendors](specs/vendors.md), [budget](specs/budget.md), [tasks](specs/tasks.md), [notifications](specs/notifications.md) e [shared](specs/shared.md).
 
 ### 6.3 Front-end
 
-- SPA responsiva (PWA) com SSR opcional.
-- Consumo da API via REST (GraphQL considerado para fase 2).
-- Estado: cache de servidor (React Query/SWR) + estado local.
+SPA responsiva (PWA). Contrato do front-end: [spec frontend](specs/frontend.md).
 
 ---
 
-## 7. Stack Tecnológica (definida)
+## 7. Stack Tecnológica
 
 ### 7.1 Back-end
 
-| Camada | Escolha | Observações |
-|---|---|---|
-| Linguagem | Java (LTS) | Alinhado ao estudo de Spring Boot |
-| Framework | Spring Boot 3.x | Base da aplicação |
-| Arquitetura modular | Spring Modulith | Módulos isolados, eventos de domínio, testes de módulo |
-| Persistência | Spring Data JPA + Hibernate | Repositórios por módulo |
-| Migrações | Flyway | Versionamento de schema por módulo |
-| Segurança | Spring Security + JWT (access/refresh) | RBAC por papel |
-| Validação | Jakarta Bean Validation | DTOs validados |
-| Cache | Spring Cache + Redis | Cache de dashboard/métricas |
-| Fila/Mensageria | Application Events + RabbitMQ ou Redis (Spring AMQP/Spring Data Redis) | Notificações assíncronas |
-| Storage | AWS S3 / Cloudflare R2 (SDK Java) | Anexos e imagens |
-| Documentação API | SpringDoc OpenAPI (Swagger) | Contrato gerado a partir do código |
-| Observabilidade | Micrometer + OpenTelemetry + Actuator | Métricas, health, tracing |
-| Build | Maven ou Gradle (Kotlin DSL) | A definir |
-| Testes | JUnit 5, Mockito, Testcontainers | Testes de integração com Postgres/Redis reais |
+Stack e convenções: [AGENTS.md](../AGENTS.md) (§3 a §6). Motivos: [ADR-001](adr/ADR-001-monolito-modular.md), [ADR-004](adr/ADR-004-rabbitmq.md) e [ADR-005](adr/ADR-005-auth-proprio.md).
 
 ### 7.2 Front-end
 
-| Camada | Escolha | Observações |
-|---|---|---|
-| Framework | React 18 | Equipe já usa no dia a dia; viabiliza React Native/Expo no futuro |
-| Build/Dev | Vite | HMR rápido |
-| Roteamento | TanStack Router ou React Router v6 | A definir |
-| Estado global | Zustand | Stores por domínio |
-| Estado de servidor | TanStack Query | Cache, refetch, paginação |
-| HTTP | Axios | Interceptors para JWT/refresh |
-| Estilização | Tailwind CSS | — |
-| Componentes | shadcn/ui | Tailwind nativo, sem opinião de estilo |
-| Animações | Framer Motion | Animações declarativas, gestos, layout animations |
-| Formulários | React Hook Form + Zod | Validação compartilhada com back-end (contrato) |
-| PWA | Vite PWA Plugin | Offline parcial |
-| Testes | Vitest + Testing Library + Playwright (E2E) | — |
-| Mobile futuro | React Native / Expo | Reaproveitamento de lógica e tipos |
-
-> Decisão tomada na Fase 0: React 18 substituiu Vue 3. Motivações principais: familiaridade da equipe, ecossistema para animações (Framer Motion) e caminho direto para mobile via React Native/Expo.
+Stack e convenções: [AGENTS.md](../AGENTS.md) (§7) e [spec frontend](specs/frontend.md). Motivo da escolha do React: [ADR-003](adr/ADR-003-react-frontend.md).
 
 ### 7.3 Infra/Deploy
 
-| Camada | Escolha |
-|---|---|
-| Containerização | Docker (multi-stage) |
-| Orquestração inicial | Docker Compose (dev/staging) → Kubernetes se escalar |
-| Banco | PostgreSQL gerenciado (Neon/Supabase/RDS) ou self-hosted |
-| Cache/Fila | Redis gerenciado |
-| CI/CD | GitHub Actions (build, testes, análise, deploy) |
-| Observabilidade | Grafana + Prometheus + Loki (ou Datadog) |
-
-> Decisão pendente: hospedagem inicial e provedor de e-mail (SendGrid/Resend/SES).
-
-## 8. Modelo de Dados (ERD inicial)
-
-```mermaid
-erDiagram
-    USER ||--o{ EVENT_MEMBER : "participa"
-    USER ||--o{ EVENT : "cria"
-    EVENT ||--o{ EVENT_MEMBER : "tem"
-    EVENT ||--o{ GUEST : "tem"
-    EVENT ||--o{ REGISTRY_ITEM : "tem"
-    EVENT ||--o{ VENDOR : "contrata"
-    EVENT ||--o{ TASK : "tem"
-    EVENT ||--o{ BUDGET_CATEGORY : "tem"
-    EVENT ||--o{ EXPENSE : "tem"
-    EVENT ||--o{ SCHEDULE_ITEM : "tem"
-    EVENT ||--o{ LOCATION : "tem"
-
-    GUEST }o--|| GUEST_GROUP : "pertence"
-    GUEST ||--o{ RSVP : "responde"
-    GUEST ||--o{ SEAT_ASSIGNMENT : "tem"
-
-    VENDOR ||--o{ CONTRACT : "possui"
-    VENDOR ||--o{ EXPENSE : "vinculado"
-
-    BUDGET_CATEGORY ||--o{ EXPENSE : "classifica"
-
-    TASK }o--|| USER : "atribuído a"
-
-    USER {
-        uuid id PK
-        string email UK
-        string name
-        string password_hash
-        timestamp created_at
-    }
-    EVENT {
-        uuid id PK
-        uuid owner_id FK
-        string title
-        date wedding_date
-        timestamp created_at
-    }
-    GUEST {
-        uuid id PK
-        uuid event_id FK
-        string name
-        string email
-        string phone
-        uuid group_id FK
-        int companions_allowed
-        string rsvp_status
-        string invite_status
-        text dietary_restrictions
-    }
-    REGISTRY_ITEM {
-        uuid id PK
-        uuid event_id FK
-        string name
-        text description
-        string url
-        string image_url
-        decimal price
-        string priority
-        string status
-    }
-    VENDOR {
-        uuid id PK
-        uuid event_id FK
-        string name
-        string category
-        string contact
-        text notes
-    }
-    CONTRACT {
-        uuid id PK
-        uuid vendor_id FK
-        decimal amount
-        date signed_at
-        date due_date
-        string status
-    }
-    EXPENSE {
-        uuid id PK
-        uuid event_id FK
-        uuid category_id FK
-        uuid vendor_id FK
-        string description
-        decimal amount
-        date expense_date
-        string status
-    }
-    BUDGET_CATEGORY {
-        uuid id PK
-        uuid event_id FK
-        string name
-        decimal planned_amount
-    }
-    TASK {
-        uuid id PK
-        uuid event_id FK
-        string title
-        text description
-        uuid assignee_id FK
-        date due_date
-        string status
-        string priority
-    }
-    SCHEDULE_ITEM {
-        uuid id PK
-        uuid event_id FK
-        string title
-        timestamp start_at
-        timestamp end_at
-        string location
-    }
-    LOCATION {
-        uuid id PK
-        uuid event_id FK
-        string type
-        string name
-        text address
-    }
-    RSVP {
-        uuid id PK
-        uuid guest_id FK
-        boolean attending
-        int companions_count
-        text notes
-        timestamp responded_at
-    }
-    EVENT_MEMBER {
-        uuid id PK
-        uuid event_id FK
-        uuid user_id FK
-        string role
-    }
-```
+Ambiente local: [infra/compose/README.md](../infra/compose/README.md). Hospedagem e deploy: [ADR-006](adr/ADR-006-hosting-self-hosted.md) e §13.
 
 ---
 
-## 9. API — Endpoints (rascunho)
+## 8. Modelo de Dados
 
-Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
+O modelo de dados esperado está na spec de cada módulo ([docs/specs](specs/)), que declara as tabelas que possui. O schema aplicado é o das [migrações Flyway](../apps/api/src/main/resources/db/migration/).
 
-### Auth
-- `POST /auth/register`
-- `POST /auth/login`
-- `POST /auth/logout`
-- `POST /auth/refresh`
-- `GET /auth/me`
+---
 
-### Events
-- `GET /events` — lista do usuário
-- `POST /events`
-- `GET /events/:id`
-- `PATCH /events/:id`
-- `DELETE /events/:id`
-- `GET /events/:id/dashboard` — métricas agregadas
-- `GET/POST/PATCH/DELETE /events/:id/members`
+## 9. API — Endpoints
 
-### Guests
-- `GET /events/:id/guests` (filtros, paginação)
-- `POST /events/:id/guests`
-- `POST /events/:id/guests/import` (CSV/XLSX)
-- `GET /events/:id/guests/export`
-- `PATCH /guests/:id`
-- `DELETE /guests/:id`
-- `POST /guests/:id/invite` (envio)
-- `GET /rsvp/:token` (público)
-- `POST /rsvp/:token`
-
-### Registry
-- `GET /events/:id/registry`
-- `POST /events/:id/registry`
-- `PATCH /registry/:id`
-- `DELETE /registry/:id`
-- `POST /registry/:id/reserve` (público, anônimo)
-- `GET /registry/public/:token` (público)
-
-### Vendors & Contracts
-- `GET/POST/PATCH/DELETE /events/:id/vendors`
-- `GET/POST/PATCH/DELETE /vendors/:id/contracts`
-
-### Budget
-- `GET /events/:id/budget` (categorias + totais)
-- `POST /events/:id/budget/categories`
-- `GET/POST/PATCH/DELETE /events/:id/expenses`
-- `GET /events/:id/budget/report`
-
-### Tasks
-- `GET/POST/PATCH/DELETE /events/:id/tasks`
-
-### Schedule & Locations
-- `GET/POST/PATCH/DELETE /events/:id/schedule`
-- `GET/POST/PATCH/DELETE /events/:id/locations`
-
-### Convenções
-- Paginação: `?page=&limit=` com resposta `{ data, meta: { total, page, limit } }`.
-- Erros: `{ error: { code, message, details } }` com status HTTP apropriado.
-- Validação: schema (Zod) no back-end e front-end.
+Convenções que valem para toda a API (base path, autenticação, envelope, paginação, erros, rate limiting): [spec api](specs/api.md). Os endpoints de cada módulo estão na sua spec: [auth](specs/auth.md), [users](specs/users.md), [events](specs/events.md) (inclui dashboard, membros, locais e cronograma), [guests](specs/guests.md) (inclui RSVP), [registry](specs/registry.md), [vendors](specs/vendors.md) (inclui contratos), [budget](specs/budget.md), [tasks](specs/tasks.md) e [notifications](specs/notifications.md).
 
 ---
 
@@ -433,8 +174,8 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 
 ### 10.3 Reserva de presente
 1. Convidado acessa lista pública.
-2. Reserva item (anônimo).
-3. Casal vê status atualizado; comprador revelado apenas após o casamento (configurável).
+2. Reserva item sem criar conta, informando o nome (e-mail opcional).
+3. Casal vê o status atualizado e o nome informado; o e-mail fica oculto até a data do casamento (configurável).
 
 ### 10.4 Controle de gastos
 1. Cadastro de despesa vinculada a categoria/fornecedor.
@@ -463,6 +204,7 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 - Tracing distribuído (OpenTelemetry) entre API e workers.
 - Alertas: erro 5xx, latência p95, fila de notificações parada, backup falho.
 - Auditoria de ações sensíveis (exclusão de dados, alteração de orçamento).
+- Ferramentas pretendidas: Grafana + Prometheus + Loki (ou Datadog).
 
 ---
 
@@ -473,15 +215,10 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 - `staging` (espelho de prod, dados sintéticos).
 - `prod`.
 
-### 13.2 Infra inicial (decidida)
-- Containers Docker; orquestração via Docker Compose (servidor doméstico, fases dev/staging/prod inicial).
-- Banco PostgreSQL self-hosted no servidor doméstico.
-- Redis self-hosted (cache de dashboard e sessão de refresh token).
-- RabbitMQ self-hosted (mensageria entre módulos — notificações assíncronas).
-- Storage S3/R2 (a definir provedor; Cloudflare R2 preferido pelo custo zero de egress).
+### 13.2 Infra inicial
+- Hospedagem, banco, orquestração e deploy: [ADR-006](adr/ADR-006-hosting-self-hosted.md). Mensageria: [ADR-004](adr/ADR-004-rabbitmq.md). E-mail transacional: [spec notifications](specs/notifications.md).
+- Object storage compatível com S3 (provedor a definir; Cloudflare R2 preferido pelo custo zero de egress).
 - CDN para assets do front (Cloudflare Pages ou similar).
-- CI/CD: GitHub Actions (lint, testes, build, deploy via SSH para o servidor doméstico).
-- Provedor de e-mail transacional: Resend.
 
 ### 13.3 Backup e DR
 - Backup diário do Postgres (retenção 30 dias).
@@ -491,6 +228,8 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 ---
 
 ## 14. Roadmap
+
+O roadmap registra a intenção de entrega; o andamento está no [status](status.md).
 
 ### Fase 0 — Fundação (2-3 semanas)
 - Setup do repositório (monorepo), lint, testes, CI.
@@ -547,20 +286,22 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 
 ## 17. Decisões Abertas
 
-- [x] Stack back-end: Spring Boot + Spring Modulith (Java).
-- [x] Stack front-end: React 18 + Vite + TypeScript.
-- [x] Componentes UI: shadcn/ui (React).
-- [x] Animações: Framer Motion.
-- [x] Mensageria: RabbitMQ (dead-letter queue, replay, múltiplos módulos).
-- [x] Hospedagem inicial: servidor doméstico (self-hosted) via Docker Compose.
-- [x] Banco inicial: PostgreSQL self-hosted no servidor doméstico.
-- [x] Provedor de e-mail: Resend (free tier 3k/mês, API simples, sem configuração SMTP).
-- [x] Estratégia de auth: próprio (Spring Security + JWT access + refresh opaco).
-- [x] Suporte a múltiplos casamentos por conta: sim (já previsto no modelo de dados).
-- [x] Nível de anonimato na reserva de presentes: nome visível ao casal, e-mail oculto até data do casamento.
-- [x] Build: Maven (mantido — já em uso, sem motivo concreto para migrar).
-- [x] Monorepo vs. repos separados: monorepo. Repos separados só fazem sentido se os módulos virarem microsserviços independentes com times distintos.
-- [ ] Infra em cloud (fase futura): provider a definir quando sair do servidor doméstico.
+- Infra em cloud (fase futura): provedor a definir quando sair do servidor doméstico ([ADR-006](adr/ADR-006-hosting-self-hosted.md)).
+
+Decisões já fechadas ficam com os respectivos donos:
+
+| Decisão | Onde está |
+|---|---|
+| Back-end em Spring Boot + Spring Modulith (Java) | [ADR-001](adr/ADR-001-monolito-modular.md), [AGENTS.md](../AGENTS.md) §3 |
+| Monorepo (repos separados só fariam sentido se os módulos virassem microsserviços com times distintos) | [ADR-002](adr/ADR-002-monorepo.md) |
+| Front-end em React 18 + Vite + TypeScript, com shadcn/ui e Framer Motion | [ADR-003](adr/ADR-003-react-frontend.md) |
+| Mensageria com RabbitMQ | [ADR-004](adr/ADR-004-rabbitmq.md) |
+| Autenticação própria (Spring Security + JWT access + refresh opaco) | [ADR-005](adr/ADR-005-auth-proprio.md) |
+| Hospedagem e PostgreSQL iniciais self-hosted em servidor doméstico, via Docker Compose | [ADR-006](adr/ADR-006-hosting-self-hosted.md) |
+| Provedor de e-mail: Resend (free tier 3k/mês, API simples, sem configuração SMTP) | [spec notifications](specs/notifications.md) |
+| Build com Maven (já em uso, sem motivo concreto para migrar) | [AGENTS.md](../AGENTS.md) §4 |
+| Múltiplos casamentos por conta | [spec events](specs/events.md) |
+| Anonimato na reserva de presentes: nome visível ao casal, e-mail oculto até a data do casamento | [spec registry](specs/registry.md) |
 
 ---
 
@@ -575,44 +316,16 @@ Base: `/api/v1`. Autenticação via Bearer token (JWT) ou cookie de sessão.
 
 ---
 
-## 19. Estrutura de Pastas (proposta — monorepo)
+## 19. Estrutura de Pastas
 
-```
-apps/
-  web/                    # front-end (React 18 + Vite)
-  api/                    # back-end (Spring Boot + Spring Modulith)
-    src/main/java/.../
-      auth/
-      users/
-      events/
-      guests/
-      registry/
-      vendors/
-      budget/
-      tasks/
-      notifications/
-      shared/
-    src/main/resources/
-      db/migration/        # Flyway (por módulo)
-packages/
-  shared/                 # tipos/contratos (OpenAPI gerado), validações
-infra/
-  docker/
-  compose/
-docs/
-  adr/                    # Architecture Decision Records
-```
+Estrutura do repositório e módulos: [AGENTS.md](../AGENTS.md) §2. Motivo do monorepo: [ADR-002](adr/ADR-002-monorepo.md).
 
 ---
 
 ## 20. Próximos Passos
 
-1. Validar este documento com o colega e preencher as decisões abertas.
-2. Criar repositório (monorepo) e setup inicial (Fase 0).
-3. Escrever ADRs para decisões de stack.
-4. Definir contrato de API (OpenAPI) antes de codificar.
-5. Prototipar o dashboard e fluxo de RSVP para validar UX.
+Prioridades correntes: [status do projeto](status.md).
 
 ---
 
-*Documento inicial — sujeito a revisão conforme evolução do produto.*
+*Documento sujeito a revisão conforme evolução do produto.*

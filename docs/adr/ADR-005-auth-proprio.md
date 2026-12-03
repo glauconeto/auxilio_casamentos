@@ -33,3 +33,10 @@ Adotar **autenticação própria** com Spring Security.
 - **Senhas**: BCrypt com `strength = 12`.
 - **RBAC**: papel verificado no contexto do evento via `EventAuthorizationService`, não no token JWT (evita tokens grandes e stale).
 - Mudança futura para OAuth2/OIDC (ex.: "Login com Google") pode ser adicionada sem substituir o sistema atual — Spring Security suporta múltiplos providers.
+
+## Nota de correção (2026-12-03)
+
+- A tabela dos refresh tokens é `refresh_tokens`, e não `auth_refresh_tokens` como citado em "Consequências".
+- O refresh token é persistido no PostgreSQL (apenas o hash SHA-256), não no Redis.
+
+A decisão registrada neste ADR não muda.
