@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AuthenticatedUserTest {
 
     @AfterEach
-    void limpaContexto() {
+    void clearContext() {
         SecurityContextHolder.clearContext();
     }
 
@@ -30,7 +30,7 @@ class AuthenticatedUserTest {
     @Tag("shared-authenticated-user.AC-01")
     @Tag("shared-authenticated-user.AV-01")
     @DisplayName("tipo declarado em shared/security; auth não declara AuthenticatedUser")
-    void declaradoNoShared() {
+    void declaredInShared() {
         assertThat(AuthenticatedUser.class.getPackageName())
                 .isEqualTo("com.auxiliocasamento.shared.security");
 
@@ -49,7 +49,7 @@ class AuthenticatedUserTest {
     @Tag("shared-authenticated-user.AC-02")
     @Tag("shared-authenticated-user.AV-03")
     @DisplayName("sem autenticação no contexto, current() e currentUserId() lançam IllegalStateException")
-    void semAutenticacao() {
+    void withoutAuthentication() {
         assertThatThrownBy(AuthenticatedUser::current)
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(AuthenticatedUser::currentUserId)
@@ -59,7 +59,7 @@ class AuthenticatedUserTest {
     @Test
     @Tag("shared-authenticated-user.AC-02")
     @DisplayName("com o principal no contexto, currentUserId() devolve o id do principal")
-    void comAutenticacao() {
+    void withAuthentication() {
         UUID id = UUID.randomUUID();
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(new AuthenticatedUser(id), null, Set.of()));

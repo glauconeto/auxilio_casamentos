@@ -72,7 +72,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-23")
     @Tag("auth-core.AV-03")
     @DisplayName("register: normaliza e-mail/nome, publica o evento com hash e emite o par de tokens")
-    void registerPublicaEventoETokens() {
+    void registerPublishesEventAndTokens() {
         UUID userId = UUID.randomUUID();
         when(userAuthApi.existsByEmail("novo@example.com")).thenReturn(false);
         when(userAuthApi.findByEmail("novo@example.com")).thenReturn(Optional.of(
@@ -101,7 +101,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-08")
     @Tag("auth-core.AV-13")
     @DisplayName("rate limit de registro estourado → 429 antes de qualquer consulta")
-    void registerBloqueadoPeloRateLimit() {
+    void registerBlockedByRateLimit() {
         doThrow(new RateLimitExceededException(30)).when(rateLimiter).check("register", IP);
 
         assertThatThrownBy(() -> authService.register(
@@ -116,7 +116,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-05")
     @Tag("auth-core.AV-08")
     @DisplayName("register com e-mail já cadastrado → 409 sem publicar evento")
-    void registerDuplicado() {
+    void duplicateRegister() {
         when(userAuthApi.existsByEmail("duplicado@example.com")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.register(
@@ -131,7 +131,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-05")
     @Tag("auth-core.AV-09")
     @DisplayName("corrida de e-mail único (constraint no listener) → 409, não 500")
-    void registerCorridaDeEmailUnico() {
+    void registerUniqueEmailRace() {
         when(userAuthApi.existsByEmail(anyString())).thenReturn(false);
         doThrow(new DataIntegrityViolationException("users_email_key"))
                 .when(eventPublisher).publishEvent(any(Object.class));
@@ -145,7 +145,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-06")
     @Tag("auth-core.AV-10")
     @DisplayName("register sem listener que crie a conta → falha ruidosa (não emite token fantasma)")
-    void registerSemCriacaoDaConta() {
+    void registerWithoutAccountCreation() {
         when(userAuthApi.existsByEmail(anyString())).thenReturn(false);
         when(userAuthApi.findByEmail(anyString())).thenReturn(Optional.empty());
 
@@ -162,7 +162,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-09")
     @Tag("auth-core.AV-15")
     @DisplayName("login válido → consome a tentativa do rate limit e emite tokens")
-    void loginValido() {
+    void validLogin() {
         UUID userId = UUID.randomUUID();
         String hash = passwordEncoder.encode("senha-secreta");
         when(userAuthApi.findByEmail("pessoa@example.com"))
@@ -183,20 +183,20 @@ class AuthServiceTest {
     @Tag("auth-core.AC-10")
     @Tag("auth-core.AV-18")
     @DisplayName("senha errada e e-mail inexistente → 401 com a MESMA mensagem (sem enumeração)")
-    void credenciaisInvalidasSemVazarInformacao() {
+    void invalidCredentialsWithoutInformationLeak() {
         UUID userId = UUID.randomUUID();
         when(userAuthApi.findByEmail("pessoa@example.com"))
                 .thenReturn(Optional.of(new UserCredentials(
                         userId, "pessoa@example.com", "Pessoa", passwordEncoder.encode("senha-certa"), true)));
 
-        Throwable senhaErrada = catchThrowable(() -> authService.login(
+        Throwable wrongPassword = catchThrowable(() -> authService.login(
                 new LoginRequest("pessoa@example.com", "outra-senha"), IP, UA));
-        Throwable emailInexistente = catchThrowable(() -> authService.login(
+        Throwable unknownEmail = catchThrowable(() -> authService.login(
                 new LoginRequest("nao-existe@example.com", "qualquer"), IP, UA));
 
-        assertThat(senhaErrada).isInstanceOf(InvalidCredentialsException.class);
-        assertThat(emailInexistente).isInstanceOf(InvalidCredentialsException.class);
-        assertThat(emailInexistente).hasMessage(senhaErrada.getMessage());
+        assertThat(wrongPassword).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(unknownEmail).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(unknownEmail).hasMessage(wrongPassword.getMessage());
         verifyNoInteractions(refreshTokenService);
     }
 
@@ -204,7 +204,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-11")
     @Tag("auth-core.AV-19")
     @DisplayName("conta inativa (SUSPENDED/DELETED) não autentica, mesmo com a senha correta")
-    void loginContaInativa() {
+    void loginWithInactiveAccount() {
         when(userAuthApi.findByEmail("suspenso@example.com")).thenReturn(Optional.of(
                 new UserCredentials(UUID.randomUUID(), "suspenso@example.com", "Sus",
                         passwordEncoder.encode("senha-certa"), false)));
@@ -218,7 +218,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-12")
     @Tag("auth-core.AV-22")
     @DisplayName("rate limit estourado → 429 antes de qualquer consulta de credencial")
-    void loginBloqueadoPeloRateLimit() {
+    void loginBlockedByRateLimit() {
         doThrow(new RateLimitExceededException(30)).when(rateLimiter).check("login", IP);
 
         assertThatThrownBy(() -> authService.login(
@@ -235,7 +235,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-13")
     @Tag("auth-core.AV-25")
     @DisplayName("refresh: rotaciona o token e devolve novo par para o mesmo usuário")
-    void refreshRotaciona() {
+    void refreshRotates() {
         UUID userId = UUID.randomUUID();
         when(refreshTokenService.rotate("antigo", UA, IP))
                 .thenReturn(new IssuedRefreshToken("novo", userId, OffsetDateTime.now().plusDays(7)));
@@ -254,7 +254,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-15")
     @Tag("auth-core.AV-30")
     @DisplayName("refresh com token inválido/revogado → 401 sem consultar o usuário")
-    void refreshInvalido() {
+    void invalidRefresh() {
         when(refreshTokenService.rotate(anyString(), anyString(), anyString()))
                 .thenThrow(new InvalidRefreshTokenException());
 
@@ -271,7 +271,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-17")
     @Tag("auth-core.AV-35")
     @DisplayName("logout revoga o refresh token apresentado")
-    void logoutRevoga() {
+    void logoutRevokes() {
         authService.logout("token-qualquer");
         verify(refreshTokenService).revoke("token-qualquer");
     }
@@ -280,7 +280,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-19")
     @Tag("auth-core.AV-39")
     @DisplayName("/auth/me devolve o resumo do usuário autenticado")
-    void meRetornaResumo() {
+    void meReturnsSummary() {
         UUID userId = UUID.randomUUID();
         when(userAuthApi.findById(userId))
                 .thenReturn(Optional.of(new UserSummary(userId, "pessoa@example.com", "Pessoa")));
@@ -293,7 +293,7 @@ class AuthServiceTest {
     @Tag("auth-core.AC-21")
     @Tag("auth-core.AV-40")
     @DisplayName("/auth/me com conta já excluída → 401 (o token deixa de valer)")
-    void meContaExcluida() {
+    void meWithDeletedAccount() {
         assertThatThrownBy(() -> authService.me(UUID.randomUUID()))
                 .isInstanceOf(InvalidTokenException.class);
     }

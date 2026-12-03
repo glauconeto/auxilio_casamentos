@@ -34,7 +34,7 @@ class JwtAuthenticationFilterTest {
     @Tag("auth-core.AC-27")
     @Tag("auth-core.AV-54")
     @DisplayName("token válido autentica durante a cadeia e limpa o contexto ao fim da requisição")
-    void tokenValido() throws Exception {
+    void validToken() throws Exception {
         MockHttpServletRequest request = bearer(jwtService.generateAccessToken(userId));
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
 
@@ -53,7 +53,7 @@ class JwtAuthenticationFilterTest {
     @Tag("auth-core.AC-28")
     @Tag("auth-core.AV-55")
     @DisplayName("sem header Authorization segue sem autenticação")
-    void semHeader() throws Exception {
+    void noAuthorizationHeader() throws Exception {
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
         FilterChain chain = (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
 
@@ -67,7 +67,7 @@ class JwtAuthenticationFilterTest {
     @Tag("auth-core.AC-28")
     @Tag("auth-core.AV-56")
     @DisplayName("header que não é Bearer é ignorado")
-    void headerNaoBearer() throws Exception {
+    void nonBearerHeader() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Basic dXN1YXJpbzpwYXNz");
 
@@ -83,7 +83,7 @@ class JwtAuthenticationFilterTest {
     @Tag("auth-core.AC-26")
     @Tag("auth-core.AV-51")
     @DisplayName("token inválido não autentica e registra o motivo para o 401")
-    void tokenInvalido() throws Exception {
+    void invalidToken() throws Exception {
         MockHttpServletRequest request = bearer("token-lixo");
 
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
@@ -99,7 +99,7 @@ class JwtAuthenticationFilterTest {
     @Tag("auth-core.AC-26")
     @Tag("auth-core.AV-52")
     @DisplayName("token de outro segredo (assinatura inválida) é rejeitado")
-    void tokenDeOutroSigner() throws Exception {
+    void tokenFromOtherSigner() throws Exception {
         JwtService attacker = new JwtService(SECRET + "-outro", 15);
         MockHttpServletRequest request = bearer(attacker.generateAccessToken(userId));
 

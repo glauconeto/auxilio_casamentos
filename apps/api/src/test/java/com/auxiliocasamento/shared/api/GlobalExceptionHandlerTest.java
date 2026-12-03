@@ -63,7 +63,7 @@ class GlobalExceptionHandlerTest {
     @Tag("auth-core.AC-31")
     @Tag("auth-core.AV-59")
     @DisplayName("validação de DTO → 422 VALIDATION_ERROR com details por campo")
-    void validacao() throws Exception {
+    void validation() throws Exception {
         mvc.perform(post("/api/v1/dummy")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"\"}"))
@@ -78,7 +78,7 @@ class GlobalExceptionHandlerTest {
     @Tag("auth-core.AC-32")
     @Tag("auth-core.AV-60")
     @DisplayName("corpo ilegível → 400 MALFORMED_REQUEST")
-    void corpoMalformado() throws Exception {
+    void malformedBody() throws Exception {
         mvc.perform(post("/api/v1/dummy")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{isso nao e json"))
@@ -90,7 +90,7 @@ class GlobalExceptionHandlerTest {
     @Tag("auth-core.AC-33")
     @Tag("auth-core.AV-61")
     @DisplayName("método não suportado → 405 METHOD_NOT_ALLOWED")
-    void metodoNaoSuportado() throws Exception {
+    void methodNotAllowed() throws Exception {
         mvc.perform(get("/api/v1/dummy").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.error.code").value("METHOD_NOT_ALLOWED"));
@@ -100,7 +100,7 @@ class GlobalExceptionHandlerTest {
     @Tag("auth-core.AC-34")
     @Tag("auth-core.AV-63")
     @DisplayName("erro não tratado → 500 INTERNAL_ERROR sem vazar a mensagem interna")
-    void erroInterno() throws Exception {
+    void internalError() throws Exception {
         mvc.perform(get("/api/v1/boom"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.error.code").value("INTERNAL_ERROR"))
@@ -111,7 +111,7 @@ class GlobalExceptionHandlerTest {
     @Tag("auth-core.AC-33")
     @Tag("auth-core.AV-62")
     @DisplayName("recurso inexistente → 404 NOT_FOUND")
-    void naoEncontrado() throws Exception {
+    void notFound() throws Exception {
         mvc.perform(get("/api/v1/nao-existe"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
@@ -121,7 +121,7 @@ class GlobalExceptionHandlerTest {
     @Tag("auth-core.AC-35")
     @Tag("auth-core.AV-64")
     @DisplayName("ApiException de domínio → status e code declarados na própria exceção")
-    void excecaoDeDominio() throws Exception {
+    void domainException() throws Exception {
         mvc.perform(get("/api/v1/api-ex"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("FAKE_CONFLICT"))

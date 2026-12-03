@@ -45,7 +45,7 @@ class SecurityConfigIT {
     @Tag("auth-core.AC-29")
     @Tag("auth-core.AV-57")
     @DisplayName("healthcheck é público (usado pelo container Docker)")
-    void healthPublico() throws Exception {
+    void healthIsPublic() throws Exception {
         mvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -57,7 +57,7 @@ class SecurityConfigIT {
     @Tag("shared-authenticated-user.AC-03")
     @Tag("shared-authenticated-user.AV-04")
     @DisplayName("rota protegida sem token → 401 no envelope padrão")
-    void semToken() throws Exception {
+    void withoutToken() throws Exception {
         mvc.perform(get("/api/v1/__test/whoami"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"))
@@ -70,7 +70,7 @@ class SecurityConfigIT {
     @Tag("shared-authenticated-user.AC-03")
     @Tag("shared-authenticated-user.AV-05")
     @DisplayName("token inválido → 401 informando o motivo, sem criar sessão")
-    void tokenInvalido() throws Exception {
+    void invalidToken() throws Exception {
         mvc.perform(get("/api/v1/__test/whoami")
                         .header("Authorization", "Bearer nao-e-um-jwt"))
                 .andExpect(status().isUnauthorized())
@@ -82,10 +82,10 @@ class SecurityConfigIT {
     @Tag("shared-authenticated-user.AC-03")
     @Tag("shared-authenticated-user.AV-05")
     @DisplayName("token expirado → 401 informando o motivo")
-    void tokenExpirado() throws Exception {
+    void expiredToken() throws Exception {
         // mesmo segredo da aplicação, TTL 0: já nasce expirado
-        JwtService expirado = new JwtService(jwtSecret, 0);
-        String token = expirado.generateAccessToken(UUID.randomUUID());
+        JwtService expired = new JwtService(jwtSecret, 0);
+        String token = expired.generateAccessToken(UUID.randomUUID());
 
         mvc.perform(get("/api/v1/__test/whoami")
                         .header("Authorization", "Bearer " + token))
@@ -101,7 +101,7 @@ class SecurityConfigIT {
     @Tag("shared-authenticated-user.AC-03")
     @Tag("shared-authenticated-user.AV-02")
     @DisplayName("token válido → 200 com o userId e sem sessão (stateless)")
-    void tokenValido() throws Exception {
+    void validToken() throws Exception {
         UUID userId = UUID.randomUUID();
         MvcResult result = mvc.perform(get("/api/v1/__test/whoami")
                         .header("Authorization", "Bearer " + jwtService.generateAccessToken(userId)))
@@ -114,7 +114,7 @@ class SecurityConfigIT {
 
     @Test
     @DisplayName("rotas públicas respondem sem token (validação, não 401)")
-    void rotasPublicas() throws Exception {
+    void publicRoutes() throws Exception {
         mvc.perform(get("/rsvp/qualquer-link"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
@@ -130,7 +130,7 @@ class SecurityConfigIT {
 
     @Test
     @DisplayName("POST /api/v1/registry/*/reserve é anônimo (spec auth.md §7)")
-    void registryReserveAnonimo() throws Exception {
+    void registryReserveIsAnonymous() throws Exception {
         mvc.perform(post("/api/v1/registry/qualquer/reserve"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));

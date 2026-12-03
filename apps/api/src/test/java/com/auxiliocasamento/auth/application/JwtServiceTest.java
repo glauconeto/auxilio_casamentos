@@ -20,7 +20,7 @@ class JwtServiceTest {
     @Tag("auth-core.AC-22")
     @Tag("auth-core.AV-42")
     @DisplayName("emite token assinado cujo subject é o userId")
-    void emiteTokenComSubjectCorreto() {
+    void issuesTokenWithCorrectSubject() {
         UUID userId = UUID.randomUUID();
 
         String token = jwtService.generateAccessToken(userId);
@@ -57,7 +57,7 @@ class JwtServiceTest {
     @Tag("auth-core.AC-24")
     @Tag("auth-core.AV-45")
     @DisplayName("token não assinado por nós é rejeitado")
-    void tokenDeOutroSigner() {
+    void tokenFromOtherSigner() {
         JwtService attacker = new JwtService(SECRET + "-other", 15);
         String forged = attacker.generateAccessToken(UUID.randomUUID());
 
@@ -70,7 +70,7 @@ class JwtServiceTest {
     @Tag("auth-core.AC-24")
     @Tag("auth-core.AV-46")
     @DisplayName("token adulterado (payload trocado) é rejeitado")
-    void tokenAdulterado() {
+    void tamperedToken() {
         String valid = jwtService.generateAccessToken(UUID.randomUUID());
         String[] parts = valid.split("\\.");
         String tampered = parts[0] + "." + parts[1] + ".AAAA" + parts[2].substring(4);
@@ -83,7 +83,7 @@ class JwtServiceTest {
     @Tag("auth-core.AC-24")
     @Tag("auth-core.AV-47")
     @DisplayName("lixo/expirado nunca propaga a exceção original do jjwt")
-    void lixoNaoPropagaJjwt() {
+    void garbageDoesNotLeakJjwtException() {
         assertThatThrownBy(() -> jwtService.getUserId("nao-e-um-jwt"))
                 .isInstanceOf(InvalidTokenException.class)
                 .isNotInstanceOf(io.jsonwebtoken.JwtException.class);
@@ -94,7 +94,7 @@ class JwtServiceTest {
     @Tag("auth-core.AC-24")
     @Tag("auth-core.AV-48")
     @DisplayName("token expirado é rejeitado (TTL = 0)")
-    void tokenExpirado() {
+    void expiredToken() {
         JwtService expired = new JwtService(SECRET, 0);
         String token = expired.generateAccessToken(UUID.randomUUID());
 
@@ -105,7 +105,7 @@ class JwtServiceTest {
 
     @Test
     @DisplayName("segredo com menos de 32 bytes é recusado na construção")
-    void segredoFraco() {
+    void weakSecret() {
         assertThatThrownBy(() -> new JwtService("change-me-in-production-please", 15))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("32");

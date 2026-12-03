@@ -43,12 +43,12 @@ class AuthControllerIT {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private static String novoEmail() {
+    private static String newEmail() {
         return "ctrl-" + UUID.randomUUID() + "@example.com";
     }
 
     /** IP único por teste: o rate limit de login é por IP (spec §5 /login). */
-    private static String novoIp() {
+    private static String newIp() {
         return "ip-" + UUID.randomUUID();
     }
 
@@ -71,9 +71,9 @@ class AuthControllerIT {
     @Tag("auth-core.AC-19")
     @Tag("auth-core.AV-01")
     @DisplayName("POST /register → 201 com tokens; /me com o access token → 200")
-    void registerEMe() throws Exception {
-        String email = novoEmail();
-        String ip = novoIp();
+    void registerAndMe() throws Exception {
+        String email = newEmail();
+        String ip = newIp();
 
         AuthResponse registered = register(email, ip);
 
@@ -93,12 +93,12 @@ class AuthControllerIT {
     @Tag("auth-core.AC-05")
     @Tag("auth-core.AV-06")
     @DisplayName("POST /register duplicado → 409 EMAIL_ALREADY_IN_USE")
-    void registerDuplicado() throws Exception {
-        String email = novoEmail();
-        register(email, novoIp());
+    void duplicateRegister() throws Exception {
+        String email = newEmail();
+        register(email, newIp());
 
         mvc.perform(post("/api/v1/auth/register")
-                        .header("X-Forwarded-For", novoIp())
+                        .header("X-Forwarded-For", newIp())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerBody(email)))
                 .andExpect(status().isConflict())
@@ -109,7 +109,7 @@ class AuthControllerIT {
     @Tag("auth-core.AC-07")
     @Tag("auth-core.AV-11")
     @DisplayName("POST /register com dados inválidos → 422 VALIDATION_ERROR com os campos")
-    void registerInvalido() throws Exception {
+    void invalidRegister() throws Exception {
         mvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"sem-arroba\"}"))
@@ -124,20 +124,20 @@ class AuthControllerIT {
     @Tag("auth-core.AV-12")
     @DisplayName("6º registro do mesmo IP no minuto → 429 RATE_LIMITED")
     void registerRateLimit() throws Exception {
-        String ip = novoIp();
+        String ip = newIp();
 
-        for (int tentativa = 0; tentativa < 5; tentativa++) {
+        for (int attempt = 0; attempt < 5; attempt++) {
             mvc.perform(post("/api/v1/auth/register")
                             .header("X-Forwarded-For", ip)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(registerBody(novoEmail())))
+                            .content(registerBody(newEmail())))
                     .andExpect(status().isCreated());
         }
 
         mvc.perform(post("/api/v1/auth/register")
                         .header("X-Forwarded-For", ip)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(registerBody(novoEmail())))
+                        .content(registerBody(newEmail())))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.error.code").value("RATE_LIMITED"))
                 .andExpect(header().string("Retry-After", matchesPattern("\\d+")));
@@ -150,8 +150,8 @@ class AuthControllerIT {
     @Tag("auth-core.AV-16")
     @DisplayName("POST /login → 200; senha errada → 401 com mensagem única")
     void login() throws Exception {
-        String email = novoEmail();
-        String ip = novoIp();
+        String email = newEmail();
+        String ip = newIp();
         register(email, ip);
 
         mvc.perform(post("/api/v1/auth/login")
@@ -175,10 +175,10 @@ class AuthControllerIT {
     @Tag("auth-core.AV-20")
     @DisplayName("11ª tentativa de login no mesmo IP → 429 RATE_LIMITED")
     void loginRateLimit() throws Exception {
-        String ip = novoIp();
-        String body = "{\"email\":\"" + novoEmail() + "\",\"password\":\"senha1234\"}";
+        String ip = newIp();
+        String body = "{\"email\":\"" + newEmail() + "\",\"password\":\"senha1234\"}";
 
-        for (int tentativa = 0; tentativa < 10; tentativa++) {
+        for (int attempt = 0; attempt < 10; attempt++) {
             mvc.perform(post("/api/v1/auth/login")
                             .header("X-Forwarded-For", ip)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -200,9 +200,9 @@ class AuthControllerIT {
     @Tag("auth-core.AC-14")
     @Tag("auth-core.AV-23")
     @DisplayName("POST /refresh rotaciona; reutilizar o token antigo → 401")
-    void refreshRotacao() throws Exception {
-        String ip = novoIp();
-        AuthResponse registered = register(novoEmail(), ip);
+    void refreshRotation() throws Exception {
+        String ip = newIp();
+        AuthResponse registered = register(newEmail(), ip);
 
         MvcResult result = mvc.perform(post("/api/v1/auth/refresh")
                         .header("X-Forwarded-For", ip)
@@ -230,8 +230,8 @@ class AuthControllerIT {
     @Tag("auth-core.AV-33")
     @DisplayName("POST /logout exige Bearer, devolve 204 e invalida o refresh token")
     void logout() throws Exception {
-        String ip = novoIp();
-        AuthResponse registered = register(novoEmail(), ip);
+        String ip = newIp();
+        AuthResponse registered = register(newEmail(), ip);
 
         // sem access token → 401 (rota autenticada)
         mvc.perform(post("/api/v1/auth/logout")
@@ -259,7 +259,7 @@ class AuthControllerIT {
     @Tag("auth-core.AC-20")
     @Tag("auth-core.AV-41")
     @DisplayName("GET /me sem token → 401 UNAUTHORIZED")
-    void meSemToken() throws Exception {
+    void meWithoutToken() throws Exception {
         mvc.perform(get("/api/v1/auth/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));

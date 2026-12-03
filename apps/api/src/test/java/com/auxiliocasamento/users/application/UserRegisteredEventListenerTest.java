@@ -30,7 +30,7 @@ class UserRegisteredEventListenerTest {
     @Tag("auth-core.AC-04")
     @Tag("auth-core.AV-04")
     @DisplayName("evento → linha User com e-mail/nome/hash recebidos e status ACTIVE")
-    void criaUserAPartirDoEvento() {
+    void createsUserFromEvent() {
         listener.on(new UserRegisteredEvent("novo@example.com", "Nova", "$2a$12$hash-abc"));
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
@@ -47,7 +47,7 @@ class UserRegisteredEventListenerTest {
     @Tag("auth-core.AC-04")
     @Tag("auth-core.AV-05")
     @DisplayName("violação de unicidade propaga para quem publicou (o auth converte em 409)")
-    void violacaoDeUnicidadePropaga() {
+    void uniqueViolationPropagates() {
         DataIntegrityViolationException violation =
                 new DataIntegrityViolationException("users_email_key");
         when(userRepository.saveAndFlush(any(User.class))).thenThrow(violation);

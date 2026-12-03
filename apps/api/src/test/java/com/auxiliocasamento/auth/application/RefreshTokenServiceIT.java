@@ -55,7 +55,7 @@ class RefreshTokenServiceIT {
     @Tag("auth-core.AC-16")
     @Tag("auth-core.AV-31")
     @DisplayName("emite token de 64 chars e persiste apenas o hash SHA-256")
-    void emiteEArmazenaApenasHash() {
+    void issuesAndStoresOnlyTheHash() {
         IssuedRefreshToken issued = service.issue(userId, "curl/8", "127.0.0.1");
 
         assertThat(issued.token()).hasSize(64);
@@ -74,7 +74,7 @@ class RefreshTokenServiceIT {
     @Tag("auth-core.AC-14")
     @Tag("auth-core.AV-26")
     @DisplayName("rotação revoga o token antigo e emite um novo para o mesmo usuário")
-    void rotacaoRevogaEmiteNovo() {
+    void rotationRevokesOldAndIssuesNew() {
         IssuedRefreshToken first = service.issue(userId, null, null);
 
         IssuedRefreshToken second = service.rotate(first.token(), "curl/8", "127.0.0.1");
@@ -91,7 +91,7 @@ class RefreshTokenServiceIT {
     @Tag("auth-core.AC-15")
     @Tag("auth-core.AV-27")
     @DisplayName("token já revogado não pode ser rotacionado de novo")
-    void tokenRevogadoNaoRotaciona() {
+    void revokedTokenCannotBeRotated() {
         IssuedRefreshToken issued = service.issue(userId, null, null);
         service.revoke(issued.token());
 
@@ -103,7 +103,7 @@ class RefreshTokenServiceIT {
     @Tag("auth-core.AC-15")
     @Tag("auth-core.AV-28")
     @DisplayName("token desconhecido é rejeitado com mensagem única (sem enumeração)")
-    void tokenDesconhecido() {
+    void unknownToken() {
         String unknown = RefreshTokenService.sha256Hex("qualquer-coisa");
 
         assertThatThrownBy(() -> service.rotate(unknown, null, null))
@@ -115,7 +115,7 @@ class RefreshTokenServiceIT {
     @Tag("auth-core.AC-15")
     @Tag("auth-core.AV-29")
     @DisplayName("token expirado é rejeitado")
-    void tokenExpirado() {
+    void expiredToken() {
         RefreshToken expired = RefreshToken.issue(
                 userId, RefreshTokenService.sha256Hex("velho"),
                 OffsetDateTime.now().minusMinutes(1), null, null);
@@ -129,7 +129,7 @@ class RefreshTokenServiceIT {
     @Tag("auth-core.AC-18")
     @Tag("auth-core.AV-36")
     @DisplayName("logout é idempotente")
-    void logoutIdempotente() {
+    void logoutIsIdempotent() {
         IssuedRefreshToken issued = service.issue(userId, null, null);
 
         service.revoke(issued.token());
@@ -143,7 +143,7 @@ class RefreshTokenServiceIT {
     @Tag("auth-core.AC-16")
     @Tag("auth-core.AV-32")
     @DisplayName("dois usuários têm tokens independentes")
-    void usuariosIndependentes() {
+    void independentUsers() {
         UUID other = users.save(new User(
                 "it2-" + UUID.randomUUID() + "@example.com",
                 "Outro Usuário IT",

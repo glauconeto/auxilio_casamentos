@@ -34,7 +34,7 @@ class AuthServiceIT {
     /** Janela grande só para este contexto: o teste de rate limit não pode
      *  ser atingido por virada de janela de 60s no meio da execução. */
     @DynamicPropertySource
-    static void janelaDeRateLimit(DynamicPropertyRegistry registry) {
+    static void rateLimitWindow(DynamicPropertyRegistry registry) {
         registry.add("app.security.rate-limits.login.window-seconds", () -> 3600);
     }
 
@@ -49,11 +49,11 @@ class AuthServiceIT {
     @Autowired
     private UserAuthApi userAuthApi;
 
-    private static String novoEmail() {
+    private static String newEmail() {
         return "it-" + UUID.randomUUID() + "@example.com";
     }
 
-    private static String novoIp() {
+    private static String newIp() {
         // IP por teste: isola o contador de rate limit no Redis entre os casos
         return "ip-" + UUID.randomUUID();
     }
@@ -62,9 +62,9 @@ class AuthServiceIT {
     @Tag("auth-core.AC-02")
     @Tag("auth-core.AV-02")
     @DisplayName("register cria a conta (via evento) e o login em seguida funciona")
-    void registerECriaConta() {
-        String email = novoEmail();
-        String ip = novoIp();
+    void registerCreatesAccount() {
+        String email = newEmail();
+        String ip = newIp();
 
         AuthResponse registered = authService.register(
                 new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), ip, UA);
@@ -83,12 +83,12 @@ class AuthServiceIT {
     @Tag("auth-core.AC-05")
     @Tag("auth-core.AV-07")
     @DisplayName("register duplicado → 409 EMAIL_ALREADY_IN_USE")
-    void registerDuplicado() {
-        String email = novoEmail();
-        authService.register(new RegisterRequest(email, "Ana", "senha-secreta-1"), novoIp(), UA);
+    void duplicateRegister() {
+        String email = newEmail();
+        authService.register(new RegisterRequest(email, "Ana", "senha-secreta-1"), newIp(), UA);
 
         assertThatThrownBy(() -> authService.register(
-                new RegisterRequest(email, "Outra", "senha-secreta-2"), novoIp(), UA))
+                new RegisterRequest(email, "Outra", "senha-secreta-2"), newIp(), UA))
                 .isInstanceOfSatisfying(EmailAlreadyInUseException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("EMAIL_ALREADY_IN_USE"));
     }
@@ -97,34 +97,34 @@ class AuthServiceIT {
     @Tag("auth-core.AC-10")
     @Tag("auth-core.AV-17")
     @DisplayName("credenciais inválidas → 401 com a mesma mensagem nos dois casos")
-    void credenciaisInvalidas() {
-        String email = novoEmail();
-        String ip = novoIp();
+    void invalidCredentials() {
+        String email = newEmail();
+        String ip = newIp();
         authService.register(new RegisterRequest(email, "Ana", "senha-secreta-1"), ip, UA);
 
-        Throwable senhaErrada = catchThrowable(() ->
+        Throwable wrongPassword = catchThrowable(() ->
                 authService.login(new LoginRequest(email, "senha-errada-99"), ip, UA));
-        Throwable emailInexistente = catchThrowable(() ->
-                authService.login(new LoginRequest(novoEmail(), "qualquer-senha"), ip, UA));
+        Throwable unknownEmail = catchThrowable(() ->
+                authService.login(new LoginRequest(newEmail(), "qualquer-senha"), ip, UA));
 
-        assertThat(senhaErrada).isInstanceOf(InvalidCredentialsException.class);
-        assertThat(emailInexistente).isInstanceOf(InvalidCredentialsException.class);
-        assertThat(emailInexistente).hasMessage(senhaErrada.getMessage());
+        assertThat(wrongPassword).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(unknownEmail).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(unknownEmail).hasMessage(wrongPassword.getMessage());
     }
 
     @Test
     @Tag("auth-core.AC-12")
     @Tag("auth-core.AV-21")
     @DisplayName("11ª tentativa de login no minuto → 429 RATE_LIMITED (contagem no Redis)")
-    void rateLimitDeLogin() {
-        String ip = novoIp();
-        LoginRequest alvo = new LoginRequest(novoEmail(), "senha1234"); // e-mail inexistente: sem bcrypt
+    void loginRateLimit() {
+        String ip = newIp();
+        LoginRequest target = new LoginRequest(newEmail(), "senha1234"); // e-mail inexistente: sem bcrypt
 
-        for (int tentativa = 0; tentativa < 10; tentativa++) {
-            assertThatThrownBy(() -> authService.login(alvo, ip, UA))
+        for (int attempt = 0; attempt < 10; attempt++) {
+            assertThatThrownBy(() -> authService.login(target, ip, UA))
                     .isInstanceOf(InvalidCredentialsException.class);
         }
-        assertThatThrownBy(() -> authService.login(alvo, ip, UA))
+        assertThatThrownBy(() -> authService.login(target, ip, UA))
                 .isInstanceOfSatisfying(RateLimitExceededException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("RATE_LIMITED"));
     }
@@ -134,10 +134,10 @@ class AuthServiceIT {
     @Tag("auth-core.AC-14")
     @Tag("auth-core.AV-24")
     @DisplayName("refresh rotaciona; reutilizar o token antigo → 401")
-    void refreshRotacionaNaoPermiteReuso() {
-        String ip = novoIp();
+    void refreshRotatesWithoutReuse() {
+        String ip = newIp();
         AuthResponse registered = authService.register(
-                new RegisterRequest(novoEmail(), "Ana", "senha-secreta-1"), ip, UA);
+                new RegisterRequest(newEmail(), "Ana", "senha-secreta-1"), ip, UA);
 
         AuthResponse refreshed = authService.refresh(registered.refreshToken(), ip, UA);
         assertThat(refreshed.refreshToken()).isNotEqualTo(registered.refreshToken());
@@ -153,10 +153,10 @@ class AuthServiceIT {
     @Tag("auth-core.AC-18")
     @Tag("auth-core.AV-34")
     @DisplayName("logout revoga o refresh token (e é idempotente)")
-    void logoutRevoga() {
-        String ip = novoIp();
+    void logoutRevokes() {
+        String ip = newIp();
         AuthResponse registered = authService.register(
-                new RegisterRequest(novoEmail(), "Ana", "senha-secreta-1"), ip, UA);
+                new RegisterRequest(newEmail(), "Ana", "senha-secreta-1"), ip, UA);
 
         authService.logout(registered.refreshToken());
         assertThatThrownBy(() -> authService.refresh(registered.refreshToken(), ip, UA))
@@ -172,9 +172,9 @@ class AuthServiceIT {
     @Tag("auth-core.AV-38")
     @DisplayName("/auth/me devolve a identidade; token de usuário inexistente → 401")
     void me() {
-        String email = novoEmail();
+        String email = newEmail();
         AuthResponse registered = authService.register(
-                new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), novoIp(), UA);
+                new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), newIp(), UA);
         UUID userId = jwtService.getUserId(registered.accessToken());
 
         assertThat(authService.me(userId))
