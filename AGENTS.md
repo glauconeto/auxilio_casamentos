@@ -108,7 +108,7 @@ scripts/
 ## 6. Swagger / OpenAPI
 
 - Biblioteca: **SpringDoc OpenAPI** (`springdoc-openapi-starter-webmvc-ui`).
-- UI em `/swagger-ui.html`, spec em `/v3/api-docs`.
+- UI em `/swagger-ui.html`, spec em `/v3/api-docs`, servidas e públicas somente com `SPRINGDOC_ENABLED=true` (padrão `false`; ligada no dev, desligada em produção; desabilitadas respondem 404). Contrato em [`docs/specs/api.md`](docs/specs/api.md) §12.
 - Documentar controllers com `@Tag`, `@Operation`, `@ApiResponse`.
 - DTOs com `@Schema` (descrição, exemplo).
 - Manter o contrato estável; mudanças breaking exigem versão `/api/v2`.

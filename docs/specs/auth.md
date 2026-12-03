@@ -198,6 +198,8 @@ Session: STATELESS
 
 **401 e 403 da cadeia de filtros** não passam pelo `GlobalExceptionHandler`: são formatados por `JsonAuthenticationEntryPoint` (401 `UNAUTHORIZED`) e `JsonAccessDeniedHandler` (403 `FORBIDDEN`) no envelope padrão (`api.md` §3). Quando um token foi apresentado mas é inválido ou expirado, o filtro JWT registra o motivo no atributo de requisição `auth.error` e a mensagem do 401 o informa; sem token, a mensagem é genérica.
 
+**Documentação OpenAPI**: `/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs` e `/v3/api-docs/**` não exigem token. Com `SPRINGDOC_ENABLED=true` são servidos a anônimos; caso contrário respondem 404 `NOT_FOUND` (`api.md` §12). Isso não torna pública nenhuma outra rota.
+
 ---
 
 ## 8. Estrutura de pacotes

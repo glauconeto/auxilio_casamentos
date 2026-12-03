@@ -220,6 +220,7 @@ Headers: `Authorization, Content-Type, X-Request-Id`.
 
 - Spec disponível em: `GET /v3/api-docs`
 - Swagger UI em: `GET /swagger-ui.html`
+- Disponibilidade: a spec e a UI são servidas, **sem autenticação**, somente quando a variável de ambiente `SPRINGDOC_ENABLED` é `true`. O padrão é `false`; ela é ligada no ambiente de desenvolvimento e fica desligada em produção. Desabilitadas, `/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs` e `/v3/api-docs/**` respondem 404 `NOT_FOUND`, com ou sem token.
 - Controllers anotados com `@Tag` e `@Operation`.
 - DTOs anotados com `@Schema(description = "...", example = "...")`.
 - Respostas documentadas com `@ApiResponse` para todos os códigos HTTP relevantes.
