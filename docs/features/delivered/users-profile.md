@@ -1,6 +1,6 @@
 # Feature: consultar e atualizar o próprio perfil
 
-> Estado: bloqueada (aguarda a entrega de shared-authenticated-user)
+> Estado: entregue em 2026-12-03
 > Tipo: feature
 > Módulos: users, auth
 
@@ -104,15 +104,32 @@ Não impedem implementar nem testar depois de desbloqueada, e nenhum critério a
 7. Criar `UserServiceTest` e `UserControllerIT` e aplicar as tags. Nenhum teste existente precisa mudar de sentido; os de registro continuam válidos.
 8. Executar a suíte completa.
 
-## Retomada
-
-- Branch: ainda não criada
-- Último commit: nenhum de implementação
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: após a entrega de `shared-authenticated-user`, passar a `pronta` e começar pelo passo 1
-- Bloqueio: `AuthenticatedUser` ainda está no `auth`, e importá-lo no `users` cria ciclo entre módulos; destrava com a entrega de `shared-authenticated-user`
-
 ## Evidências
 
-Preencher na entrega.
+- Data: 2026-12-03
+- Ambiente: `postgres`, `redis` e `rabbitmq` do Compose de pé; suíte executada dentro de um contêiner `maven:3.9-eclipse-temurin-21` (Maven 3.9.16, Java 21.0.12.1) com `--network host`, cache `~/.m2` montado
+- Comando: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test`
+- Resultado: Tests run: 96, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS)
+- Commit ou PR verificado: `bd3a309ec9506482dc78c1cecd775c2d86474097` (`feat(users): own profile endpoints GET/PATCH /users/me (feature users-profile)`), branch `main`, árvore de trabalho limpa após o commit; o commit anterior `e01927e26d68691215018ecd2a00196727e3dd19` (`refactor(tests): rename Portuguese identifiers to English`) renomeia identificadores sem mudar asserções e roda na mesma suíte verde
+- Filtro por critério: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test -Dgroups='users-profile.AC-01|users-profile.AC-02|users-profile.AC-03|users-profile.AC-04|users-profile.AC-05|users-profile.AC-06|users-profile.AC-07|users-profile.AC-08|users-profile.AC-09|users-profile.AC-10|users-profile.AC-11|users-profile.AC-12|users-profile.AC-13|users-profile.AC-14|users-profile.AV-01|users-profile.AV-02|users-profile.AV-03|users-profile.AV-04|users-profile.AV-05|users-profile.AV-06|users-profile.AV-07|users-profile.AV-08|users-profile.AV-09|users-profile.AV-10|users-profile.AV-11|users-profile.AV-12|users-profile.AV-13|users-profile.AV-14|users-profile.AV-15|users-profile.AV-16|users-profile.AV-17|users-profile.AV-18|users-profile.AV-19|users-profile.AV-20|users-profile.AV-21|users-profile.AV-22|users-profile.AV-23|users-profile.AV-24|users-profile.AV-25|users-profile.AV-26|users-profile.AV-27|users-profile.AV-28'` no mesmo commit: Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+- Migrações criadas: `V4__users_avatar_url.sql` — `users.avatar_url VARCHAR(500)`, opcional (aplicada pelo Flyway na execução da suíte; o banco de desenvolvimento foi recriado antes da execução final porque um ajuste de comentário na migração já aplicada mudou o checksum)
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há (nenhum registro entregue declara `manual:`)
+
+"Aprovado" abaixo significa que todos os testes com a tag do critério passaram na execução da suíte completa.
+
+| Critério | Resultado | Prova |
+|---|---|---|
+| AC-01 | Aprovado | `users-profile.AC-01`, 1 teste (`UserControllerIT`) |
+| AC-02 | Aprovado | `users-profile.AC-02`, 1 teste (`UserControllerIT`) |
+| AC-03 | Aprovado | `users-profile.AC-03`, 2 testes (`UserControllerIT`, `UserServiceTest`) |
+| AC-04 | Aprovado | `users-profile.AC-04`, 4 testes (3 `UserControllerIT`, 1 `UserServiceTest`) |
+| AC-05 | Aprovado | `users-profile.AC-05`, 6 testes (4 `UserControllerIT`, 2 `UserServiceTest`) |
+| AC-06 | Aprovado | `users-profile.AC-06`, 2 testes (`UserControllerIT`) |
+| AC-07 | Aprovado | `users-profile.AC-07`, 1 teste (`UserControllerIT`) |
+| AC-08 | Aprovado | `users-profile.AC-08`, 6 testes (5 `UserControllerIT`, 1 `UserServiceTest`) |
+| AC-09 | Aprovado | `users-profile.AC-09`, 3 testes (1 `UserControllerIT`, 2 `UserServiceTest`) |
+| AC-10 | Aprovado | `users-profile.AC-10`, 1 teste (`UserControllerIT`) |
+| AC-11 | Aprovado | `users-profile.AC-11`, 3 testes (1 `UserControllerIT`, 2 `UserServiceTest`) |
+| AC-12 | Aprovado | `users-profile.AC-12`, 1 teste (`UserControllerIT`) |
+| AC-13 | Aprovado | `users-profile.AC-13`, 2 testes (`UserControllerIT`) |
+| AC-14 | Aprovado | `users-profile.AC-14`, 1 teste (`ApplicationModulesTest`) |

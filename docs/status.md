@@ -4,10 +4,9 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [users-profile](features/open/users-profile.md)
-2. [auth-inactive-account](features/open/auth-inactive-account.md)
-3. [api-docs-exposure](features/open/api-docs-exposure.md)
-4. [auth-public-routes](features/open/auth-public-routes.md)
+1. [auth-inactive-account](features/open/auth-inactive-account.md)
+2. [api-docs-exposure](features/open/api-docs-exposure.md)
+3. [auth-public-routes](features/open/auth-public-routes.md)
 
 ## Áreas
 
@@ -30,14 +29,11 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 - [api-docs-exposure](features/open/api-docs-exposure.md)
 - [auth-inactive-account](features/open/auth-inactive-account.md)
 - [auth-public-routes](features/open/auth-public-routes.md)
-- [users-profile](features/open/users-profile.md)
 
 ## Divergências e dívidas conhecidas
 
 | ID | Código faz / spec diz (ou "sem teste") | Fonte | Resolvida por |
 |---|---|---|---|
-| perfil-ausente | Sem GET/PATCH `/users/me` nem coluna `avatar_url`; `UserResponse` sem `avatarUrl` e `createdAt`; sem `UserServiceTest` e `UserControllerIT` | users §2-4, §10 | users-profile |
-| cadastro-trim | Cadastro valida o nome antes de aparar: `" a "` grava 1 caractere | auth §4 | users-profile |
 | conta-inativa | Refresh e `/auth/me` não verificam o status da conta | auth §6 | auth-inactive-account |
 | openapi-exposicao | Swagger e `/v3/api-docs` exigem Bearer; `SPRINGDOC_ENABLED`, citada no README, não é lida | api §12 | api-docs-exposure |
 | rotas-publicas | Libera todo método em `/rsvp/**` e `/api/v1/registry/public/**`, e `/registry/*/reserve`; `/api/v1/rsvp` exige Bearer; `SecurityConfigIT` fixa o antigo | auth §7 | auth-public-routes |
