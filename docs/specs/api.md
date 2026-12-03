@@ -172,6 +172,8 @@ Nunca retornar `null` em campos obrigatórios — usar o tipo correto ou omitir 
 | `POST /registry/public/:token/items/:id/reserve` | 10 req | 1 min por IP |
 | Demais endpoints autenticados | 300 req | 1 min por usuário |
 
+> **Implementado (auth, Etapa 3-4)**: `POST /auth/login` e `POST /auth/register` — janela fixa por IP no Redis (`RateLimiter`, `app.security.rate-limits`), com header `Retry-After`. Os demais itens vêm com os respectivos módulos (`rsvp`, `registry`) e com o limite global autenticado (**pendente**).
+
 Resposta ao exceder: **429 Too Many Requests** com header `Retry-After: <segundos>`.
 
 ---

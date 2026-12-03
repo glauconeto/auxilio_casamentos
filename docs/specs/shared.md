@@ -48,7 +48,7 @@ record ErrorDetail(
 | `AuthenticationException` (Spring Security) | `UNAUTHORIZED` | 401 |
 | Qualquer `RuntimeException` não mapeada | `INTERNAL_ERROR` | 500 |
 
-> **Exceções de domínio (Etapa 3)**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code` — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente. Assim o `shared` conhece o **contrato** (envelope), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
+> **Exceções de domínio (Etapa 3, headers na Etapa 4)**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code` e **headers opcionais de resposta** (usados pelo `auth` para o `Retry-After` de 429, spec `api.md` §8) — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente. Assim o `shared` conhece o **contrato** (envelope + headers), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
 >
 > **Implementado**: `com.auxiliocasamento.shared.api.GlobalExceptionHandler` (Etapa 2 do auth; mapeamento de `ApiException` na Etapa 3).
 >
@@ -239,7 +239,7 @@ com.auxiliocasamento.shared/
   package-info.java              # @ApplicationModule(type = Type.OPEN) — ver nota abaixo
   api/
     GlobalExceptionHandler.java
-    ApiException.java              # base das exceções de domínio (Etapa 3) — ver §2
+    ApiException.java              # base das exceções de domínio (Etapa 3; headers opcionais na Etapa 4) — ver §2
     RequestLoggingFilter.java    # pendente
   dto/
     ErrorResponse.java
