@@ -1,6 +1,6 @@
 # Feature: rotas públicas por método e caminho exatos
 
-> Estado: pronta
+> Estado: entregue em 2026-12-03
 > Tipo: feature
 > Módulos: auth
 
@@ -69,15 +69,25 @@ Aprovado pelo responsável pelo projeto em 2026-12-03
 3. Acrescentar os cenários em `SecurityConfigIT` e aplicar as tags.
 4. Executar a suíte completa.
 
-## Retomada
-
-- Branch: ainda não criada
-- Último commit: nenhum de implementação
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: passo 1 do plano
-- Bloqueio: nenhum
-
 ## Evidências
 
-Preencher na entrega.
+- Data: 2026-12-03
+- Ambiente: `postgres`, `redis` e `rabbitmq` do Compose de pé; suíte executada dentro de um contêiner `maven:3.9-eclipse-temurin-21` (Maven 3.9.16, Java 21.0.12.1) com `--network host`, cache `~/.m2` montado
+- Comando: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test`
+- Resultado: Tests run: 115, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS)
+- Commit ou PR verificado: `fd0bf3f36a0aa6f5baa32a0e386e2a3232fd538a` (`feat(auth): public routes by exact method and path (feature auth-public-routes)`), branch `main`, árvore de trabalho limpa após o commit
+- Filtro por critério: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test -Dgroups='auth-public-routes.AC-01|auth-public-routes.AC-02|auth-public-routes.AC-03|auth-public-routes.AC-04|auth-public-routes.AC-05|auth-public-routes.AC-06|auth-public-routes.AC-07|auth-public-routes.AV-01|auth-public-routes.AV-02|auth-public-routes.AV-03|auth-public-routes.AV-04|auth-public-routes.AV-05|auth-public-routes.AV-06|auth-public-routes.AV-07'` no mesmo commit: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+- Migrações criadas: nenhuma
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há (nenhum registro entregue declara `manual:`)
+
+"Aprovado" abaixo significa que todos os testes com a tag do critério passaram na execução da suíte completa.
+
+| Critério | Resultado | Prova |
+|---|---|---|
+| AC-01 | Aprovado | `auth-public-routes.AC-01`, 1 teste (`SecurityConfigIT`) |
+| AC-02 | Aprovado | `auth-public-routes.AC-02`, 1 teste (`SecurityConfigIT`) |
+| AC-03 | Aprovado | `auth-public-routes.AC-03`, 1 teste (`SecurityConfigIT`) |
+| AC-04 | Aprovado | `auth-public-routes.AC-04`, 1 teste (`SecurityConfigIT`) |
+| AC-05 | Aprovado | `auth-public-routes.AC-05`, 1 teste (`SecurityConfigIT`) |
+| AC-06 | Aprovado | `auth-public-routes.AC-06`, 1 teste (`SecurityConfigIT`) |
+| AC-07 | Aprovado | `auth-public-routes.AC-07`, 1 teste (`SecurityConfigIT`) |

@@ -4,7 +4,10 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [auth-public-routes](features/open/auth-public-routes.md)
+Sem feature aberta. Próximos trabalhos conhecidos, por ordem sugerida:
+
+1. Exclusão de conta própria (`DELETE /users/me`): [users](specs/users.md) §4, §7 e §9; [ADR-008](adr/ADR-008-exclusao-de-conta-e-posse-de-evento.md)
+2. Primeira feature de `events` (criação de evento, Fase 0): [events](specs/events.md)
 
 ## Áreas
 
@@ -24,13 +27,12 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [auth-public-routes](features/open/auth-public-routes.md)
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
 | ID | Código faz / spec diz (ou "sem teste") | Fonte | Resolvida por |
 |---|---|---|---|
-| rotas-publicas | Libera todo método em `/rsvp/**` e `/api/v1/registry/public/**`, e `/registry/*/reserve`; `/api/v1/rsvp` exige Bearer; `SecurityConfigIT` fixa o antigo | auth §7 | auth-public-routes |
 | conta-exclusao | Sem `DELETE /users/me`, porta de titularidade, `CannotDeleteLastOwnerException` e `UserDeletedEvent` | users §4, §7; ADR-008 | feature de exclusão de conta |
 | exclusao-decisoes | Indefinido: conferir a senha sem `users` depender de `auth` (e o código do 401); nome e dono de `CANNOT_DELETE_LAST_OWNER`; corrida com a FK vira 409? | users §4, §9; api §6 | feature de exclusão de conta |
 | perfil-terceiros | Sem `GET /users/:id`; `UserNotFoundException` não estende `ApiException` (daria 500) e um construtor põe o e-mail na mensagem | users §4, §9 | feature de `/users/:id` |
