@@ -419,6 +419,30 @@ load_features() {
 # Regra 3: pasta, cabeçalho e link no status.
 # ---------------------------------------------------------------------------
 
+# Conteúdo visível (sem comentários HTML) da seção "## Evidências".
+evidence_section() {
+    awk '
+        { sub(/\r$/, "") }
+        {
+            line = $0; visible = ""
+            while (line != "") {
+                if (comment) {
+                    p = index(line, "-->")
+                    if (!p) { line = ""; break }
+                    line = substr(line, p + 3); comment = 0
+                } else {
+                    p = index(line, "<!--")
+                    if (!p) { visible = visible line; line = ""; break }
+                    visible = visible substr(line, 1, p - 1)
+                    line = substr(line, p + 4); comment = 1
+                }
+            }
+        }
+        visible ~ /^## / { inside = (visible ~ /^## Evidências([ \t].*)?$/); next }
+        inside { print visible }
+    ' "$1"
+}
+
 linked_in_status() {
     local target="features/open/$1.md"
     [ -f "$STATUS_FILE" ] || return 1
@@ -442,8 +466,26 @@ check_folders() {
     done
     for f in ${delivered_files[@]+"${delivered_files[@]}"}; do
         state=$(header_state "$f")
-        state_matches "$state" 'entregue' ||
-            fail 3 "$f: estado '${state:-ausente}' incompatível com delivered/ (entregue)"
+        [[ $state =~ ^entregue.*[0-9]{4}-[0-9]{2}-[0-9]{2} ]] ||
+            fail 3 "$f: estado '${state:-ausente}' incompatível com delivered/ (entregue em AAAA-MM-DD)"
+        grep -qE '^## Retomada' -- "$f" &&
+            fail 4 "$f: registro entregue ainda tem a seção '## Retomada'"
+        evidence_section "$f" >"$tmp/evidence"
+        grep -qE 'Tests run: *[1-9]' "$tmp/evidence" ||
+            fail 4 "$f: Evidências sem resultado de execução ('Tests run: N', N maior que zero)"
+        grep -qF 'Preencher na entrega' "$tmp/evidence" &&
+            fail 4 "$f: Evidências ainda por preencher"
+        report_matches "$f" "link para outra feature em registro entregue" -noE '\]\([^)]*features/|\]\([A-Za-z0-9_-]+\.md[)#]'
+    done
+    # Link do status para feature aberta que já não existe.
+    if [ -f "$STATUS_FILE" ]; then
+        while IFS= read -r slug; do
+            [ -f "$OPEN_DIR/$slug.md" ] ||
+                fail 3 "$STATUS_FILE: link para features/open/$slug.md, que não existe"
+        done < <(grep -oE '\]\((\./)?features/open/[A-Za-z0-9_-]+\.md' "$STATUS_FILE" | sed -E 's#.*/##; s#\.md$##' | sort -u)
+    fi
+    for f in docs/adr/*.md; do
+        [ -f "$f" ] && report_matches "$f" "link para features/ em ADR" -noE '\]\([^)]*features/'
     done
 }
 
@@ -598,6 +640,8 @@ warn_delivered_tests_changed() {
                 [ -f "$path" ] && extract_tags <"$path"
             } | sort -u
         )
+        [ -n "$tags" ] && [ -f "$path" ] && grep -qE '@Disabled' -- "$path" &&
+            warn teste "$path tem @Disabled e tag de registro entregue ($tags): teste desligado não prova entrega"
         [ -z "$tags" ] ||
             warn teste "$path alterado e tem tag de registro entregue ($tags): asserção que muda de sentido exige tag nova e 'Revoga:'"
     done <"$tmp/changed-tests"
