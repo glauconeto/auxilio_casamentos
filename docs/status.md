@@ -4,9 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-Sem feature aberta. Próximos trabalhos conhecidos, por ordem sugerida:
-
-1. Exclusão de conta própria (`DELETE /users/me`): [users](specs/users.md) §4, §7 e §9; [ADR-008](adr/ADR-008-exclusao-de-conta-e-posse-de-evento.md)
+1. [users-account-deletion](features/open/users-account-deletion.md)
 2. Primeira feature de `events` (criação de evento, Fase 0): [events](specs/events.md)
 
 ## Áreas
@@ -27,7 +25,7 @@ Sem feature aberta. Próximos trabalhos conhecidos, por ordem sugerida:
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [users-account-deletion](features/open/users-account-deletion.md)
 
 ## Divergências e dívidas conhecidas
 
