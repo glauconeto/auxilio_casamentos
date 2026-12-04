@@ -1,12 +1,18 @@
 package com.auxiliocasamento.users.application;
 
+import com.auxiliocasamento.users.api.EventOwnershipQuery;
 import com.auxiliocasamento.users.api.UserAuthApi;
 import com.auxiliocasamento.users.api.UserCredentials;
+import com.auxiliocasamento.users.api.UserDeletedEvent;
 import com.auxiliocasamento.users.api.UserSummary;
 import com.auxiliocasamento.users.domain.User;
 import com.auxiliocasamento.users.domain.UserRepository;
+import com.auxiliocasamento.users.dto.DeleteAccountRequest;
 import com.auxiliocasamento.users.dto.UpdateProfileRequest;
 import com.auxiliocasamento.users.dto.UserResponse;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +24,7 @@ import java.util.UUID;
 /**
  * Serviço do módulo {@code users}; implementa a API pública consumida pelo
  * {@code auth} (spec {@code users.md} §8/§11) e o próprio perfil
- * ({@code GET/PATCH /users/me}, §4).
+ * ({@code GET/PATCH/DELETE /users/me}, §4).
  *
  * <p>O registro de contas <strong>não</strong> é feito aqui: o módulo
  * {@code auth} publica {@link com.auxiliocasamento.users.api.UserRegisteredEvent}
@@ -28,9 +34,18 @@ import java.util.UUID;
 public class UserService implements UserAuthApi {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final Optional<EventOwnershipQuery> eventOwnership;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       Optional<EventOwnershipQuery> eventOwnership,
+                       ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.eventOwnership = eventOwnership;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -79,6 +94,41 @@ public class UserService implements UserAuthApi {
             userRepository.save(user);
         }
         return toResponse(user);
+    }
+
+    /**
+     * Exclui de fato a conta do token (spec {@code users.md} §4, §5 regra 3 e
+     * §7; {@code DELETE /users/me}).
+     *
+     * <p>Ordem: carrega a conta (401 {@code INVALID_TOKEN}), confere a senha
+     * (401 {@code INVALID_CREDENTIALS}), consulta a porta de titularidade (409
+     * {@code ACCOUNT_OWNS_EVENTS}), publica {@link UserDeletedEvent} — o
+     * {@code notifications} precisa do vínculo ainda existente — e remove a
+     * linha. A violação da FK {@code RESTRICT} (titularidade surgida depois da
+     * verificação) responde o mesmo 409. Os refresh tokens saem em cascata
+     * ({@code auth.md} §3).
+     */
+    @Transactional
+    public void deleteAccount(UUID id, DeleteAccountRequest request) {
+        User user = userRepository.findById(id).orElseThrow(InvalidTokenException::new);
+
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            throw new InvalidPasswordException();
+        }
+
+        if (eventOwnership.isPresent() && eventOwnership.get().isOwner(id)) {
+            throw new CannotDeleteEventOwnerException();
+        }
+
+        eventPublisher.publishEvent(new UserDeletedEvent(id));
+
+        try {
+            userRepository.delete(user);
+            userRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            // corrida: a titularidade surgiu entre a verificação e o DELETE
+            throw new CannotDeleteEventOwnerException();
+        }
     }
 
     @Override

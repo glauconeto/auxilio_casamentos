@@ -2,6 +2,7 @@ package com.auxiliocasamento.users.api;
 
 import com.auxiliocasamento.shared.security.AuthenticatedUser;
 import com.auxiliocasamento.users.application.UserService;
+import com.auxiliocasamento.users.dto.DeleteAccountRequest;
 import com.auxiliocasamento.users.dto.UpdateProfileRequest;
 import com.auxiliocasamento.users.dto.UserResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,10 +10,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -56,5 +60,19 @@ public class UserController {
     @PatchMapping("/me")
     public UserResponse patchMe(@Valid @RequestBody UpdateProfileRequest request) {
         return userService.updateProfile(AuthenticatedUser.currentUserId(), request);
+    }
+
+    @Operation(summary = "Excluir conta própria",
+            description = "Remove de fato a conta do token; exige a senha e falha enquanto a pessoa for titular de um evento")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Conta removida"),
+            @ApiResponse(responseCode = "401", description = "Token ausente/inválido, conta inexistente ou senha incorreta"),
+            @ApiResponse(responseCode = "409", description = "Titular de evento existente (ACCOUNT_OWNS_EVENTS)"),
+            @ApiResponse(responseCode = "422", description = "Senha ausente ou em branco")
+    })
+    @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMe(@Valid @RequestBody DeleteAccountRequest request) {
+        userService.deleteAccount(AuthenticatedUser.currentUserId(), request);
     }
 }

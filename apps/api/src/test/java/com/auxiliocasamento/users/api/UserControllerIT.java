@@ -13,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -24,6 +26,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -31,9 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Contrato HTTP de {@code GET/PATCH /api/v1/users/me} e persistência do perfil
- * (spec {@code users.md} §4 e §5). Roda contra o ambiente do Docker Compose
- * (Postgres + Flyway) — AGENTS.md §5.
+ * Contrato HTTP de {@code GET/PATCH/DELETE /api/v1/users/me} e persistência do
+ * perfil (spec {@code users.md} §4, §5 e §7). Roda contra o ambiente do Docker
+ * Compose (Postgres + Flyway) — AGENTS.md §5.
  *
  * <p>Cada caso usa um {@code X-Forwarded-For} próprio para isolar o contador de
  * rate limit do registro no Redis.
@@ -56,6 +60,9 @@ class UserControllerIT {
 
     @Autowired
     private JwtService jwtService;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Value("${app.jwt.secret}")
     private String jwtSecret;
@@ -529,5 +536,133 @@ class UserControllerIT {
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readValue(result.getResponse().getContentAsString(), AuthResponse.class);
+    }
+
+    // --------------------------------------- feature users-account-deletion
+
+    private ResultActions deleteMe(String token, String body) throws Exception {
+        return mvc.perform(delete("/api/v1/users/me")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private long refreshTokensOf(UUID userId) {
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM refresh_tokens WHERE user_id = ?", Long.class, userId);
+        return count == null ? 0 : count;
+    }
+
+    private void insertEventOwnedBy(UUID userId) {
+        jdbcTemplate.update(
+                "INSERT INTO events (id, owner_id, title) VALUES (uuid_generate_v4(), ?, 'Casamento')",
+                userId);
+    }
+
+    @Test
+    @Tag("users-account-deletion.AC-01")
+    @Tag("users-account-deletion.AV-01")
+    @DisplayName("DELETE /users/me com a senha correta → 204; linha e refresh tokens somem; GET depois → 401 INVALID_TOKEN")
+    void deleteAccountRemovesRowAndRefreshTokens() throws Exception {
+        String email = newEmail();
+        String token = register(email, newIp()).accessToken();
+        UUID userId = userFromDb(email).getId();
+        assertThat(refreshTokensOf(userId)).isEqualTo(1);
+
+        deleteMe(token, "{\"password\":\"" + PASSWORD + "\"}").andExpect(status().isNoContent());
+
+        assertThat(userRepository.existsByEmail(email)).isFalse();
+        assertThat(refreshTokensOf(userId)).isZero();
+        getMe(token).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("INVALID_TOKEN"));
+    }
+
+    @Test
+    @Tag("users-account-deletion.AC-02")
+    @Tag("users-account-deletion.AV-02")
+    @DisplayName("DELETE /users/me com senha errada → 401 INVALID_CREDENTIALS; conta intacta e login segue")
+    void deleteAccountWithWrongPasswordIs401() throws Exception {
+        String email = newEmail();
+        String token = register(email, newIp()).accessToken();
+
+        deleteMe(token, "{\"password\":\"senha-errada-99\"}")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("INVALID_CREDENTIALS"))
+                .andExpect(jsonPath("$.error.message").value("Credenciais inválidas"));
+
+        assertThat(userRepository.existsByEmail(email)).isTrue();
+        mvc.perform(post("/api/v1/auth/login")
+                        .header("X-Forwarded-For", newIp())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @Tag("users-account-deletion.AC-03")
+    @Tag("users-account-deletion.AV-03")
+    @DisplayName("DELETE /users/me sem header Authorization → 401 UNAUTHORIZED")
+    void deleteAccountWithoutTokenIs401() throws Exception {
+        mvc.perform(delete("/api/v1/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"qualquer-senha\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    @Tag("users-account-deletion.AC-03")
+    @Tag("users-account-deletion.AV-04")
+    @DisplayName("DELETE /users/me com corpo {}, password vazio ou em branco → 422 no campo password; nada removido")
+    void deleteAccountWithInvalidBodyIs422() throws Exception {
+        String email = newEmail();
+        String token = register(email, newIp()).accessToken();
+
+        for (String body : List.of("{}", "{\"password\":\"\"}", "{\"password\":\"   \"}")) {
+            deleteMe(token, body).andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.error.details[?(@.field == 'password')]").isNotEmpty());
+        }
+
+        assertThat(userRepository.existsByEmail(email)).isTrue();
+    }
+
+    @Test
+    @Tag("users-account-deletion.AC-05")
+    @Tag("users-account-deletion.AV-06")
+    @DisplayName("DELETE /users/me de titular de evento → 409 ACCOUNT_OWNS_EVENTS pela FK RESTRICT; nada removido")
+    void deleteAccountOfEventOwnerIs409() throws Exception {
+        String email = newEmail();
+        String token = register(email, newIp()).accessToken();
+        UUID userId = userFromDb(email).getId();
+        insertEventOwnedBy(userId);
+
+        deleteMe(token, "{\"password\":\"" + PASSWORD + "\"}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("ACCOUNT_OWNS_EVENTS"));
+
+        assertThat(userRepository.existsByEmail(email)).isTrue();
+        assertThat(refreshTokensOf(userId)).isEqualTo(1);
+
+        jdbcTemplate.update("DELETE FROM events WHERE owner_id = ?", userId);
+    }
+
+    @Test
+    @Tag("users-account-deletion.AC-07")
+    @Tag("users-account-deletion.AV-08")
+    @DisplayName("FK events.owner_id em RESTRICT: remover users por SQL de um titular viola a FK; sem evento funciona")
+    void ownerForeignKeyIsRestrict() throws Exception {
+        String email = newEmail();
+        register(email, newIp());
+        UUID userId = userFromDb(email).getId();
+        insertEventOwnedBy(userId);
+
+        assertThatThrownBy(() -> jdbcTemplate.update("DELETE FROM users WHERE id = ?", userId))
+                .isInstanceOf(DataAccessException.class);
+
+        jdbcTemplate.update("DELETE FROM events WHERE owner_id = ?", userId);
+        jdbcTemplate.update("DELETE FROM refresh_tokens WHERE user_id = ?", userId);
+        jdbcTemplate.update("DELETE FROM users WHERE id = ?", userId);
+        assertThat(userRepository.existsByEmail(email)).isFalse();
     }
 }
