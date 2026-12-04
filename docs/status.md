@@ -4,8 +4,9 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [users-account-deletion](features/open/users-account-deletion.md)
-2. Primeira feature de `events` (criação de evento, Fase 0): [events](specs/events.md)
+Sem feature aberta. Próximo trabalho conhecido:
+
+1. Primeira feature de `events` (criação de evento, Fase 0): [events](specs/events.md)
 
 ## Áreas
 
@@ -25,14 +26,12 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [users-account-deletion](features/open/users-account-deletion.md)
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
 | ID | Código faz / spec diz (ou "sem teste") | Fonte | Resolvida por |
 |---|---|---|---|
-| conta-exclusao | Sem `DELETE /users/me`, porta de titularidade, `CannotDeleteLastOwnerException` e `UserDeletedEvent` | users §4, §7; ADR-008 | feature de exclusão de conta |
-| exclusao-decisoes | Indefinido: conferir a senha sem `users` depender de `auth` (e o código do 401); nome e dono de `CANNOT_DELETE_LAST_OWNER`; corrida com a FK vira 409? | users §4, §9; api §6 | feature de exclusão de conta |
 | perfil-terceiros | Sem `GET /users/:id`; `UserNotFoundException` não estende `ApiException` (daria 500) e um construtor põe o e-mail na mensagem | users §4, §9 | feature de `/users/:id` |
 | users-revalidar-status | `status` e `emailVerified` ficam no `UserResponse`, a revalidar depois que o módulo `users` for finalizado | users §3 | revisão final de `users` |
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |

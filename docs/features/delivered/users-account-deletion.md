@@ -1,6 +1,6 @@
 # Feature: excluir a própria conta
 
-> Estado: pronta
+> Estado: entregue em 2026-12-04
 > Tipo: feature
 > Módulos: users, events (só a migração da FK)
 
@@ -33,7 +33,7 @@ A pessoa titular dos dados precisa excluir a própria conta (LGPD), mas `DELETE 
 
 - **AC-01** — Com Bearer válido e a senha correta, `DELETE /api/v1/users/me` responde 204; a linha da conta e os refresh tokens dela deixam de existir no banco, e `GET /users/me` com o access token anterior responde 401 `INVALID_TOKEN`.
 - **AC-02** — Senha incorreta responde 401 `INVALID_CREDENTIALS` com a mesma mensagem de credenciais inválidas do login; conta e refresh tokens permanecem.
-- **AC-03** — Sem Bearer válido a cadeia responde 401 `UNAUTHORIZED`; corpo `{}` ou `password` em branco ou só de espaços responde 422 `VALIDATION_ERROR` no campo `password`; nada é removido.
+- **AC-03** — Sem Bearer válido a cadeia responde 401 `UNAUTHORIZED`; access token válido de conta inexistente responde 401 `INVALID_TOKEN`; corpo `{}` ou `password` em branco ou só de espaços responde 422 `VALIDATION_ERROR` no campo `password`; nada é removido.
 - **AC-04** — Se a pessoa é titular de algum evento, `DELETE` responde 409 `ACCOUNT_OWNS_EVENTS` antes de tocar no banco; conta, refresh tokens e evento permanecem.
 - **AC-05** — Se a titularidade surgir entre a verificação e o `DELETE` (evento inserido direto no banco), a violação da FK `RESTRICT` também responde 409 `ACCOUNT_OWNS_EVENTS`, e nada é removido.
 - **AC-06** — A exclusão publica `UserDeletedEvent` com o `userId` da conta, dentro da transação e antes do `DELETE` da linha.
@@ -77,15 +77,25 @@ Aprovado pelo responsável pelo projeto em 2026-12-03
 7. Testes: unitários no `UserServiceTest` (senha, porta, evento, corrida) e de integração no `UserControllerIT` (contrato HTTP, cascata, 409 pela FK), com as tags.
 8. Executar a suíte completa e o cenário de migração.
 
-## Retomada
-
-- Branch: main
-- Último commit: `a5494e6` (`docs(spec): settle account deletion error codes and ownership port (feature users-account-deletion)`)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: feature e link no status
-- Próxima ação: passo 1 do plano (migração V5)
-- Bloqueio: nenhum
-
 ## Evidências
 
-Preencher na entrega.
+- Data: 2026-12-04
+- Ambiente: `postgres`, `redis` e `rabbitmq` do Compose de pé; suíte executada dentro de um contêiner `maven:3.9-eclipse-temurin-21` (Maven 3.9.16, Java 21.0.12.1) com `--network host`, cache `~/.m2` montado
+- Comando: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test`
+- Resultado: Tests run: 126, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS)
+- Commit ou PR verificado: `9bed5e976ef0e98d815d30db2b6bd963911ec98a` (`feat(users): delete own account with password and ownership guard (feature users-account-deletion)`), branch `main`, árvore de trabalho limpa após o commit
+- Filtro por critério: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test -Dgroups='users-account-deletion.AC-01|users-account-deletion.AC-02|users-account-deletion.AC-03|users-account-deletion.AC-04|users-account-deletion.AC-05|users-account-deletion.AC-06|users-account-deletion.AC-07|users-account-deletion.AV-01|users-account-deletion.AV-02|users-account-deletion.AV-03|users-account-deletion.AV-04|users-account-deletion.AV-05|users-account-deletion.AV-06|users-account-deletion.AV-07|users-account-deletion.AV-08'` no mesmo commit: Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+- Migrações criadas: `V5__users_owner_restrict.sql` — troca a FK `events.owner_id` de `ON DELETE CASCADE` para `ON DELETE RESTRICT`; aplicada pelo Flyway na execução da suíte (`flyway_schema_history` v5 com `success = t`; `pg_constraint.confdeltype = 'r'` em `events_owner_id_fkey`)
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há (nenhum registro entregue declara `manual:`)
+
+"Aprovado" abaixo significa que todos os testes com a tag do critério passaram na execução da suíte completa.
+
+| Critério | Resultado | Prova |
+|---|---|---|
+| AC-01 | Aprovado | `users-account-deletion.AC-01`, 2 testes (`UserServiceTest`, `UserControllerIT`) |
+| AC-02 | Aprovado | `users-account-deletion.AC-02`, 2 testes (`UserServiceTest`, `UserControllerIT`) |
+| AC-03 | Aprovado | `users-account-deletion.AC-03`, 3 testes (`UserServiceTest`, 2 `UserControllerIT`) |
+| AC-04 | Aprovado | `users-account-deletion.AC-04`, 1 teste (`UserServiceTest`) |
+| AC-05 | Aprovado | `users-account-deletion.AC-05`, 2 testes (`UserServiceTest`, `UserControllerIT`) |
+| AC-06 | Aprovado | `users-account-deletion.AC-06`, 1 teste (`UserServiceTest`) |
+| AC-07 | Aprovado | `users-account-deletion.AC-07`, 1 teste (`UserControllerIT`) |
