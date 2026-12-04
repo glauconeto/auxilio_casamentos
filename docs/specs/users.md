@@ -113,8 +113,8 @@ Base: `/api/v1/users`
 ### `DELETE /users/me`
 - **Body**: `DeleteAccountRequest` (confirmação de senha)
 - **204 No Content**: a conta é removida de fato
-- **401**: senha incorreta
-- **409**: a pessoa é titular (`owner_id`) de algum evento (`CANNOT_DELETE_LAST_OWNER`, nome provisório até a feature de exclusão de conta); nada é removido. Antes é preciso transferir a titularidade ou apagar o evento (§5, regra 3)
+- **401**: senha incorreta (`INVALID_CREDENTIALS`, mensagem `Credenciais inválidas`)
+- **409**: a pessoa é titular (`owner_id`) de algum evento (`ACCOUNT_OWNS_EVENTS`); nada é removido. Antes é preciso transferir a titularidade ou apagar o evento (§5, regra 3). A mesma resposta vale quando a titularidade surgir entre a verificação e a remoção: a violação da chave estrangeira responde o mesmo 409
 - Cascata: os refresh tokens (`auth.md` §3) e as participações em eventos (`event_members`) são removidos junto com a conta; as demais referências ao usuário seguem a regra de chave estrangeira declarada na spec do módulo dono
 
 ### `GET /users/:id`
@@ -174,7 +174,8 @@ Os pacotes seguem as convenções do `AGENTS.md` §3.2, com estas regras própri
 |--------|----------|------|
 | `UserNotFoundException` | Usuário não encontrado (`GET /users/:id`) | 404 |
 | Exceção própria do `users` (código `INVALID_TOKEN`) | Access token válido de uma conta que não existe mais, em `/users/me` | 401 |
-| `CannotDeleteLastOwnerException` | Exclusão de conta de quem é titular de algum evento | 409 |
+| Exceção própria do `users` (código `INVALID_CREDENTIALS`, mensagem `Credenciais inválidas`) | Senha incorreta na confirmação do `DELETE /users/me` | 401 |
+| `CannotDeleteEventOwnerException` (código `ACCOUNT_OWNS_EVENTS`) | Exclusão de conta de quem é titular de algum evento | 409 |
 
 O e-mail já cadastrado (409) é tratado pelo `auth` (`EmailAlreadyInUseException`, `auth.md` §9).
 
@@ -198,6 +199,6 @@ O e-mail já cadastrado (409) é tratado pelo `auth` (`EmailAlreadyInUseExceptio
 - **Publica evento para**: `notifications` (`UserDeletedEvent`)
 - **API pública**:
   - `UserAuthApi` (`users/api`) — credenciais/identidade para o `auth` (`existsByEmail`, `findByEmail`, `findById`), com as projeções `UserCredentials` (id, e-mail, nome, hash da senha e `active`) e `UserSummary` (identidade e `active`, sem hash, para `/auth/me` e refresh); `active` é verdadeiro somente com status `ACTIVE`;
-  - porta de titularidade de eventos, declarada pelo `users` e implementada pelo `events` (§5, regra 3);
+  - porta de titularidade de eventos (`EventOwnershipQuery`, `users/api`, método `isOwner(UUID)`), declarada pelo `users` e implementada pelo `events`; ausência de implementação significa que ninguém é titular (§5, regra 3);
   - `UserPublicApi` (nome/avatar para `events`/`tasks`), introduzida quando esses módulos precisarem.
 - **Não depende de nenhum módulo de negócio**: o `users` não importa tipos do `auth` — por isso o evento é declarado aqui (ver §6) e o usuário autenticado vem do `AuthenticatedUser`, do `shared` (`shared.md` §13, ADR-007) — nem chama o `events` (§5, regra 3).
