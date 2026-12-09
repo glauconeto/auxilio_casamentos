@@ -1,6 +1,6 @@
 # Feature: Criação e gestão do evento
 
-> Estado: pronta
+> Estado: entregue em 2026-12-09
 > Tipo: feature
 > Módulos: events, shared, users
 
@@ -98,30 +98,41 @@ Aprovado pelo responsável pelo projeto em 2026-12-09
 
 ## Plano
 
-1. `shared`: `PageResponse`, `PageMeta`, validação de paginação e 400 para tipo inválido; testes unitários.
+1. `shared`: `PageResponse`, `PageMeta`, validação de paginação e 400 para tipo inválido.
 2. Migração V6 e entidades `Event` e `EventMember`, com repositórios.
 3. `EventAuthorizationService`, `EventService`, exceções e `EventController`; porta `EventOwnershipQuery`.
 4. Testes `EventServiceTest`, `EventControllerIT` e de módulos, com tags.
 5. Suíte completa no contêiner Maven contra o Compose; registro de entrega.
 
-## Retomada
-
-- Branch: main
-- Último commit: contrato aplicado nas specs (`docs(spec): ... (feature events-core)`)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: infraestrutura de paginação no `shared`
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `mvn -f apps/api/pom.xml test`
-- Resultado: Tests run: <N maior que zero>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha ou PR>
-- Migrações criadas: <arquivos ou nenhuma>
-- Cenários `manual:` executados (desta feature e os não revogados de delivered/): <resultado ou não há>
+- Data: 2026-12-09
+- Comando: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test`, com `postgres` e `redis` do Compose de pé (o mesmo `mvn -f apps/api/pom.xml test`, no contêiner Maven)
+- Resultado: Tests run: 156, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS)
+- Commit ou PR verificado: `617292875ef6e080d5e471d3f0d6f3af6a3f9d35` (`fix(events): truncate event timestamps to database precision (feature events-core)`), branch `main`, árvore de trabalho limpa
+- Filtro por critério: o mesmo comando com `-Dgroups='events-core.AC-01|events-core.AC-02|events-core.AC-03|events-core.AC-04|events-core.AC-05|events-core.AC-06|events-core.AC-07|events-core.AC-08|events-core.AC-09|events-core.AC-10|events-core.AC-11|events-core.AC-12|events-core.AC-13|events-core.AC-14|events-core.AC-15|events-core.AC-16|events-core.AC-17|events-core.AC-18|events-core.AC-19|events-core.AV-01|events-core.AV-02|events-core.AV-03|events-core.AV-04|events-core.AV-05|events-core.AV-06|events-core.AV-07|events-core.AV-08|events-core.AV-09|events-core.AV-10|events-core.AV-11|events-core.AV-12|events-core.AV-13|events-core.AV-14|events-core.AV-15|events-core.AV-16|events-core.AV-17|events-core.AV-18|events-core.AV-19|events-core.AV-20|events-core.AV-21|events-core.AV-22|events-core.AV-23|events-core.AV-24|events-core.AV-25|events-core.AV-26|events-core.AV-27|events-core.AV-28'` no mesmo commit: Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+- Migrações criadas: `V6__events_core.sql` — coluna `events.description`, tabela `event_members` com FKs em cascata, unicidade e índices, e o titular de cada evento existente como `OWNER`; aplicada pelo Flyway na suíte (`flyway_schema_history` com versão 6) e provada sobre um banco em V5 com evento existente (`EventsMigrationIT`)
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): esta feature não tem; `api-docs-exposure.AV-06` executado na stack completa reconstruída no commit verificado: `curl /v3/api-docs` → 200 com `SPRINGDOC_ENABLED=true` no `.env`; 404 `NOT_FOUND` sem a variável (`.env` restaurado)
+- Teste de sistema adicional na stack completa reconstruída: `POST /events` → 201 com `daysUntilWedding` 187 para 2027-06-14 e `createdAt` igual ao do `GET` seguinte; `GET /events?sort=weddingDate,desc` → envelope com `meta`; `size=101` → 400 `MAX_PAGE_SIZE_EXCEEDED`; `PATCH {"weddingDate":null}` → data e contagem `null`; `DELETE /users/me` do titular → 409; `DELETE /events/{id}` → 204; `GET` depois → 404 `EVENT_NOT_FOUND`; `DELETE /users/me` → 204
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | <resultado> | <tag> |
+| AC-01 | verde | `EventControllerIT` (`events-core.AC-01`) |
+| AC-02 | verde | `EventControllerIT` (`events-core.AC-02`) |
+| AC-03 | verde | `EventServiceTest` e `EventControllerIT` (`events-core.AC-03`) |
+| AC-04 | verde | `EventControllerIT` (`events-core.AC-04`) |
+| AC-05 | verde | `EventServiceTest` (`events-core.AC-05`) |
+| AC-06 | verde | `EventControllerIT` (`events-core.AC-06`) |
+| AC-07 | verde | `EventControllerIT` (`events-core.AC-07`) |
+| AC-08 | verde | `EventControllerIT` (`events-core.AC-08`) |
+| AC-09 | verde | `EventControllerIT` (`events-core.AC-09`) |
+| AC-10 | verde | `EventControllerIT` (`events-core.AC-10`) |
+| AC-11 | verde | `EventControllerIT` (`events-core.AC-11`) |
+| AC-12 | verde | `EventControllerIT` (`events-core.AC-12`) |
+| AC-13 | verde | `EventControllerIT` (`events-core.AC-13`) |
+| AC-14 | verde | `EventControllerIT` (`events-core.AC-14`) |
+| AC-15 | verde | `EventControllerIT` (`events-core.AC-15`) |
+| AC-16 | verde | `EventControllerIT` (`events-core.AC-16`) |
+| AC-17 | verde | `EventControllerIT` (`events-core.AC-17`) |
+| AC-18 | verde | `EventsMigrationIT` (`events-core.AC-18`) |
+| AC-19 | verde | `ApplicationModulesTest` (`events-core.AC-19`) |

@@ -4,7 +4,9 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [events-core](features/open/events-core.md)
+Sem feature aberta. Próximo trabalho conhecido:
+
+1. Membros de `events` (convite de quem já tem conta, papéis, remoção e transferência de titularidade): [events](specs/events.md) §4 e §5
 
 ## Áreas
 
@@ -16,7 +18,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | `auth` | parcial | [auth](specs/auth.md) |
 | `users` | parcial | [users](specs/users.md) |
 | Convenções da API | parcial | [api](specs/api.md) |
-| `events` (há só uma tabela inicial) | ausente | [events](specs/events.md) |
+| `events` | parcial | [events](specs/events.md) |
 | `guests`, `registry` | ausente | [guests](specs/guests.md), [registry](specs/registry.md) |
 | `vendors`, `budget`, `tasks` | ausente | [vendors](specs/vendors.md), [budget](specs/budget.md), [tasks](specs/tasks.md) |
 | `notifications` | ausente | [notifications](specs/notifications.md) |
@@ -24,7 +26,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [events-core](features/open/events-core.md)
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
@@ -33,10 +35,9 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | perfil-terceiros | Sem `GET /users/:id`; `UserNotFoundException` não estende `ApiException` (daria 500) e um construtor põe o e-mail na mensagem | users §4, §9 | feature de `/users/:id` |
 | users-revalidar-status | `status` e `emailVerified` ficam no `UserResponse`, a revalidar depois que o módulo `users` for finalizado | users §3 | revisão final de `users` |
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |
-| schema-events | Tabela `events` sem `description`; a spec pede o campo | events §2 | primeira feature de `events` |
-| modulos-ciclo | `events` consome APIs de módulos que dependem dele: ciclo provável (inferido das specs) | events §5; vendors §6 | primeira feature de `events` |
-| events-posse | Indefinido: rota e regras da transferência de titularidade; remover ou rebaixar `OWNER` não titular; erro ao rebaixar o titular | events §4, §5 | primeira feature de `events` |
-| events-lista-exclusao | Indefinido: ordenação padrão de `GET /events`; `EventDeletedEvent` tratado antes do `DELETE` ou com dados, e o rollback | events §4, §7 | primeira feature de `events` |
+| modulos-ciclo | `events` consome APIs de módulos que dependem dele: ciclo provável (inferido das specs) | events §5; vendors §6 | feature do dashboard de `events` |
+| events-posse | Indefinido: rota e regras da transferência de titularidade; remover ou rebaixar `OWNER` não titular; erro ao rebaixar o titular | events §4, §5 | feature de membros de `events` |
+| events-public-api | Sem `EventPublicApi` (`isMember`, `getRole`, `getWeddingDate`) | events §9 | primeiro módulo que a consumir |
 | eventos-nao-declarados | `notifications` espera `CollaboratorInvitedEvent` e `BudgetAlertEvent`, que `events` e `budget` não declaram | notifications §4 | primeira feature de `notifications` |
 | welcome-segredo | `UserRegisteredEvent` carrega `passwordHash`: o `WELCOME` exige listener síncrono ou evento sem segredo | shared §12; notifications §4 | primeira feature de `notifications` |
 | anonimizacao | Indefinido: valor anonimizado; registros sem `recipient_id`; PII em `subject` e `last_error`; e-mails retidos ao excluir evento | notifications §3, §4 | primeira feature de `notifications` |
@@ -46,7 +47,6 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | vendors-arquivos | Indefinido: quando apagar arquivos, falha do storage, exclusão ou troca isolada de `fileUrl` | vendors §5, §6 | primeira feature de `vendors` |
 | budget-cancelada | Cita despesas canceladas, mas `ExpenseStatus` não tem esse valor | budget §5 | primeira feature de `budget` |
 | tasks-membro-ativo | "Membro ativo do evento" não é definido | tasks §5 | primeira feature de `tasks` |
-| paginacao | Sem `PageResponse`, `PageMeta` e `MAX_PAGE_SIZE_EXCEEDED`; sem teste | api §4; shared §3 | primeira listagem paginada |
 | rastreio-logs | Sem filtro de requisição, MDC, log JSON e `X-Request-Id` gerado; `X-Event-Id` não tratado e fora do CORS; sem teste | shared §5; api §9, §10 | feature de observabilidade |
 | pii-masker | Sem `PiiMasker`; sem teste | shared §7 | primeira feature que registrar PII |
 | storage | Sem `StorageService` nem emulador S3; fluxo de upload, implementação local e provedor indefinidos | shared §4 | primeira feature com arquivos |
@@ -65,7 +65,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | prototipo-ux | Prototipar o dashboard e o fluxo de RSVP para validar a experiência | DOCUMENTACAO §14 | antes do front-end |
 | jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |
 | jwt-displayname | `@DisplayName` diz "15 minutos (600 s)"; 15 minutos são 900 s | `JwtServiceTest` | correção direta |
-| sem-ci | Não há CI nem lint: suíte e `check-docs.sh` são manuais; criação de evento (Fase 0) ausente | DOCUMENTACAO §14 | features da Fase 0 |
+| sem-ci | Não há CI nem lint: suíte e `check-docs.sh` são manuais | DOCUMENTACAO §14 | features da Fase 0 |
 | infra-futura | Provedor de cloud, de object storage e CDN indefinidos | DOCUMENTACAO §13, §17 | antes de sair do servidor doméstico |
 | residuos | `docs/arquitetura.png` mostra Vue 3 e worker separado, contra ADR-001 e ADR-003 | o próprio arquivo | limpeza direta |
 
