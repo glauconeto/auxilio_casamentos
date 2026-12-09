@@ -43,6 +43,7 @@ record ErrorDetail(
 | `MethodArgumentNotValidException` | `VALIDATION_ERROR` | 422 |
 | `ConstraintViolationException` | `VALIDATION_ERROR` | 422 |
 | `HttpMessageNotReadableException` | `MALFORMED_REQUEST` | 400 |
+| `MethodArgumentTypeMismatchException` (parâmetro de query ou de caminho com tipo inválido, ex.: `page=abc`, UUID malformado) | `MALFORMED_REQUEST` | 400 |
 | `HttpRequestMethodNotSupportedException` | `METHOD_NOT_ALLOWED` | 405 |
 | `NoHandlerFoundException` / `NoResourceFoundException` | `NOT_FOUND` | 404 |
 | `AccessDeniedException` (Spring Security) | `FORBIDDEN` | 403 |
@@ -96,7 +97,7 @@ Uso nos controllers de listagens paginadas:
 return ResponseEntity.ok(PageResponse.of(service.list(pageable)));
 ```
 
-O limite máximo de `size` (`api.md` §4) é imposto por validação explícita no `shared`: um valor acima dele responde 400 `MAX_PAGE_SIZE_EXCEEDED`, sem truncamento silencioso.
+O limite máximo de `size` (`api.md` §4) é imposto por validação explícita no `shared`: um valor acima dele responde 400 `MAX_PAGE_SIZE_EXCEEDED`, sem truncamento silencioso. A mesma validação recusa os demais parâmetros inválidos de `api.md` §4 (400 `MALFORMED_REQUEST`) e recebe, de cada listagem, os campos de `sort` permitidos e a ordenação padrão.
 
 ---
 

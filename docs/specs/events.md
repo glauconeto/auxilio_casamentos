@@ -86,14 +86,19 @@ record CreateEventRequest(
 ) {}
 ```
 
+`title` é gravado sem os espaços das pontas; em branco depois de aparado é inválido (422). `weddingDate` fora do formato `AAAA-MM-DD` é JSON malformado (400 `MALFORMED_REQUEST`). Data passada é aceita.
+
 ### `UpdateEventRequest`
-```java
-record UpdateEventRequest(
-    @Size(max = 255) String title,
-    @Size(max = 1000) String description,
-    LocalDate weddingDate
-) {}
-```
+
+Corpo do `PATCH`, com três campos. Cada um distingue **ausente**, **`null` explícito** e **valor**, como o `UpdateProfileRequest` (`users.md` §3):
+
+| Campo | Ausente | `null` | Valor |
+|---|---|---|---|
+| `title` | preserva o valor atual | inválido (422) | espaços das pontas removidos antes de validar; 1 a 255 caracteres; em branco é inválido (422) |
+| `description` | preserva o valor atual | remove a descrição | até 1000 caracteres |
+| `weddingDate` | preserva o valor atual | remove a data | `AAAA-MM-DD`; data passada é aceita |
+
+Outros campos (`id`, `ownerId` etc.) são ignorados. Com 422, nada é alterado; `updated_at` só avança quando algum valor muda.
 
 ### `EventResponse`
 ```java
@@ -101,8 +106,8 @@ record EventResponse(
     UUID id,
     String title,
     String description,
-    LocalDate weddingDate,
-    int daysUntilWedding,
+    LocalDate weddingDate,       // null quando não há data
+    Integer daysUntilWedding,    // null quando não há data (§5, regra 5)
     List<EventLocationResponse> locations,
     Instant createdAt
 ) {}
@@ -185,6 +190,11 @@ Listagens marcadas como *(paginado)* seguem a paginação de `api.md` §4; as ma
 | `DELETE` | `/events/:id` | `OWNER` | Remove evento |
 | `GET`    | `/events/:id/dashboard` | `COLLABORATOR` | Métricas agregadas |
 
+- `GET /events` lista os eventos de que a pessoa do token é membro, em qualquer papel. `sort` aceita `title`, `weddingDate` e `createdAt`; a ordem padrão é `createdAt,desc`, com desempate por `id`. Eventos sem `weddingDate` ficam no fim nas duas direções.
+- `POST /events` responde 201 com o `EventResponse`. Access token válido de conta que não existe mais responde 401 `INVALID_TOKEN` e nada é criado.
+- `PATCH /events/:id` responde 200 com o `EventResponse`; `DELETE /events/:id` responde 204.
+- Em toda rota com `:id`: evento inexistente ou de que a pessoa não é membro responde 404 `EVENT_NOT_FOUND`, com o mesmo corpo nos dois casos; membro com papel insuficiente responde 403 `INSUFFICIENT_ROLE`; `:id` que não é UUID responde 400 `MALFORMED_REQUEST`.
+
 ### Membros
 
 | Método | Path | Papel mínimo | Descrição |
@@ -220,7 +230,7 @@ Listagens marcadas como *(paginado)* seguem a paginação de `api.md` §4; as ma
 2. `OWNER` não pode ser removido via `/members`. Transferência de titularidade é uma ação explícita: atualiza `owner_id` e `event_members` juntos, de modo que o novo titular seja membro `OWNER`.
 3. Para operações em subitens (locais, cronograma, membros), verificar que o usuário autenticado é membro do evento com papel suficiente.
 4. O dashboard agrega dados de módulos externos via chamadas às interfaces públicas de `guests`, `budget` e `tasks`. Usar cache Redis (TTL 60s) para evitar recálculo a cada request.
-5. `daysUntilWedding` é calculado em tempo real. Negativo indica que o casamento já ocorreu.
+5. `daysUntilWedding` é calculado em tempo real: dias entre a data de hoje no fuso configurado em `app.events.time-zone` (padrão `America/Sao_Paulo`) e `weddingDate`. Zero no dia; negativo indica que o casamento já ocorreu; `null` quando não há data.
 6. Convite de membro: se o e-mail já tem conta, adiciona diretamente. Se não tem, registra o convite pendente (em uma versão posterior).
 7. Um evento excluído remove em cascata, no banco, todos os subitens relacionados. O `EventDeletedEvent` cuida apenas dos efeitos externos ao banco (§7).
 8. Um evento pode ter vários membros `OWNER`, e `event_members` é a fonte da autorização. `owner_id` indica o titular principal, que deve sempre ser um membro `OWNER` do evento.
@@ -236,6 +246,8 @@ O helper `EventAuthorizationService` verifica se o usuário autenticado tem pape
 OWNER > ASSESSOR > COLLABORATOR
 ```
 
+`VENDOR` fica fora da hierarquia: não satisfaz nenhum papel mínimo destas rotas (403 `INSUFFICIENT_ROLE`). Quem não é membro recebe 404 `EVENT_NOT_FOUND`, como se o evento não existisse.
+
 Exemplo de uso em controller:
 ```java
 eventAuthorizationService.requireRole(eventId, currentUserId, EventRole.ASSESSOR);
@@ -250,7 +262,7 @@ eventAuthorizationService.requireRole(eventId, currentUserId, EventRole.ASSESSOR
 | `EventCreatedEvent` | `budget` (cria categorias padrão) | `eventId`, `ownerId` |
 | `EventDeletedEvent` | `vendors` (apaga do storage os arquivos de contratos, `file_url`), `budget` (apaga do storage os comprovantes, `receipt_url`) | `eventId` |
 
-As linhas dos módulos ligadas ao evento são apagadas pela cascata do banco; o `EventDeletedEvent` existe para os efeitos externos. Como a cascata apaga as linhas que guardam as URLs, o evento precisa ser tratado antes do `DELETE` ou carregar o necessário.
+As linhas dos módulos ligadas ao evento são apagadas pela cascata do banco; o `EventDeletedEvent` existe para os efeitos externos. Ele é publicado na transação da exclusão, antes do `DELETE`: um listener síncrono ainda encontra as linhas que a cascata apagará e lê delas o que precisa (as URLs, por exemplo). Efeitos fora do banco, como apagar arquivos do storage, só devem acontecer depois do commit.
 
 ---
 
@@ -316,11 +328,10 @@ O `events` também implementa a porta de titularidade declarada pelo `users` (`u
 
 | Classe | Situação | HTTP |
 |--------|----------|------|
-| `EventNotFoundException` | Evento não encontrado | 404 |
+| `EventNotFoundException` | Evento não encontrado, ou a pessoa não é membro dele (`EVENT_NOT_FOUND`) | 404 |
 | `EventMemberNotFoundException` | Membro não encontrado | 404 |
-| `InsufficientRoleException` | Papel insuficiente para a operação | 403 |
+| `InsufficientRoleException` | Papel insuficiente para a operação (`INSUFFICIENT_ROLE`) | 403 |
 | `CannotRemoveOwnerException` | Tentativa de remover o owner | 409 |
-| `UserNotMemberException` | Usuário não é membro do evento | 403 |
 
 ---
 

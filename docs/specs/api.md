@@ -101,6 +101,10 @@ Esta seção e o envelope da seção 3 são a fonte única do formato de pagina�
 
 `size > 100` retorna 400 com `code: MAX_PAGE_SIZE_EXCEEDED`. A rejeição exige validação explícita: o `Pageable` padrão do Spring não a faz.
 
+`sort` pode se repetir; cada ocorrência é `campo` ou `campo,direção`, com direção `asc` ou `desc` (omitida, vale `asc`). A spec do módulo lista os campos aceitos e a ordenação padrão de cada listagem.
+
+Respondem 400 `MALFORMED_REQUEST`, sem aplicar valor padrão em silêncio: `page` negativo, `size` menor que 1, `page` ou `size` que não sejam inteiros, e `sort` com campo fora da lista do recurso ou direção diferente de `asc`/`desc`.
+
 ---
 
 ## 5. Códigos HTTP
@@ -144,7 +148,8 @@ Códigos `SNAKE_UPPER_CASE` retornados em `error.code`. Lista não exaustiva —
 | `ITEM_ALREADY_RESERVED` | 409 | `registry` |
 | `INVALID_RSVP_TOKEN` | 401 | `guests` |
 | `COMPANIONS_EXCEEDED` | 422 | `guests` |
-| `CANNOT_DELETE_LAST_OWNER` | 409 | `users` / `events` |
+| `ACCOUNT_OWNS_EVENTS` | 409 | `users` |
+| `EVENT_NOT_FOUND` | 404 | `events` |
 | `INSUFFICIENT_ROLE` | 403 | `events` |
 | `BUDGET_CATEGORY_HAS_EXPENSES` | 409 | `budget` |
 
