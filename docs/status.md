@@ -59,7 +59,6 @@ Nenhuma feature aberta.
 | cadastro-sem-teste | Sem teste contra o banco: corrida de e-mail (só simulada), propagação da falha do listener ao publicador, atomicidade do registro e cascata dos refresh tokens | auth §3, §5; users §5 | próxima feature de `auth` |
 | email-trim-http | E-mail com espaços nas pontas responde 422 (confirmado no login da API local); a spec manda aparar antes de consultar | auth §5, §6 | `fix:` na próxima feature de `auth` |
 | ip-longo | IP vindo de header não é cortado e a coluna aceita 64 caracteres: valor maior deve causar 500 (inferido do código) | auth §3, §5 | decidir cortar ou recusar; próxima feature de `auth` |
-| teste-rate-limit | `AuthControllerIT` usa a janela de 60 s: os testes de limite podem falhar na virada da janela | `AuthControllerIT` | correção direta |
 | openapi-anotacoes | DTOs sem `@Schema`; 429 do registro sem `@ApiResponse` | api §12 | próxima feature de `auth` |
 | prototipo-ux | Prototipar o dashboard e o fluxo de RSVP para validar a experiência | DOCUMENTACAO §14 | antes do front-end |
 | jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |

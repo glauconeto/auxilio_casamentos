@@ -12,10 +12,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,11 +40,23 @@ import static org.hamcrest.Matchers.matchesPattern;
  *
  * <p>Roda contra o ambiente do Docker Compose (Postgres + Redis + Flyway) —
  * AGENTS.md §5. Cada caso usa um {@code X-Forwarded-For} próprio para isolar o
- * contador de rate limit no Redis.
+ * contador de rate limit no Redis. O relógio fica fixo para que a janela do
+ * rate limit não vire no meio de um teste de limite.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthControllerIT {
+
+    /** Relógio parado: a janela fixa do rate limit é a mesma durante toda a classe. */
+    @TestConfiguration
+    static class FixedClockConfig {
+
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(Instant.now(), ZoneOffset.UTC);
+        }
+    }
 
     private static final String PASSWORD = "senha-secreta-1";
 
