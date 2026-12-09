@@ -1,5 +1,12 @@
 package com.auxiliocasamento.users.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.auxiliocasamento.users.api.UserRegisteredEvent;
 import com.auxiliocasamento.users.domain.User;
 import com.auxiliocasamento.users.domain.UserRepository;
@@ -9,13 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 /**
  * {@link UserRegisteredEventListener} — criação do {@code User} a partir do
  * evento publicado pelo {@code auth} (spec {@code users.md} §10).
@@ -23,8 +23,7 @@ import static org.mockito.Mockito.when;
 class UserRegisteredEventListenerTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
-    private final UserRegisteredEventListener listener =
-            new UserRegisteredEventListener(userRepository);
+    private final UserRegisteredEventListener listener = new UserRegisteredEventListener(userRepository);
 
     @Test
     @Tag("auth-core.AC-04")
@@ -48,12 +47,10 @@ class UserRegisteredEventListenerTest {
     @Tag("auth-core.AV-05")
     @DisplayName("violação de unicidade propaga para quem publicou (o auth converte em 409)")
     void uniqueViolationPropagates() {
-        DataIntegrityViolationException violation =
-                new DataIntegrityViolationException("users_email_key");
+        DataIntegrityViolationException violation = new DataIntegrityViolationException("users_email_key");
         when(userRepository.saveAndFlush(any(User.class))).thenThrow(violation);
 
-        assertThatThrownBy(() -> listener.on(
-                new UserRegisteredEvent("duplicado@example.com", "Dup", "$2a$12$h")))
+        assertThatThrownBy(() -> listener.on(new UserRegisteredEvent("duplicado@example.com", "Dup", "$2a$12$h")))
                 .isSameAs(violation);
     }
 }

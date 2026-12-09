@@ -42,34 +42,32 @@ public class AuthController {
 
     @Operation(summary = "Criar conta", description = "Cria a conta e retorna o par de tokens JWT")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Conta criada"),
-            @ApiResponse(responseCode = "409", description = "E-mail já cadastrado"),
-            @ApiResponse(responseCode = "422", description = "Dados inválidos")
+        @ApiResponse(responseCode = "201", description = "Conta criada"),
+        @ApiResponse(responseCode = "409", description = "E-mail já cadastrado"),
+        @ApiResponse(responseCode = "422", description = "Dados inválidos")
     })
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request,
-                                                 HttpServletRequest httpRequest) {
-        AuthResponse response = authService.register(
-                request, clientIp(httpRequest), userAgent(httpRequest));
+    public ResponseEntity<AuthResponse> register(
+            @Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+        AuthResponse response = authService.register(request, clientIp(httpRequest), userAgent(httpRequest));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @Operation(summary = "Autenticar", description = "Valida as credenciais e emite o par de tokens")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Autenticado"),
-            @ApiResponse(responseCode = "401", description = "Credenciais inválidas (mensagem única)"),
-            @ApiResponse(responseCode = "429", description = "Limite de tentativas por IP")
+        @ApiResponse(responseCode = "200", description = "Autenticado"),
+        @ApiResponse(responseCode = "401", description = "Credenciais inválidas (mensagem única)"),
+        @ApiResponse(responseCode = "429", description = "Limite de tentativas por IP")
     })
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         return authService.login(request, clientIp(httpRequest), userAgent(httpRequest));
     }
 
-    @Operation(summary = "Renovar access token",
-            description = "Rotaciona o refresh token: o antigo é revogado na hora")
+    @Operation(summary = "Renovar access token", description = "Rotaciona o refresh token: o antigo é revogado na hora")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Tokens rotacionados"),
-            @ApiResponse(responseCode = "401", description = "Token inválido, expirado ou revogado")
+        @ApiResponse(responseCode = "200", description = "Tokens rotacionados"),
+        @ApiResponse(responseCode = "401", description = "Token inválido, expirado ou revogado")
     })
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request, HttpServletRequest httpRequest) {
@@ -78,8 +76,8 @@ public class AuthController {
 
     @Operation(summary = "Sair", description = "Revoga o refresh token (idempotente)")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Refresh token revogado"),
-            @ApiResponse(responseCode = "401", description = "Não autenticado")
+        @ApiResponse(responseCode = "204", description = "Refresh token revogado"),
+        @ApiResponse(responseCode = "401", description = "Não autenticado")
     })
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
@@ -89,8 +87,8 @@ public class AuthController {
 
     @Operation(summary = "Usuário autenticado", description = "Resumo do usuário do access token corrente")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Identidade do usuário"),
-            @ApiResponse(responseCode = "401", description = "Token ausente/inválido ou conta excluída")
+        @ApiResponse(responseCode = "200", description = "Identidade do usuário"),
+        @ApiResponse(responseCode = "401", description = "Token ausente/inválido ou conta excluída")
     })
     @GetMapping("/me")
     public UserSummaryResponse me() {

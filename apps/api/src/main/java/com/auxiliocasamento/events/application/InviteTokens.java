@@ -16,8 +16,7 @@ final class InviteTokens {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private InviteTokens() {
-    }
+    private InviteTokens() {}
 
     static String newToken() {
         byte[] bytes = new byte[32];

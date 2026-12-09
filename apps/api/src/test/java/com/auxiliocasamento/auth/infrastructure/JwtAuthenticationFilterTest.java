@@ -1,8 +1,12 @@
 package com.auxiliocasamento.auth.infrastructure;
 
-import com.auxiliocasamento.shared.security.AuthenticatedUser;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.auxiliocasamento.auth.application.JwtService;
+import com.auxiliocasamento.shared.security.AuthenticatedUser;
 import jakarta.servlet.FilterChain;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -11,11 +15,6 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class JwtAuthenticationFilterTest {
 
@@ -38,12 +37,12 @@ class JwtAuthenticationFilterTest {
         MockHttpServletRequest request = bearer(jwtService.generateAccessToken(userId));
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
 
-        FilterChain chain = (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
+        FilterChain chain =
+                (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
         filter.doFilter(request, new MockHttpServletResponse(), chain);
 
         assertThat(duringChain.get()).isNotNull();
-        assertThat(duringChain.get().getPrincipal())
-                .isEqualTo(new AuthenticatedUser(userId));
+        assertThat(duringChain.get().getPrincipal()).isEqualTo(new AuthenticatedUser(userId));
         assertThat(request.getAttribute("userId")).isEqualTo(userId.toString());
         // stateless: nada pode sobrar para a próxima requisição do thread
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
@@ -55,7 +54,8 @@ class JwtAuthenticationFilterTest {
     @DisplayName("sem header Authorization segue sem autenticação")
     void noAuthorizationHeader() throws Exception {
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
-        FilterChain chain = (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
+        FilterChain chain =
+                (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
 
         filter.doFilter(new MockHttpServletRequest(), new MockHttpServletResponse(), chain);
 
@@ -72,11 +72,13 @@ class JwtAuthenticationFilterTest {
         request.addHeader("Authorization", "Basic dXN1YXJpbzpwYXNz");
 
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
-        FilterChain chain = (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
+        FilterChain chain =
+                (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
         filter.doFilter(request, new MockHttpServletResponse(), chain);
 
         assertThat(duringChain.get()).isNull();
-        assertThat(request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE)).isNull();
+        assertThat(request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE))
+                .isNull();
     }
 
     @Test
@@ -87,7 +89,8 @@ class JwtAuthenticationFilterTest {
         MockHttpServletRequest request = bearer("token-lixo");
 
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
-        FilterChain chain = (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
+        FilterChain chain =
+                (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
         filter.doFilter(request, new MockHttpServletResponse(), chain);
 
         assertThat(duringChain.get()).isNull();
@@ -104,11 +107,13 @@ class JwtAuthenticationFilterTest {
         MockHttpServletRequest request = bearer(attacker.generateAccessToken(userId));
 
         AtomicReference<Authentication> duringChain = new AtomicReference<>();
-        FilterChain chain = (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
+        FilterChain chain =
+                (req, res) -> duringChain.set(SecurityContextHolder.getContext().getAuthentication());
         filter.doFilter(request, new MockHttpServletResponse(), chain);
 
         assertThat(duringChain.get()).isNull();
-        assertThat(request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE)).isNotNull();
+        assertThat(request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE))
+                .isNotNull();
     }
 
     private static MockHttpServletRequest bearer(String token) {

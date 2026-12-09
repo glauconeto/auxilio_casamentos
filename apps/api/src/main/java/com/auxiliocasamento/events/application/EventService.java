@@ -12,12 +12,6 @@ import com.auxiliocasamento.events.infrastructure.EventMemberRepository;
 import com.auxiliocasamento.events.infrastructure.EventRepository;
 import com.auxiliocasamento.shared.api.PageQuery;
 import com.auxiliocasamento.shared.dto.PageResponse;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -25,6 +19,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Criação e gestão do evento (spec {@code events.md} §4 e §5).
@@ -42,12 +41,13 @@ public class EventService {
     private final Clock clock;
     private final ZoneId zone;
 
-    public EventService(EventRepository eventRepository,
-                        EventMemberRepository memberRepository,
-                        EventAuthorizationService authorization,
-                        ApplicationEventPublisher eventPublisher,
-                        Clock clock,
-                        @Value("${app.events.time-zone:America/Sao_Paulo}") String timeZone) {
+    public EventService(
+            EventRepository eventRepository,
+            EventMemberRepository memberRepository,
+            EventAuthorizationService authorization,
+            ApplicationEventPublisher eventPublisher,
+            Clock clock,
+            @Value("${app.events.time-zone:America/Sao_Paulo}") String timeZone) {
         this.eventRepository = eventRepository;
         this.memberRepository = memberRepository;
         this.authorization = authorization;
@@ -77,7 +77,8 @@ public class EventService {
     /** Eventos de que a pessoa é membro, em qualquer papel. */
     @Transactional(readOnly = true)
     public PageResponse<EventResponse> list(UUID userId, PageQuery query) {
-        return PageResponse.of(eventRepository.findAllByMember(userId, query.toPageable()).map(this::toResponse));
+        return PageResponse.of(
+                eventRepository.findAllByMember(userId, query.toPageable()).map(this::toResponse));
     }
 
     @Transactional(readOnly = true)

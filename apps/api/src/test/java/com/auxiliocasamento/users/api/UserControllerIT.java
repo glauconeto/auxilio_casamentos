@@ -1,11 +1,24 @@
 package com.auxiliocasamento.users.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.auxiliocasamento.auth.application.JwtService;
 import com.auxiliocasamento.auth.dto.AuthResponse;
 import com.auxiliocasamento.users.domain.User;
 import com.auxiliocasamento.users.domain.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -19,20 +32,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
-
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Contrato HTTP de {@code GET/PATCH/DELETE /api/v1/users/me} e persistência do
@@ -81,15 +80,15 @@ class UserControllerIT {
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .header("X-Forwarded-For", ip)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"name\":\"Ana Silva\",\"password\":\"" + PASSWORD + "\"}"))
+                        .content("{\"email\":\"" + email + "\",\"name\":\"Ana Silva\",\"password\":\"" + PASSWORD
+                                + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readValue(result.getResponse().getContentAsString(), AuthResponse.class);
     }
 
     private ResultActions getMe(String token) throws Exception {
-        return mvc.perform(get("/api/v1/users/me")
-                .header("Authorization", "Bearer " + token));
+        return mvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + token));
     }
 
     private ResultActions patchMe(String token, String body) throws Exception {
@@ -132,8 +131,8 @@ class UserControllerIT {
         JsonNode a = getJson(tokenA.accessToken());
         JsonNode b = getJson(tokenB.accessToken());
 
-        assertThat(fieldNames(a)).containsExactlyInAnyOrder(
-                "id", "email", "name", "status", "emailVerified", "avatarUrl", "createdAt");
+        assertThat(fieldNames(a))
+                .containsExactlyInAnyOrder("id", "email", "name", "status", "emailVerified", "avatarUrl", "createdAt");
         assertThat(a.get("email").asText()).isEqualTo(emailA);
         assertThat(a.get("avatarUrl").isNull()).isTrue();
         assertThat(a.get("createdAt").asText()).endsWith("Z");
@@ -159,17 +158,21 @@ class UserControllerIT {
             ResultActions getWithoutToken = authorization == null
                     ? mvc.perform(get("/api/v1/users/me"))
                     : mvc.perform(get("/api/v1/users/me").header("Authorization", authorization));
-            getWithoutToken.andExpect(status().isUnauthorized())
+            getWithoutToken
+                    .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"))
                     .andExpect(jsonPath("$.error.message").value(expectedMessage));
 
             ResultActions patchWithoutToken = authorization == null
                     ? mvc.perform(patch("/api/v1/users/me")
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Ana\"}"))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Ana\"}"))
                     : mvc.perform(patch("/api/v1/users/me")
                             .header("Authorization", authorization)
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Ana\"}"));
-            patchWithoutToken.andExpect(status().isUnauthorized())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"name\":\"Ana\"}"));
+            patchWithoutToken
+                    .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
         }
         // o token válido do caso continua servindo o perfil
@@ -187,12 +190,14 @@ class UserControllerIT {
         String token = register(email, newIp()).accessToken();
 
         patchMe(token, "{\"avatarUrl\":\"" + AVATAR + "\"}").andExpect(status().isOk());
-        patchMe(token, "{\"name\":\"Ana\"}").andExpect(status().isOk())
+        patchMe(token, "{\"name\":\"Ana\"}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Ana"))
                 .andExpect(jsonPath("$.avatarUrl").value(AVATAR))
                 .andExpect(jsonPath("$.email").value(email));
 
-        getMe(token).andExpect(status().isOk())
+        getMe(token)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Ana"))
                 .andExpect(jsonPath("$.avatarUrl").value(AVATAR));
         assertThat(userFromDb(email).getAvatarUrl()).isEqualTo(AVATAR);
@@ -206,10 +211,10 @@ class UserControllerIT {
     void emptyPatchPreservesEverything() throws Exception {
         String email = newEmail();
         String token = register(email, newIp()).accessToken();
-        patchMe(token, "{\"name\":\"Ana\",\"avatarUrl\":\"" + AVATAR + "\"}")
-                .andExpect(status().isOk());
+        patchMe(token, "{\"name\":\"Ana\",\"avatarUrl\":\"" + AVATAR + "\"}").andExpect(status().isOk());
 
-        patchMe(token, "{}").andExpect(status().isOk())
+        patchMe(token, "{}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Ana"))
                 .andExpect(jsonPath("$.avatarUrl").value(AVATAR));
 
@@ -246,14 +251,17 @@ class UserControllerIT {
         String email = newEmail();
         String token = register(email, newIp()).accessToken();
 
-        patchMe(token, "{\"avatarUrl\":\"" + AVATAR + "\"}").andExpect(status().isOk())
+        patchMe(token, "{\"avatarUrl\":\"" + AVATAR + "\"}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.avatarUrl").value(AVATAR));
-        getMe(token).andExpect(status().isOk())
+        getMe(token)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.avatarUrl").value(AVATAR));
 
         String exactly500 = "https://exemplo.com/" + "a".repeat(480);
         assertThat(exactly500).hasSize(500);
-        patchMe(token, "{\"avatarUrl\":\"" + exactly500 + "\"}").andExpect(status().isOk())
+        patchMe(token, "{\"avatarUrl\":\"" + exactly500 + "\"}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.avatarUrl").value(exactly500));
         assertThat(userFromDb(email).getAvatarUrl()).isEqualTo(exactly500);
     }
@@ -268,11 +276,13 @@ class UserControllerIT {
         String token = register(email, newIp()).accessToken();
         patchMe(token, "{\"avatarUrl\":\"" + AVATAR + "\"}").andExpect(status().isOk());
 
-        patchMe(token, "{\"name\":null}").andExpect(status().isUnprocessableEntity())
+        patchMe(token, "{\"name\":null}")
+                .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.error.details[?(@.field == 'name')]").isNotEmpty());
 
-        getMe(token).andExpect(status().isOk())
+        getMe(token)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Ana Silva"))
                 .andExpect(jsonPath("$.avatarUrl").value(AVATAR));
         assertThat(userFromDb(email).getName()).isEqualTo("Ana Silva");
@@ -296,7 +306,8 @@ class UserControllerIT {
                 "{\"name\":\"" + "x".repeat(256) + "\"}");
 
         for (String body : invalidBodies) {
-            patchMe(token, body).andExpect(status().isUnprocessableEntity())
+            patchMe(token, body)
+                    .andExpect(status().isUnprocessableEntity())
                     .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
                     .andExpect(jsonPath("$.error.details[?(@.field == 'name')]").isNotEmpty());
         }
@@ -304,9 +315,11 @@ class UserControllerIT {
         // name válido + avatar inválido no mesmo corpo: nem um nem o outro é aplicado (AV-27)
         patchMe(token, "{\"name\":\"Nome Novo\",\"avatarUrl\":\"http://exemplo.com/f.png\"}")
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.error.details[?(@.field == 'avatarUrl')]").isNotEmpty());
+                .andExpect(
+                        jsonPath("$.error.details[?(@.field == 'avatarUrl')]").isNotEmpty());
 
-        getMe(token).andExpect(status().isOk())
+        getMe(token)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Ana Silva"))
                 .andExpect(jsonPath("$.avatarUrl").value(AVATAR));
         assertThat(userFromDb(email).getName()).isEqualTo("Ana Silva");
@@ -321,16 +334,18 @@ class UserControllerIT {
         String email = newEmail();
         String token = register(email, newIp()).accessToken();
 
-        patchMe(token, "{\"name\":\"  Ana Silva  \"}").andExpect(status().isOk())
+        patchMe(token, "{\"name\":\"  Ana Silva  \"}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Ana Silva"));
-        getMe(token).andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Ana Silva"));
+        getMe(token).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Ana Silva"));
         assertThat(userFromDb(email).getName()).isEqualTo("Ana Silva");
 
-        patchMe(token, "{\"name\":\"  ab  \"}").andExpect(status().isOk())
+        patchMe(token, "{\"name\":\"  ab  \"}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("ab"));
         String name255 = "  " + "z".repeat(255) + "  ";
-        patchMe(token, "{\"name\":\"" + name255 + "\"}").andExpect(status().isOk())
+        patchMe(token, "{\"name\":\"" + name255 + "\"}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("z".repeat(255)));
         assertThat(userFromDb(email).getName()).hasSize(255);
     }
@@ -348,21 +363,24 @@ class UserControllerIT {
         patchMe(token, "{\"avatarUrl\":\"" + AVATAR + "\"}").andExpect(status().isOk());
 
         List<String> invalidBodies = List.of(
-                "{\"avatarUrl\":\"http://exemplo.com/f.png\"}",                       // AV-07
-                "{\"avatarUrl\":\"https://exemplo.com/" + "b".repeat(481) + "\"}",    // AV-08 (501)
-                "{\"avatarUrl\":\"\"}",                                              // AV-16
-                "{\"avatarUrl\":\"https://\"}",                                      // AV-17
-                "{\"avatarUrl\":\"https:///foto.png\"}",                             // AV-17
-                "{\"avatarUrl\":\"https://exemplo.com/a b.png\"}",                    // AV-17
-                "{\"avatarUrl\":\"foto.png\"}");                                     // AV-17
+                "{\"avatarUrl\":\"http://exemplo.com/f.png\"}", // AV-07
+                "{\"avatarUrl\":\"https://exemplo.com/" + "b".repeat(481) + "\"}", // AV-08 (501)
+                "{\"avatarUrl\":\"\"}", // AV-16
+                "{\"avatarUrl\":\"https://\"}", // AV-17
+                "{\"avatarUrl\":\"https:///foto.png\"}", // AV-17
+                "{\"avatarUrl\":\"https://exemplo.com/a b.png\"}", // AV-17
+                "{\"avatarUrl\":\"foto.png\"}"); // AV-17
 
         for (String body : invalidBodies) {
-            patchMe(token, body).andExpect(status().isUnprocessableEntity())
+            patchMe(token, body)
+                    .andExpect(status().isUnprocessableEntity())
                     .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
-                    .andExpect(jsonPath("$.error.details[?(@.field == 'avatarUrl')]").isNotEmpty());
+                    .andExpect(jsonPath("$.error.details[?(@.field == 'avatarUrl')]")
+                            .isNotEmpty());
         }
 
-        getMe(token).andExpect(status().isOk())
+        getMe(token)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.avatarUrl").value(AVATAR));
         assertThat(userFromDb(email).getAvatarUrl()).isEqualTo(AVATAR);
     }
@@ -375,8 +393,10 @@ class UserControllerIT {
         String email = newEmail();
         String token = register(email, newIp()).accessToken();
 
-        patchMe(token, "{\"email\":\"novo@example.com\",\"password\":\"outra-senha-99\","
-                        + "\"passwordHash\":\"$2a$xyz\",\"status\":\"SUSPENDED\",\"emailVerified\":true}")
+        patchMe(
+                        token,
+                        "{\"email\":\"novo@example.com\",\"password\":\"outra-senha-99\","
+                                + "\"passwordHash\":\"$2a$xyz\",\"status\":\"SUSPENDED\",\"emailVerified\":true}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
@@ -401,11 +421,11 @@ class UserControllerIT {
         String email = newEmail();
         String token = register(email, newIp()).accessToken();
 
-        patchMe(token, "{\"name\":").andExpect(status().isBadRequest())
+        patchMe(token, "{\"name\":")
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("MALFORMED_REQUEST"));
 
-        getMe(token).andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Ana Silva"));
+        getMe(token).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Ana Silva"));
         assertThat(userFromDb(email).getName()).isEqualTo("Ana Silva");
     }
 
@@ -416,9 +436,11 @@ class UserControllerIT {
     void tokenOfUnknownAccountReturns401() throws Exception {
         String unknownAccountToken = jwtService.generateAccessToken(UUID.randomUUID());
 
-        getMe(unknownAccountToken).andExpect(status().isUnauthorized())
+        getMe(unknownAccountToken)
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("INVALID_TOKEN"));
-        patchMe(unknownAccountToken, "{\"name\":\"Ana\"}").andExpect(status().isUnauthorized())
+        patchMe(unknownAccountToken, "{\"name\":\"Ana\"}")
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("INVALID_TOKEN"));
     }
 
@@ -434,9 +456,9 @@ class UserControllerIT {
         suspended.setStatus("SUSPENDED");
         userRepository.save(suspended);
 
-        getMe(token).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("SUSPENDED"));
-        patchMe(token, "{\"name\":\"Nome Suspenso\"}").andExpect(status().isOk())
+        getMe(token).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUSPENDED"));
+        patchMe(token, "{\"name\":\"Nome Suspenso\"}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SUSPENDED"))
                 .andExpect(jsonPath("$.name").value("Nome Suspenso"));
         assertThat(userFromDb(email).getStatus()).isEqualTo("SUSPENDED");
@@ -445,9 +467,9 @@ class UserControllerIT {
         deleted.setStatus("DELETED");
         userRepository.save(deleted);
 
-        getMe(token).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("DELETED"));
-        patchMe(token, "{\"name\":\"Nome Deletado\"}").andExpect(status().isOk())
+        getMe(token).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DELETED"));
+        patchMe(token, "{\"name\":\"Nome Deletado\"}")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DELETED"))
                 .andExpect(jsonPath("$.name").value("Nome Deletado"));
         assertThat(userFromDb(email).getStatus()).isEqualTo("DELETED");
@@ -486,7 +508,8 @@ class UserControllerIT {
         String email = newEmail();
         AuthResponse registered = registerWithNameCreated(email, newIp(), "  Maria  ");
 
-        getMe(registered.accessToken()).andExpect(status().isOk())
+        getMe(registered.accessToken())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Maria"));
         assertThat(userFromDb(email).getName()).isEqualTo("Maria");
     }
@@ -500,16 +523,19 @@ class UserControllerIT {
         String ip = newIp();
 
         String shortName = newEmail();
-        registerWithName(shortName, ip, "  a  ").andExpect(status().isUnprocessableEntity())
+        registerWithName(shortName, ip, "  a  ")
+                .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.error.details[?(@.field == 'name')]").isNotEmpty());
 
         String blankName = newEmail();
-        registerWithName(blankName, ip, "     ").andExpect(status().isUnprocessableEntity())
+        registerWithName(blankName, ip, "     ")
+                .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error.details[?(@.field == 'name')]").isNotEmpty());
 
         String longName = newEmail();
-        registerWithName(longName, ip, "z".repeat(256)).andExpect(status().isUnprocessableEntity())
+        registerWithName(longName, ip, "z".repeat(256))
+                .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.error.details[?(@.field == 'name')]").isNotEmpty());
 
         assertThat(userRepository.existsByEmail(shortName)).isFalse();
@@ -519,7 +545,8 @@ class UserControllerIT {
         // 255 caracteres cercados de espaços: cabe após o corte
         String atLimit = newEmail();
         AuthResponse ok = registerWithNameCreated(atLimit, ip, "  " + "y".repeat(255) + "  ");
-        getMe(ok.accessToken()).andExpect(status().isOk())
+        getMe(ok.accessToken())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("y".repeat(255)));
         assertThat(userFromDb(atLimit).getName()).hasSize(255);
     }
@@ -555,14 +582,14 @@ class UserControllerIT {
 
     private void insertEventOwnedBy(UUID userId) {
         jdbcTemplate.update(
-                "INSERT INTO events (id, owner_id, title) VALUES (uuid_generate_v4(), ?, 'Casamento')",
-                userId);
+                "INSERT INTO events (id, owner_id, title) VALUES (uuid_generate_v4(), ?, 'Casamento')", userId);
     }
 
     @Test
     @Tag("users-account-deletion.AC-01")
     @Tag("users-account-deletion.AV-01")
-    @DisplayName("DELETE /users/me com a senha correta → 204; linha e refresh tokens somem; GET depois → 401 INVALID_TOKEN")
+    @DisplayName(
+            "DELETE /users/me com a senha correta → 204; linha e refresh tokens somem; GET depois → 401 INVALID_TOKEN")
     void deleteAccountRemovesRowAndRefreshTokens() throws Exception {
         String email = newEmail();
         String token = register(email, newIp()).accessToken();
@@ -573,7 +600,8 @@ class UserControllerIT {
 
         assertThat(userRepository.existsByEmail(email)).isFalse();
         assertThat(refreshTokensOf(userId)).isZero();
-        getMe(token).andExpect(status().isUnauthorized())
+        getMe(token)
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("INVALID_TOKEN"));
     }
 
@@ -619,9 +647,11 @@ class UserControllerIT {
         String token = register(email, newIp()).accessToken();
 
         for (String body : List.of("{}", "{\"password\":\"\"}", "{\"password\":\"   \"}")) {
-            deleteMe(token, body).andExpect(status().isUnprocessableEntity())
+            deleteMe(token, body)
+                    .andExpect(status().isUnprocessableEntity())
                     .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
-                    .andExpect(jsonPath("$.error.details[?(@.field == 'password')]").isNotEmpty());
+                    .andExpect(jsonPath("$.error.details[?(@.field == 'password')]")
+                            .isNotEmpty());
         }
 
         assertThat(userRepository.existsByEmail(email)).isTrue();

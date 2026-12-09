@@ -1,13 +1,12 @@
 package com.auxiliocasamento.auth.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtServiceTest {
 
@@ -37,8 +36,7 @@ class JwtServiceTest {
     void payloadMinimal() {
         String token = jwtService.generateAccessToken(UUID.randomUUID());
 
-        String payload = new String(java.util.Base64.getUrlDecoder()
-                .decode(token.split("\\.")[1]));
+        String payload = new String(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]));
 
         assertThat(payload).contains("sub").contains("iat").contains("exp");
         assertThat(payload).doesNotContain("role").doesNotContain("password").doesNotContain("email");
@@ -61,8 +59,7 @@ class JwtServiceTest {
         JwtService attacker = new JwtService(SECRET + "-other", 15);
         String forged = attacker.generateAccessToken(UUID.randomUUID());
 
-        assertThatThrownBy(() -> jwtService.getUserId(forged))
-                .isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> jwtService.getUserId(forged)).isInstanceOf(InvalidTokenException.class);
         assertThat(jwtService.isValid(forged)).isFalse();
     }
 
@@ -75,8 +72,7 @@ class JwtServiceTest {
         String[] parts = valid.split("\\.");
         String tampered = parts[0] + "." + parts[1] + ".AAAA" + parts[2].substring(4);
 
-        assertThatThrownBy(() -> jwtService.getUserId(tampered))
-                .isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> jwtService.getUserId(tampered)).isInstanceOf(InvalidTokenException.class);
     }
 
     @Test
@@ -99,8 +95,7 @@ class JwtServiceTest {
         String token = expired.generateAccessToken(UUID.randomUUID());
 
         assertThat(expired.isValid(token)).isFalse();
-        assertThatThrownBy(() -> expired.getUserId(token))
-                .isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> expired.getUserId(token)).isInstanceOf(InvalidTokenException.class);
     }
 
     @Test

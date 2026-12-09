@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,8 +25,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.UUID;
 
 /**
  * Eventos (spec {@code events.md} §4) — controller fino: valida e delega ao
@@ -44,10 +43,10 @@ public class EventController {
 
     @Operation(summary = "Criar evento", description = "A pessoa do token vira titular e membro OWNER")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Evento criado"),
-            @ApiResponse(responseCode = "400", description = "JSON malformado (MALFORMED_REQUEST)"),
-            @ApiResponse(responseCode = "401", description = "Token ausente/inválido ou conta inexistente"),
-            @ApiResponse(responseCode = "422", description = "Dados inválidos (VALIDATION_ERROR)")
+        @ApiResponse(responseCode = "201", description = "Evento criado"),
+        @ApiResponse(responseCode = "400", description = "JSON malformado (MALFORMED_REQUEST)"),
+        @ApiResponse(responseCode = "401", description = "Token ausente/inválido ou conta inexistente"),
+        @ApiResponse(responseCode = "422", description = "Dados inválidos (VALIDATION_ERROR)")
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -55,41 +54,48 @@ public class EventController {
         return eventService.create(AuthenticatedUser.currentUserId(), request);
     }
 
-    @Operation(summary = "Listar eventos", description = "Eventos de que a pessoa é membro, paginados; "
-            + "sort aceita title, weddingDate e createdAt (padrão createdAt,desc)")
+    @Operation(
+            summary = "Listar eventos",
+            description = "Eventos de que a pessoa é membro, paginados; "
+                    + "sort aceita title, weddingDate e createdAt (padrão createdAt,desc)")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Página de eventos"),
-            @ApiResponse(responseCode = "400", description = "Parâmetro inválido (MALFORMED_REQUEST ou MAX_PAGE_SIZE_EXCEEDED)"),
-            @ApiResponse(responseCode = "401", description = "Token ausente ou inválido")
+        @ApiResponse(responseCode = "200", description = "Página de eventos"),
+        @ApiResponse(
+                responseCode = "400",
+                description = "Parâmetro inválido (MALFORMED_REQUEST ou MAX_PAGE_SIZE_EXCEEDED)"),
+        @ApiResponse(responseCode = "401", description = "Token ausente ou inválido")
     })
     @GetMapping
     public PageResponse<EventResponse> list(
             @Parameter(hidden = true)
-            @PageSort(fields = {"title", "weddingDate", "createdAt"},
-                    defaultSort = "createdAt,desc") PageQuery page) {
+                    @PageSort(
+                            fields = {"title", "weddingDate", "createdAt"},
+                            defaultSort = "createdAt,desc")
+                    PageQuery page) {
         return eventService.list(AuthenticatedUser.currentUserId(), page);
     }
 
     @Operation(summary = "Detalhe do evento", description = "Qualquer membro")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Evento"),
-            @ApiResponse(responseCode = "400", description = "id não é UUID (MALFORMED_REQUEST)"),
-            @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
-            @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)")
+        @ApiResponse(responseCode = "200", description = "Evento"),
+        @ApiResponse(responseCode = "400", description = "id não é UUID (MALFORMED_REQUEST)"),
+        @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
+        @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)")
     })
     @GetMapping("/{id}")
     public EventResponse get(@PathVariable UUID id) {
         return eventService.get(id, AuthenticatedUser.currentUserId());
     }
 
-    @Operation(summary = "Atualizar evento",
+    @Operation(
+            summary = "Atualizar evento",
             description = "Qualquer membro; campo ausente preserva, null remove description e weddingDate")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Evento atualizado"),
-            @ApiResponse(responseCode = "400", description = "JSON malformado ou id não é UUID (MALFORMED_REQUEST)"),
-            @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
-            @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)"),
-            @ApiResponse(responseCode = "422", description = "Dados inválidos (nada é alterado)")
+        @ApiResponse(responseCode = "200", description = "Evento atualizado"),
+        @ApiResponse(responseCode = "400", description = "JSON malformado ou id não é UUID (MALFORMED_REQUEST)"),
+        @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
+        @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)"),
+        @ApiResponse(responseCode = "422", description = "Dados inválidos (nada é alterado)")
     })
     @PatchMapping("/{id}")
     public EventResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateEventRequest request) {
@@ -98,11 +104,11 @@ public class EventController {
 
     @Operation(summary = "Apagar evento", description = "Só o titular; membros e convite saem em cascata")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Evento apagado"),
-            @ApiResponse(responseCode = "400", description = "id não é UUID (MALFORMED_REQUEST)"),
-            @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
-            @ApiResponse(responseCode = "403", description = "Membro que não é titular (NOT_EVENT_OWNER)"),
-            @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)")
+        @ApiResponse(responseCode = "204", description = "Evento apagado"),
+        @ApiResponse(responseCode = "400", description = "id não é UUID (MALFORMED_REQUEST)"),
+        @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
+        @ApiResponse(responseCode = "403", description = "Membro que não é titular (NOT_EVENT_OWNER)"),
+        @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)")
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -1,8 +1,16 @@
 package com.auxiliocasamento.shared.api;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -11,24 +19,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-
-import org.springframework.http.HttpStatus;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 /**
  * Mapeamento exceção → HTTP + envelope (spec {@code shared.md} §11).
  * Montado standalone para isolar o advice de toda a infraestrutura web.
  */
 class GlobalExceptionHandlerTest {
 
-    private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new DummyController())
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new DummyController())
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
 
@@ -38,8 +35,7 @@ class GlobalExceptionHandlerTest {
         record Payload(@NotBlank String name) {}
 
         @PostMapping("/api/v1/dummy")
-        void create(@Valid @RequestBody Payload payload) {
-        }
+        void create(@Valid @RequestBody Payload payload) {}
 
         @GetMapping("/api/v1/boom")
         void boom() {

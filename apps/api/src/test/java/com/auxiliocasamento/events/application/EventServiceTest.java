@@ -1,27 +1,26 @@
 package com.auxiliocasamento.events.application;
 
-import com.auxiliocasamento.events.api.EventCreatedEvent;
-import com.auxiliocasamento.events.domain.Event;
-import com.auxiliocasamento.events.dto.CreateEventRequest;
-import com.auxiliocasamento.events.infrastructure.EventMemberRepository;
-import com.auxiliocasamento.events.infrastructure.EventRepository;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.auxiliocasamento.events.api.EventCreatedEvent;
+import com.auxiliocasamento.events.domain.Event;
+import com.auxiliocasamento.events.dto.CreateEventRequest;
+import com.auxiliocasamento.events.infrastructure.EventMemberRepository;
+import com.auxiliocasamento.events.infrastructure.EventRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Regras do {@link EventService} sem banco (spec {@code events.md} §5 e §7):
@@ -35,8 +34,13 @@ class EventServiceTest {
 
     private EventService serviceAt(String instant) {
         Clock clock = Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);
-        return new EventService(eventRepository, memberRepository,
-                new EventAuthorizationService(memberRepository, eventRepository), publisher, clock, "America/Sao_Paulo");
+        return new EventService(
+                eventRepository,
+                memberRepository,
+                new EventAuthorizationService(memberRepository, eventRepository),
+                publisher,
+                clock,
+                "America/Sao_Paulo");
     }
 
     @Test

@@ -1,12 +1,11 @@
 package com.auxiliocasamento.shared.api;
 
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 /**
  * Parâmetros de paginação já validados (spec {@code api.md} §4; {@code shared.md} §3).
@@ -43,8 +42,8 @@ public record PageQuery(int page, int size, Sort sort) {
      * @throws MalformedRequestException     valor inválido (400 {@code MALFORMED_REQUEST})
      * @throws MaxPageSizeExceededException  {@code size} acima de {@link #MAX_SIZE}
      */
-    public static PageQuery parse(String rawPage, String rawSize, List<String> rawSorts,
-                                  Set<String> sortFields, String defaultSort) {
+    public static PageQuery parse(
+            String rawPage, String rawSize, List<String> rawSorts, Set<String> sortFields, String defaultSort) {
         int page = parseInt("page", rawPage, DEFAULT_PAGE);
         if (page < 0) {
             throw new MalformedRequestException("page deve ser maior ou igual a 0");
@@ -82,7 +81,8 @@ public record PageQuery(int page, int size, Sort sort) {
     private static Sort.Order parseOrder(String raw, Set<String> sortFields) {
         String[] parts = raw == null ? new String[0] : raw.split(",", -1);
         if (parts.length < 1 || parts.length > 2 || !sortFields.contains(parts[0])) {
-            throw new MalformedRequestException("sort aceita os campos " + String.join(", ", sortFields.stream().sorted().toList()));
+            throw new MalformedRequestException("sort aceita os campos "
+                    + String.join(", ", sortFields.stream().sorted().toList()));
         }
         Sort.Direction direction;
         if (parts.length == 1 || parts[1].equals("asc")) {

@@ -1,14 +1,13 @@
 package com.auxiliocasamento.auth.infrastructure;
 
 import com.auxiliocasamento.auth.application.RateLimitExceededException;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
 
 /**
  * Rate limiting de endpoints públicos por IP — janela fixa no Redis
@@ -69,6 +68,5 @@ public class RateLimiter {
         return clock.instant().getEpochSecond() / limit.window().toSeconds();
     }
 
-    private record Limit(long maxAttempts, Duration window) {
-    }
+    private record Limit(long maxAttempts, Duration window) {}
 }

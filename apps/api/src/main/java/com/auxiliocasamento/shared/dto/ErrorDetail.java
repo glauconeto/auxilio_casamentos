@@ -6,5 +6,4 @@ package com.auxiliocasamento.shared.dto;
  * @param code    código em SNAKE_UPPER_CASE (ex.: VALIDATION_ERROR)
  * @param message mensagem legível ao humano
  */
-public record ErrorDetail(String code, String message, Object details) {
-}
+public record ErrorDetail(String code, String message, Object details) {}

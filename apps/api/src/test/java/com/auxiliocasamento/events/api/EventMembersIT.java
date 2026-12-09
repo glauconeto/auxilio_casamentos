@@ -1,7 +1,25 @@
 package com.auxiliocasamento.events.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -13,25 +31,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
-
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Casal como membros do evento: convite por link, lista de membros, saída e
@@ -53,8 +52,7 @@ class EventMembersIT {
     @Autowired
     private JdbcTemplate jdbc;
 
-    private record Person(UUID id, String name, String token) {
-    }
+    private record Person(UUID id, String name, String token) {}
 
     // ---------------------------------------------------------------- helpers
 
@@ -63,7 +61,8 @@ class EventMembersIT {
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .header("X-Forwarded-For", "ip-" + UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"name\":\"" + name + "\",\"password\":\"" + PASSWORD + "\"}"))
+                        .content("{\"email\":\"" + email + "\",\"name\":\"" + name + "\",\"password\":\"" + PASSWORD
+                                + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
         String token = json(result).get("accessToken").asText();
@@ -75,15 +74,21 @@ class EventMembersIT {
         return objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8));
     }
 
-    private ResultActions as(Person p, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
+    private ResultActions as(
+            Person p, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request)
             throws Exception {
         return mvc.perform(request.header("Authorization", "Bearer " + p.token()));
     }
 
     private UUID createEvent(Person owner) throws Exception {
-        MvcResult result = as(owner, post("/api/v1/events").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Casamento de " + owner.name() + "\",\"weddingDate\":\"2027-06-14\"}"))
-                .andExpect(status().isCreated()).andReturn();
+        MvcResult result = as(
+                        owner,
+                        post("/api/v1/events")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"title\":\"Casamento de " + owner.name()
+                                        + "\",\"weddingDate\":\"2027-06-14\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
         return UUID.fromString(json(result).get("id").asText());
     }
 
@@ -92,7 +97,9 @@ class EventMembersIT {
     }
 
     private String invite(Person p, UUID eventId) throws Exception {
-        return json(createInvite(p, eventId).andExpect(status().isCreated()).andReturn()).get("token").asText();
+        return json(createInvite(p, eventId).andExpect(status().isCreated()).andReturn())
+                .get("token")
+                .asText();
     }
 
     private ResultActions preview(Person p, String token) throws Exception {
@@ -131,7 +138,8 @@ class EventMembersIT {
     }
 
     private static String sha256(String value) throws Exception {
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+        return HexFormat.of()
+                .formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     }
 
     // ------------------------------------------------------------------ acesso ao evento
@@ -159,7 +167,11 @@ class EventMembersIT {
         Person bia = newPerson("Bia");
         UUID eventId = coupleEvent(ana, bia);
 
-        as(bia, patch("/api/v1/events/" + eventId).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Novo título\"}"))
+        as(
+                        bia,
+                        patch("/api/v1/events/" + eventId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"title\":\"Novo título\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Novo título"));
         as(bia, delete("/api/v1/events/" + eventId))
@@ -176,8 +188,11 @@ class EventMembersIT {
         Person ana = newPerson("Ana");
         Person bia = newPerson("Bia");
         UUID eventId = coupleEvent(ana, bia);
-        jdbc.update("INSERT INTO event_invites (event_id, token_hash, created_by, expires_at) VALUES (?, ?, ?, now() + interval '1 day')",
-                eventId, sha256(UUID.randomUUID().toString()), ana.id());
+        jdbc.update(
+                "INSERT INTO event_invites (event_id, token_hash, created_by, expires_at) VALUES (?, ?, ?, now() + interval '1 day')",
+                eventId,
+                sha256(UUID.randomUUID().toString()),
+                ana.id());
 
         as(ana, delete("/api/v1/events/" + eventId)).andExpect(status().isNoContent());
 
@@ -195,7 +210,8 @@ class EventMembersIT {
         Person bia = newPerson("Bia");
         UUID eventId = coupleEvent(ana, bia);
 
-        MvcResult result = as(bia, get("/api/v1/events")).andExpect(status().isOk()).andReturn();
+        MvcResult result =
+                as(bia, get("/api/v1/events")).andExpect(status().isOk()).andReturn();
         List<String> ids = new ArrayList<>();
         json(result).get("data").forEach(e -> ids.add(e.get("id").asText()));
         assertThat(ids).containsExactly(eventId.toString());
@@ -211,13 +227,15 @@ class EventMembersIT {
         Person ana = newPerson("Ana");
         UUID eventId = createEvent(ana);
 
-        JsonNode body = json(createInvite(ana, eventId).andExpect(status().isCreated()).andReturn());
+        JsonNode body =
+                json(createInvite(ana, eventId).andExpect(status().isCreated()).andReturn());
         String token = body.get("token").asText();
         Instant expiresAt = Instant.parse(body.get("expiresAt").asText());
 
         assertThat(token).matches("[A-Za-z0-9_-]{43}");
         assertThat(expiresAt).isCloseTo(Instant.now().plus(Duration.ofDays(7)), within(1, ChronoUnit.MINUTES));
-        String stored = jdbc.queryForObject("SELECT token_hash FROM event_invites WHERE event_id = ?", String.class, eventId);
+        String stored =
+                jdbc.queryForObject("SELECT token_hash FROM event_invites WHERE event_id = ?", String.class, eventId);
         assertThat(stored).isEqualTo(sha256(token)).isNotEqualTo(token);
     }
 
@@ -233,7 +251,8 @@ class EventMembersIT {
         String first = invite(ana, eventId);
         String second = invite(ana, eventId);
 
-        preview(bia, first).andExpect(status().isNotFound())
+        preview(bia, first)
+                .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("INVITE_NOT_FOUND"));
         preview(bia, second).andExpect(status().isOk());
         assertThat(invites(eventId)).isEqualTo(1);
@@ -248,7 +267,8 @@ class EventMembersIT {
         Person bia = newPerson("Bia");
         UUID eventId = coupleEvent(ana, bia);
 
-        createInvite(ana, eventId).andExpect(status().isConflict())
+        createInvite(ana, eventId)
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("EVENT_FULL"));
         assertThat(invites(eventId)).isZero();
     }
@@ -265,7 +285,8 @@ class EventMembersIT {
         String token = invite(ana, eventId);
 
         as(ana, delete("/api/v1/events/" + eventId + "/invites")).andExpect(status().isNoContent());
-        accept(bia, token).andExpect(status().isNotFound())
+        accept(bia, token)
+                .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("INVITE_NOT_FOUND"));
         as(ana, delete("/api/v1/events/" + eventId + "/invites")).andExpect(status().isNoContent());
         assertThat(members(eventId)).isEqualTo(1);
@@ -305,9 +326,11 @@ class EventMembersIT {
         jdbc.update("UPDATE event_invites SET expires_at = now() - interval '1 minute' WHERE event_id = ?", eventId);
 
         for (String token : List.of("token-inventado-" + UUID.randomUUID(), expired)) {
-            preview(bia, token).andExpect(status().isNotFound())
+            preview(bia, token)
+                    .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error.code").value("INVITE_NOT_FOUND"));
-            accept(bia, token).andExpect(status().isNotFound())
+            accept(bia, token)
+                    .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error.code").value("INVITE_NOT_FOUND"));
         }
         assertThat(members(eventId)).isEqualTo(1);
@@ -324,14 +347,18 @@ class EventMembersIT {
         UUID eventId = createEvent(ana);
         String token = invite(ana, eventId);
 
-        accept(bia, token).andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(eventId.toString()));
+        accept(bia, token).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(eventId.toString()));
 
-        assertThat(jdbc.queryForObject("SELECT role FROM event_members WHERE event_id = ? AND user_id = ?",
-                String.class, eventId, bia.id())).isEqualTo("OWNER");
+        assertThat(jdbc.queryForObject(
+                        "SELECT role FROM event_members WHERE event_id = ? AND user_id = ?",
+                        String.class,
+                        eventId,
+                        bia.id()))
+                .isEqualTo("OWNER");
         assertThat(ownerOf(eventId)).isEqualTo(ana.id());
         assertThat(invites(eventId)).isZero();
-        accept(bia, token).andExpect(status().isNotFound())
+        accept(bia, token)
+                .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("INVITE_NOT_FOUND"));
     }
 
@@ -345,7 +372,8 @@ class EventMembersIT {
         UUID eventId = createEvent(ana);
         String token = invite(ana, eventId);
 
-        accept(ana, token).andExpect(status().isConflict())
+        accept(ana, token)
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("ALREADY_MEMBER"));
         accept(bia, token).andExpect(status().isOk());
         assertThat(members(eventId)).isEqualTo(2);
@@ -363,9 +391,11 @@ class EventMembersIT {
         String token = invite(ana, eventId);
         jdbc.update("INSERT INTO event_members (event_id, user_id, role) VALUES (?, ?, 'OWNER')", eventId, bia.id());
 
-        accept(carla, token).andExpect(status().isConflict())
+        accept(carla, token)
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("EVENT_FULL"));
-        assertThat(count("SELECT count(*) FROM event_members WHERE event_id = ? AND user_id = ?", eventId, carla.id())).isZero();
+        assertThat(count("SELECT count(*) FROM event_members WHERE event_id = ? AND user_id = ?", eventId, carla.id()))
+                .isZero();
     }
 
     // ------------------------------------------------------------------ membros e saída
@@ -379,7 +409,9 @@ class EventMembersIT {
         Person bia = newPerson("Bia");
         UUID eventId = coupleEvent(ana, bia);
 
-        JsonNode body = json(as(bia, get("/api/v1/events/" + eventId + "/members")).andExpect(status().isOk()).andReturn());
+        JsonNode body = json(as(bia, get("/api/v1/events/" + eventId + "/members"))
+                .andExpect(status().isOk())
+                .andReturn());
 
         assertThat(body.isArray()).isTrue();
         assertThat(body).hasSize(2);
@@ -409,7 +441,8 @@ class EventMembersIT {
 
         assertThat(ownerOf(eventId)).isEqualTo(bia.id());
         assertThat(members(eventId)).isEqualTo(1);
-        as(ana, get("/api/v1/events/" + eventId)).andExpect(status().isNotFound())
+        as(ana, get("/api/v1/events/" + eventId))
+                .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("EVENT_NOT_FOUND"));
     }
 
@@ -436,7 +469,8 @@ class EventMembersIT {
         Person ana = newPerson("Ana");
         UUID eventId = createEvent(ana);
 
-        leave(ana, eventId).andExpect(status().isConflict())
+        leave(ana, eventId)
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("LAST_MEMBER"));
         assertThat(members(eventId)).isEqualTo(1);
         assertThat(ownerOf(eventId)).isEqualTo(ana.id());
@@ -457,7 +491,8 @@ class EventMembersIT {
                     as(carla, delete("/api/v1/events/" + id + "/invites")),
                     as(carla, get("/api/v1/events/" + id + "/members")),
                     leave(carla, id))) {
-                r.andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("EVENT_NOT_FOUND"));
+                r.andExpect(status().isNotFound())
+                        .andExpect(jsonPath("$.error.code").value("EVENT_NOT_FOUND"));
             }
         }
         assertThat(invites(eventId)).isZero();
@@ -481,8 +516,11 @@ class EventMembersIT {
     // ------------------------------------------------------------------ exclusão de conta
 
     private ResultActions deleteAccount(Person p) throws Exception {
-        return as(p, delete("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"password\":\"" + PASSWORD + "\"}"));
+        return as(
+                p,
+                delete("/api/v1/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + PASSWORD + "\"}"));
     }
 
     @Test
@@ -494,7 +532,8 @@ class EventMembersIT {
         Person bia = newPerson("Bia");
         UUID eventId = coupleEvent(ana, bia);
 
-        deleteAccount(ana).andExpect(status().isConflict())
+        deleteAccount(ana)
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("ACCOUNT_OWNS_EVENTS"));
         leave(ana, eventId).andExpect(status().isNoContent());
         deleteAccount(ana).andExpect(status().isNoContent());

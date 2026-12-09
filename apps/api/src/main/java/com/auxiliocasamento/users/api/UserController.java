@@ -41,34 +41,39 @@ public class UserController {
 
     @Operation(summary = "Perfil próprio", description = "Dados da conta identificada pelo access token")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Perfil do usuário"),
-            @ApiResponse(responseCode = "401", description = "Token ausente/inválido ou conta inexistente")
+        @ApiResponse(responseCode = "200", description = "Perfil do usuário"),
+        @ApiResponse(responseCode = "401", description = "Token ausente/inválido ou conta inexistente")
     })
     @GetMapping("/me")
     public UserResponse me() {
         return userService.getProfile(AuthenticatedUser.currentUserId());
     }
 
-    @Operation(summary = "Atualizar perfil próprio",
+    @Operation(
+            summary = "Atualizar perfil próprio",
             description = "Altera somente name e avatarUrl; campo ausente preserva o valor atual")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Perfil atualizado"),
-            @ApiResponse(responseCode = "400", description = "JSON malformado"),
-            @ApiResponse(responseCode = "401", description = "Token ausente/inválido ou conta inexistente"),
-            @ApiResponse(responseCode = "422", description = "Dados inválidos (nenhum campo alterado)")
+        @ApiResponse(responseCode = "200", description = "Perfil atualizado"),
+        @ApiResponse(responseCode = "400", description = "JSON malformado"),
+        @ApiResponse(responseCode = "401", description = "Token ausente/inválido ou conta inexistente"),
+        @ApiResponse(responseCode = "422", description = "Dados inválidos (nenhum campo alterado)")
     })
     @PatchMapping("/me")
     public UserResponse patchMe(@Valid @RequestBody UpdateProfileRequest request) {
         return userService.updateProfile(AuthenticatedUser.currentUserId(), request);
     }
 
-    @Operation(summary = "Excluir conta própria",
-            description = "Remove de fato a conta do token; exige a senha e falha enquanto a pessoa for titular de um evento")
+    @Operation(
+            summary = "Excluir conta própria",
+            description =
+                    "Remove de fato a conta do token; exige a senha e falha enquanto a pessoa for titular de um evento")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Conta removida"),
-            @ApiResponse(responseCode = "401", description = "Token ausente/inválido, conta inexistente ou senha incorreta"),
-            @ApiResponse(responseCode = "409", description = "Titular de evento existente (ACCOUNT_OWNS_EVENTS)"),
-            @ApiResponse(responseCode = "422", description = "Senha ausente ou em branco")
+        @ApiResponse(responseCode = "204", description = "Conta removida"),
+        @ApiResponse(
+                responseCode = "401",
+                description = "Token ausente/inválido, conta inexistente ou senha incorreta"),
+        @ApiResponse(responseCode = "409", description = "Titular de evento existente (ACCOUNT_OWNS_EVENTS)"),
+        @ApiResponse(responseCode = "422", description = "Senha ausente ou em branco")
     })
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)

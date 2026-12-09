@@ -2,9 +2,8 @@ package com.auxiliocasamento.events.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSetter;
-import lombok.Getter;
-
 import java.time.LocalDate;
+import lombok.Getter;
 
 /**
  * Corpo do {@code PATCH /api/v1/events/{id}} (spec {@code events.md} §3).
@@ -23,8 +22,10 @@ public class UpdateEventRequest {
 
     @JsonIgnore
     private boolean titleSet;
+
     @JsonIgnore
     private boolean descriptionSet;
+
     @JsonIgnore
     private boolean weddingDateSet;
 

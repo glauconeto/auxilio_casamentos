@@ -2,10 +2,9 @@ package com.auxiliocasamento.events.application;
 
 import com.auxiliocasamento.events.infrastructure.EventRepository;
 import com.auxiliocasamento.users.api.EventOwnershipQuery;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 /**
  * Implementa a porta de titularidade declarada pelo {@code users}

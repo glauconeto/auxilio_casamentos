@@ -1,5 +1,12 @@
 package com.auxiliocasamento.auth.infrastructure;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -8,13 +15,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import static org.hamcrest.Matchers.containsString;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Contrato HTTP da documentação OpenAPI habilitada (spec {@code api.md}
@@ -33,15 +33,15 @@ class SpringdocEnabledIT {
     @Test
     @Tag("api-docs-exposure.AC-02")
     @Tag("api-docs-exposure.AV-03")
-    @DisplayName("SPRINGDOC_ENABLED=true: /v3/api-docs anônimo → 200 com openapi e /api/v1/auth/login; swagger-config → 200")
+    @DisplayName(
+            "SPRINGDOC_ENABLED=true: /v3/api-docs anônimo → 200 com openapi e /api/v1/auth/login; swagger-config → 200")
     void apiDocsAreServedAnonymously() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.openapi").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/auth/login']").exists());
 
-        mvc.perform(get("/v3/api-docs/swagger-config"))
-                .andExpect(status().isOk());
+        mvc.perform(get("/v3/api-docs/swagger-config")).andExpect(status().isOk());
     }
 
     @Test

@@ -20,9 +20,4 @@ package com.auxiliocasamento.users.api;
  * @param passwordHash  hash BCrypt da senha — preenchido pelo fluxo {@code auth};
  *                      o módulo {@code users} apenas persiste (spec {@code users.md} §2)
  */
-public record UserRegisteredEvent(
-        String email,
-        String name,
-        String passwordHash
-) {
-}
+public record UserRegisteredEvent(String email, String name, String passwordHash) {}

@@ -1,9 +1,8 @@
 package com.auxiliocasamento.shared.security;
 
+import java.util.UUID;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-import java.util.UUID;
 
 /**
  * Principal do usuário autenticado (spec {@code shared.md} §13).

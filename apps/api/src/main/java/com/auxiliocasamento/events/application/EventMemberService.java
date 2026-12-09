@@ -7,14 +7,13 @@ import com.auxiliocasamento.events.infrastructure.EventMemberRepository;
 import com.auxiliocasamento.events.infrastructure.EventRepository;
 import com.auxiliocasamento.users.api.UserProfile;
 import com.auxiliocasamento.users.api.UserPublicApi;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Membros do evento (spec {@code events.md} §4 e §5, regras 2 e 8): listagem e
@@ -28,10 +27,11 @@ public class EventMemberService {
     private final EventAuthorizationService authorization;
     private final UserPublicApi users;
 
-    public EventMemberService(EventMemberRepository memberRepository,
-                              EventRepository eventRepository,
-                              EventAuthorizationService authorization,
-                              UserPublicApi users) {
+    public EventMemberService(
+            EventMemberRepository memberRepository,
+            EventRepository eventRepository,
+            EventAuthorizationService authorization,
+            UserPublicApi users) {
         this.memberRepository = memberRepository;
         this.eventRepository = eventRepository;
         this.authorization = authorization;
@@ -42,17 +42,24 @@ public class EventMemberService {
     @Transactional(readOnly = true)
     public List<EventMemberResponse> list(UUID eventId, UUID userId) {
         authorization.requireMember(eventId, userId);
-        UUID ownerId = eventRepository.findById(eventId).orElseThrow(EventNotFoundException::new).getOwnerId();
+        UUID ownerId = eventRepository
+                .findById(eventId)
+                .orElseThrow(EventNotFoundException::new)
+                .getOwnerId();
         List<EventMember> members = memberRepository.findByEventIdOrderByJoinedAtAscIdAsc(eventId);
-        Map<UUID, UserProfile> profiles = users.findProfiles(members.stream().map(EventMember::getUserId).toList())
-                .stream()
-                .collect(Collectors.toMap(UserProfile::id, Function.identity()));
+        Map<UUID, UserProfile> profiles =
+                users.findProfiles(members.stream().map(EventMember::getUserId).toList()).stream()
+                        .collect(Collectors.toMap(UserProfile::id, Function.identity()));
         return members.stream()
                 .filter(member -> profiles.containsKey(member.getUserId()))
                 .map(member -> {
                     UserProfile profile = profiles.get(member.getUserId());
-                    return new EventMemberResponse(member.getUserId(), profile.name(), profile.avatarUrl(),
-                            member.getUserId().equals(ownerId), member.getJoinedAt().toInstant());
+                    return new EventMemberResponse(
+                            member.getUserId(),
+                            profile.name(),
+                            profile.avatarUrl(),
+                            member.getUserId().equals(ownerId),
+                            member.getJoinedAt().toInstant());
                 })
                 .toList();
     }

@@ -1,8 +1,25 @@
 package com.auxiliocasamento.events.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.auxiliocasamento.users.api.EventOwnershipQuery;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -17,24 +34,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
-
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Contrato HTTP de {@code /api/v1/events} (spec {@code events.md} §4 a §7;
@@ -76,7 +75,8 @@ class EventControllerIT {
 
         @EventListener
         void on(EventDeletedEvent event) {
-            Integer rows = jdbc.queryForObject("SELECT count(*) FROM events WHERE id = ?", Integer.class, event.eventId());
+            Integer rows =
+                    jdbc.queryForObject("SELECT count(*) FROM events WHERE id = ?", Integer.class, event.eventId());
             rowsSeen.put(event.eventId(), rows);
         }
     }
@@ -89,8 +89,7 @@ class EventControllerIT {
         }
     }
 
-    private record Person(UUID id, String token) {
-    }
+    private record Person(UUID id, String token) {}
 
     // ---------------------------------------------------------------- helpers
 
@@ -99,10 +98,14 @@ class EventControllerIT {
         MvcResult result = mvc.perform(post("/api/v1/auth/register")
                         .header("X-Forwarded-For", "ip-" + UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"name\":\"Ana Silva\",\"password\":\"" + PASSWORD + "\"}"))
+                        .content("{\"email\":\"" + email + "\",\"name\":\"Ana Silva\",\"password\":\"" + PASSWORD
+                                + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        String token = objectMapper.readTree(result.getResponse().getContentAsString()).get("accessToken").asText();
+        String token = objectMapper
+                .readTree(result.getResponse().getContentAsString())
+                .get("accessToken")
+                .asText();
         UUID id = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", UUID.class, email);
         return new Person(id, token);
     }
@@ -123,7 +126,8 @@ class EventControllerIT {
     }
 
     private UUID createWithBody(Person person, String body) throws Exception {
-        MvcResult result = postEvent(person.token(), body).andExpect(status().isCreated()).andReturn();
+        MvcResult result =
+                postEvent(person.token(), body).andExpect(status().isCreated()).andReturn();
         return UUID.fromString(json(result).get("id").asText());
     }
 
@@ -161,7 +165,8 @@ class EventControllerIT {
     }
 
     private Map<String, Object> eventRow(UUID id) {
-        return jdbc.queryForMap("SELECT owner_id, title, description, wedding_date, updated_at FROM events WHERE id = ?", id);
+        return jdbc.queryForMap(
+                "SELECT owner_id, title, description, wedding_date, updated_at FROM events WHERE id = ?", id);
     }
 
     private int eventCount(UUID ownerId) {
@@ -184,16 +189,19 @@ class EventControllerIT {
         Person ana = newPerson();
         LocalDate date = LocalDate.now(SAO_PAULO).plusDays(30);
 
-        MvcResult result = postEvent(ana.token(),
-                "{\"title\":\"  Casamento Ana e Bia  \",\"description\":\"Sítio\",\"weddingDate\":\"" + date + "\"}")
+        MvcResult result = postEvent(
+                        ana.token(),
+                        "{\"title\":\"  Casamento Ana e Bia  \",\"description\":\"Sítio\",\"weddingDate\":\"" + date
+                                + "\"}")
                 .andExpect(status().isCreated())
                 .andReturn();
         JsonNode body = json(result);
 
         List<String> fields = new ArrayList<>();
         body.fieldNames().forEachRemaining(fields::add);
-        assertThat(fields).containsExactlyInAnyOrder(
-                "id", "title", "description", "weddingDate", "daysUntilWedding", "locations", "createdAt");
+        assertThat(fields)
+                .containsExactlyInAnyOrder(
+                        "id", "title", "description", "weddingDate", "daysUntilWedding", "locations", "createdAt");
         assertThat(body.get("title").asText()).isEqualTo("Casamento Ana e Bia");
         assertThat(body.get("description").asText()).isEqualTo("Sítio");
         assertThat(body.get("weddingDate").asText()).isEqualTo(date.toString());
@@ -203,18 +211,23 @@ class EventControllerIT {
         assertThat(body.get("createdAt").asText()).endsWith("Z");
 
         UUID id = UUID.fromString(body.get("id").asText());
-        getEvent(ana.token(), id).andExpect(jsonPath("$.createdAt").value(body.get("createdAt").asText()));
+        getEvent(ana.token(), id)
+                .andExpect(jsonPath("$.createdAt").value(body.get("createdAt").asText()));
         assertThat(eventRow(id).get("owner_id")).isEqualTo(ana.id());
         assertThat(eventRow(id).get("title")).isEqualTo("Casamento Ana e Bia");
         assertThat(jdbc.queryForObject(
-                "SELECT role FROM event_members WHERE event_id = ? AND user_id = ?", String.class, id, ana.id()))
+                        "SELECT role FROM event_members WHERE event_id = ? AND user_id = ?",
+                        String.class,
+                        id,
+                        ana.id()))
                 .isEqualTo("OWNER");
     }
 
     @Test
     @Tag("events-core.AC-02")
     @Tag("events-core.AV-02")
-    @DisplayName("POST /events sem título, título nulo, em branco, 256 caracteres ou descrição de 1001 → 422; nada criado")
+    @DisplayName(
+            "POST /events sem título, título nulo, em branco, 256 caracteres ou descrição de 1001 → 422; nada criado")
     void createEventValidation() throws Exception {
         Person ana = newPerson();
         List<String> bodies = List.of(
@@ -254,7 +267,8 @@ class EventControllerIT {
         LocalDate past = LocalDate.now(SAO_PAULO).minusDays(3);
 
         UUID id = createEvent(ana, "Passado", past);
-        getEvent(ana.token(), id).andExpect(status().isOk())
+        getEvent(ana.token(), id)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.daysUntilWedding").value(-3));
 
         patchEvent(ana.token(), id, "{\"weddingDate\":\"" + past.minusDays(1) + "\"}")
@@ -262,7 +276,8 @@ class EventControllerIT {
                 .andExpect(jsonPath("$.daysUntilWedding").value(-4));
 
         UUID semData = createEvent(ana, "Sem data");
-        getEvent(ana.token(), semData).andExpect(status().isOk())
+        getEvent(ana.token(), semData)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.daysUntilWedding").value((Object) null))
                 .andExpect(jsonPath("$.weddingDate").value((Object) null));
     }
@@ -295,7 +310,8 @@ class EventControllerIT {
         createEvent(ana, "Terceiro");
         createEvent(bia, "De Bia");
 
-        MvcResult result = listEvents(ana.token(), "").andExpect(status().isOk()).andReturn();
+        MvcResult result =
+                listEvents(ana.token(), "").andExpect(status().isOk()).andReturn();
         JsonNode page = json(result);
 
         assertThat(titles(page)).containsExactly("Terceiro", "Segundo", "Primeiro");
@@ -318,7 +334,9 @@ class EventControllerIT {
         createEvent(ana, "Segundo");
         createEvent(ana, "Terceiro");
 
-        MvcResult result = listEvents(ana.token(), "?size=2&page=1").andExpect(status().isOk()).andReturn();
+        MvcResult result = listEvents(ana.token(), "?size=2&page=1")
+                .andExpect(status().isOk())
+                .andReturn();
         JsonNode page = json(result);
 
         assertThat(titles(page)).containsExactly("Primeiro");
@@ -363,12 +381,13 @@ class EventControllerIT {
     @Test
     @Tag("events-core.AC-09")
     @Tag("events-core.AV-13")
-    @DisplayName("GET /events com page negativo, size 0, page não inteiro, campo ou direção de sort inválidos → 400 MALFORMED_REQUEST")
+    @DisplayName(
+            "GET /events com page negativo, size 0, page não inteiro, campo ou direção de sort inválidos → 400 MALFORMED_REQUEST")
     void listInvalidParameters() throws Exception {
         Person ana = newPerson();
 
-        for (String query : List.of("?page=-1", "?size=0", "?page=abc", "?size=1.5",
-                "?sort=ownerId,asc", "?sort=title,up", "?sort=")) {
+        for (String query : List.of(
+                "?page=-1", "?size=0", "?page=abc", "?size=1.5", "?sort=ownerId,asc", "?sort=title,up", "?sort=")) {
             listEvents(ana.token(), query)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error.code").value("MALFORMED_REQUEST"));
@@ -388,17 +407,29 @@ class EventControllerIT {
         Map<String, Object> before = eventRow(deBia);
 
         for (UUID id : List.of(UUID.randomUUID(), deBia)) {
-            String getBody = getEvent(ana.token(), id).andExpect(status().isNotFound())
+            String getBody = getEvent(ana.token(), id)
+                    .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.error.code").value("EVENT_NOT_FOUND"))
-                    .andReturn().getResponse().getContentAsString();
-            String patchBody = patchEvent(ana.token(), id, "{\"title\":\"Invadido\"}").andExpect(status().isNotFound())
-                    .andReturn().getResponse().getContentAsString();
-            String deleteBody = deleteEvent(ana.token(), id).andExpect(status().isNotFound())
-                    .andReturn().getResponse().getContentAsString();
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            String patchBody = patchEvent(ana.token(), id, "{\"title\":\"Invadido\"}")
+                    .andExpect(status().isNotFound())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            String deleteBody = deleteEvent(ana.token(), id)
+                    .andExpect(status().isNotFound())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
             assertThat(patchBody).isEqualTo(getBody);
             assertThat(deleteBody).isEqualTo(getBody);
         }
-        String missing = getEvent(ana.token(), UUID.randomUUID()).andReturn().getResponse().getContentAsString();
+        String missing = getEvent(ana.token(), UUID.randomUUID())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         String foreign = getEvent(ana.token(), deBia).andReturn().getResponse().getContentAsString();
         assertThat(foreign).isEqualTo(missing);
         assertThat(eventRow(deBia)).isEqualTo(before);
@@ -425,7 +456,8 @@ class EventControllerIT {
     void patchPreservesAndClears() throws Exception {
         Person ana = newPerson();
         LocalDate date = LocalDate.now(SAO_PAULO).plusDays(100);
-        UUID id = createWithBody(ana, "{\"title\":\"Antigo\",\"description\":\"Sítio\",\"weddingDate\":\"" + date + "\"}");
+        UUID id = createWithBody(
+                ana, "{\"title\":\"Antigo\",\"description\":\"Sítio\",\"weddingDate\":\"" + date + "\"}");
 
         patchEvent(ana.token(), id, "{\"title\":\" Novo \"}")
                 .andExpect(status().isOk())
@@ -482,10 +514,12 @@ class EventControllerIT {
                 .andExpect(jsonPath("$.id").value(id.toString()));
         assertThat(eventRow(id).get("owner_id")).isEqualTo(ana.id());
 
-        OffsetDateTime before = jdbc.queryForObject("SELECT updated_at FROM events WHERE id = ?", OffsetDateTime.class, id);
+        OffsetDateTime before =
+                jdbc.queryForObject("SELECT updated_at FROM events WHERE id = ?", OffsetDateTime.class, id);
         patchEvent(ana.token(), id, "{\"title\":\"Casamento\",\"description\":null,\"weddingDate\":null}")
                 .andExpect(status().isOk());
-        OffsetDateTime after = jdbc.queryForObject("SELECT updated_at FROM events WHERE id = ?", OffsetDateTime.class, id);
+        OffsetDateTime after =
+                jdbc.queryForObject("SELECT updated_at FROM events WHERE id = ?", OffsetDateTime.class, id);
         assertThat(after).isEqualTo(before);
     }
 
@@ -503,8 +537,10 @@ class EventControllerIT {
 
         deleteEvent(owner.token(), id).andExpect(status().isNoContent());
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM events WHERE id = ?", Integer.class, id)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM event_members WHERE event_id = ?", Integer.class, id)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM events WHERE id = ?", Integer.class, id))
+                .isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM event_members WHERE event_id = ?", Integer.class, id))
+                .isZero();
         getEvent(owner.token(), id)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("EVENT_NOT_FOUND"));
@@ -530,10 +566,14 @@ class EventControllerIT {
     void routesRequireToken() throws Exception {
         UUID id = UUID.randomUUID();
         mvc.perform(get("/api/v1/events")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/v1/events").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"X\"}"))
+        mvc.perform(post("/api/v1/events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"X\"}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/events/" + id)).andExpect(status().isUnauthorized());
-        mvc.perform(patch("/api/v1/events/" + id).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(patch("/api/v1/events/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/v1/events/" + id)).andExpect(status().isUnauthorized());
     }
@@ -549,15 +589,20 @@ class EventControllerIT {
         UUID id = createEvent(owner, "Casamento");
         String body = "{\"password\":\"" + PASSWORD + "\"}";
 
-        mvc.perform(delete("/api/v1/users/me").header("Authorization", "Bearer " + owner.token())
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(delete("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("ACCOUNT_OWNS_EVENTS"));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE id = ?", Integer.class, owner.id())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE id = ?", Integer.class, owner.id()))
+                .isEqualTo(1);
 
         deleteEvent(owner.token(), id).andExpect(status().isNoContent());
-        mvc.perform(delete("/api/v1/users/me").header("Authorization", "Bearer " + owner.token())
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(delete("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + owner.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isNoContent());
     }
 

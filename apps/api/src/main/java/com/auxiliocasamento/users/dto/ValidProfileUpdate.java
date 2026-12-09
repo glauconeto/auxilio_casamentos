@@ -1,11 +1,10 @@
 package com.auxiliocasamento.users.dto;
 
+import jakarta.validation.Constraint;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-import jakarta.validation.Constraint;
-import jakarta.validation.Payload;
 
 /**
  * Restrição de <strong>classe</strong> do {@link UpdateProfileRequest}

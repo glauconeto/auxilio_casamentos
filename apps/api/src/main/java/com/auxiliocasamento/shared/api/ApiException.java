@@ -1,8 +1,7 @@
 package com.auxiliocasamento.shared.api;
 
-import org.springframework.http.HttpStatus;
-
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 
 /**
  * Exceção de domínio com contrato HTTP próprio: status, {@code code} do
@@ -35,8 +34,7 @@ public abstract class ApiException extends RuntimeException {
         this(status, code, message, null, headers);
     }
 
-    private ApiException(HttpStatus status, String code, String message,
-                         Throwable cause, Map<String, String> headers) {
+    private ApiException(HttpStatus status, String code, String message, Throwable cause, Map<String, String> headers) {
         super(message, cause);
         this.status = status;
         this.code = code;

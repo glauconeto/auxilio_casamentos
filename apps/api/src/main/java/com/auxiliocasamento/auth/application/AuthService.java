@@ -9,14 +9,13 @@ import com.auxiliocasamento.users.api.UserAuthApi;
 import com.auxiliocasamento.users.api.UserCredentials;
 import com.auxiliocasamento.users.api.UserRegisteredEvent;
 import com.auxiliocasamento.users.api.UserSummary;
+import java.util.Locale;
+import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Locale;
-import java.util.UUID;
 
 /**
  * Casos de uso de autenticação (spec {@code auth.md} §5/§6): registro, login,
@@ -74,15 +73,15 @@ public class AuthService {
         }
         String passwordHash = passwordEncoder.encode(request.password());
         try {
-            eventPublisher.publishEvent(new UserRegisteredEvent(
-                    email, request.name().trim(), passwordHash));
+            eventPublisher.publishEvent(
+                    new UserRegisteredEvent(email, request.name().trim(), passwordHash));
         } catch (DataIntegrityViolationException e) {
             // corrida de e-mail único: a constraint UNIQUE disparou no listener
             throw new EmailAlreadyInUseException();
         }
-        UserCredentials created = userAuthApi.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException(
-                        "Usuário recém-registrado não encontrado após o evento"));
+        UserCredentials created = userAuthApi
+                .findByEmail(email)
+                .orElseThrow(() -> new IllegalStateException("Usuário recém-registrado não encontrado após o evento"));
         return issueTokens(created.id(), toSummary(created), ip, userAgent);
     }
 
@@ -94,10 +93,9 @@ public class AuthService {
      */
     public AuthResponse login(LoginRequest request, String ip, String userAgent) {
         rateLimiter.check("login", ip);
-        UserCredentials credentials = userAuthApi.findByEmail(normalize(request.email()))
-                .orElseThrow(InvalidCredentialsException::new);
-        if (!credentials.active()
-                || !passwordEncoder.matches(request.password(), credentials.passwordHash())) {
+        UserCredentials credentials =
+                userAuthApi.findByEmail(normalize(request.email())).orElseThrow(InvalidCredentialsException::new);
+        if (!credentials.active() || !passwordEncoder.matches(request.password(), credentials.passwordHash())) {
             throw new InvalidCredentialsException();
         }
         return issueTokens(credentials.id(), toSummary(credentials), ip, userAgent);
@@ -115,8 +113,7 @@ public class AuthService {
     @Transactional
     public AuthResponse refresh(String refreshToken, String ip, String userAgent) {
         IssuedRefreshToken rotated = refreshTokenService.rotate(refreshToken, userAgent, ip);
-        UserSummary user = userAuthApi.findById(rotated.userId())
-                .orElseThrow(InvalidRefreshTokenException::new);
+        UserSummary user = userAuthApi.findById(rotated.userId()).orElseThrow(InvalidRefreshTokenException::new);
         if (!user.active()) {
             throw new InvalidRefreshTokenException();
         }
@@ -140,7 +137,8 @@ public class AuthService {
      *                               neste endpoint, 401
      */
     public UserSummaryResponse me(UUID userId) {
-        UserSummary user = userAuthApi.findById(userId)
+        UserSummary user = userAuthApi
+                .findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("Access token inválido ou expirado"));
         if (!user.active()) {
             throw new InvalidTokenException("Access token inválido ou expirado");
