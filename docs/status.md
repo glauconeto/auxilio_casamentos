@@ -35,7 +35,7 @@ Nenhuma feature aberta.
 | perfil-terceiros | Sem `GET /users/:id`; `UserNotFoundException` não estende `ApiException` (daria 500) e um construtor põe o e-mail na mensagem | users §4, §9 | feature de `/users/:id` |
 | users-revalidar-status | `status` e `emailVerified` ficam no `UserResponse`, a revalidar depois que o módulo `users` for finalizado | users §3 | revisão final de `users` |
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |
-| schema-events | Tabela `events` sem `description` e com `owner_id` em `CASCADE`; a spec pede o campo e `RESTRICT` | events §2; ADR-008 | primeira feature de `events` |
+| schema-events | Tabela `events` sem `description`; a spec pede o campo | events §2 | primeira feature de `events` |
 | modulos-ciclo | `events` consome APIs de módulos que dependem dele: ciclo provável (inferido das specs) | events §5; vendors §6 | primeira feature de `events` |
 | events-posse | Indefinido: rota e regras da transferência de titularidade; remover ou rebaixar `OWNER` não titular; erro ao rebaixar o titular | events §4, §5 | primeira feature de `events` |
 | events-lista-exclusao | Indefinido: ordenação padrão de `GET /events`; `EventDeletedEvent` tratado antes do `DELETE` ou com dados, e o rollback | events §4, §7 | primeira feature de `events` |
