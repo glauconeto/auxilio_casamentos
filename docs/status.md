@@ -4,9 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-Sem feature aberta. Próximo trabalho conhecido:
-
-1. Membros de `events` (convite de quem já tem conta, papéis, remoção e transferência de titularidade): [events](specs/events.md) §4 e §5
+1. [events-members](features/open/events-members.md)
 
 ## Áreas
 
@@ -26,7 +24,7 @@ Sem feature aberta. Próximo trabalho conhecido:
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [events-members](features/open/events-members.md) (proposta)
 
 ## Divergências e dívidas conhecidas
 
