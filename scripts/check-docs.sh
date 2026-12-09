@@ -112,7 +112,7 @@ is_note_append() {
     # Sem quebra de linha no fim da versão antiga, o acréscimo precisa começar
     # em linha nova; senão a última linha congelada foi alterada.
     if [ "$old_size" -gt 0 ] && [ -n "$(tail -c 1 -- "$old")" ]; then
-        head -n 1 -- "$tmp/suffix" | grep -qE $'^\r?$' || return 1
+        grep -qE $'^\r?$' <<<"$(head -n 1 -- "$tmp/suffix")" || return 1
     fi
     first=$(grep -m 1 -vE '^[[:space:]]*$' "$tmp/suffix") || return 1
     case $first in
@@ -309,8 +309,9 @@ parse_feature() {
     ' "$1"
 }
 
-# Remove comentários de código Java/Kotlin/TypeScript, preservando strings
-# simples: tag comentada ou citada em Javadoc não conta como teste.
+# Remove comentários do código Java/Kotlin/TypeScript lido na entrada padrão,
+# preservando strings simples: tag comentada ou citada em Javadoc não conta
+# como teste.
 strip_comments() {
     awk '
         {
@@ -349,7 +350,7 @@ strip_comments() {
             }
             print out
         }
-    ' "$@"
+    '
 }
 
 # Lê código na entrada padrão e emite os IDs <slug>.(AC|AV)-nn presentes em @Tag.
@@ -533,7 +534,7 @@ check_delivered_proof() {
         [ "$has_evidence" -eq 1 ] || fail 4 "$f: registro entregue sem seção '## Evidências'"
         [ "$count" -gt 0 ] || fail 4 "$f: nenhum critério no formato '- **AC-nn** ...'"
     done
-    for full in ${!revoked_by[@]}; do
+    for full in "${!revoked_by[@]}"; do
         [ -n "${delivered_ids[$full]:-}" ] ||
             warn 4 "'Revoga: $full' (em ${revoked_by[$full]}) não aponta para um ID definido em delivered/"
     done
