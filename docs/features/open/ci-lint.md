@@ -1,6 +1,6 @@
 # Feature: CI e lint do repositório
 
-> Estado: pronta
+> Estado: em andamento
 > Tipo: feature
 > Módulos: infra
 
@@ -70,11 +70,16 @@ Nenhuma.
 
 ## Retomada
 
-- Branch: `feat/ci-lint`
-- Último commit: `325b079` docs: remove outdated architecture image (Vue 3, separate worker)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: este arquivo e o status
-- Próxima ação: passo 1 do plano
+- Branch: `feat/ci-lint` (PR #1)
+- Último commit: `21bbac2` docs: document lint commands, containerized Maven and the CI (feature ci-lint)
+- AC verdes (comando e resultado), em 2026-12-09:
+  - Prova de AC-02, AC-03, AC-05, AC-06 (AV-03, AV-05, AV-07, AV-08): run 48433253629 do PR #1 no commit `21bbac2`, os quatro jobs `success`; `docs` com `check-docs: base e8bf87f; 0 falha(s)`; `api` com `Tests run: 175, Failures: 0, Errors: 0, Skipped: 0`, `spotless:check` e artefato `surefire-reports`; `docker` com a imagem construída.
+  - Prova de AC-01 e AC-02 (AV-01, AV-04): PR descartável #2, fechado sem merge; o run 48433917360 foi cancelado pelo push seguinte e o run 48433982520 reprovou só o job `docs`, com `FALHA [2] ... registro entregue removido ou renomeado`.
+  - Prova de AC-04 (AV-06): em contêiner `maven:3.9-eclipse-temurin-21`, `ClockConfig.java` desformatado deu `mvn -B -DskipTests verify` com BUILD FAILURE citando o arquivo; depois de `spotless:apply`, BUILD SUCCESS.
+  - Suíte local em contêiner contra o Compose (`mvn -B verify`, árvore igual ao commit `7c9f26d`): Tests run: 175, Failures: 0, Errors: 0, Skipped: 0.
+  - Prova de AV-07 local: `koalaman/shellcheck:stable scripts/*.sh`, saída 0.
+- Arquivos não commitados: nenhum
+- Próxima ação: merge do PR #1 (decisão do responsável); depois, conferir o run do push na `main` (AV-02) e registrar a entrega na `main`.
 - Bloqueio: nenhum
 
 ## Evidências
