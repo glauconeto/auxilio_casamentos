@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Esquema do {@code events} após as migrações (spec {@code events.md} §2;
@@ -91,6 +93,31 @@ class EventsMigrationIT {
                     .isEqualTo("OWNER");
         } finally {
             jdbc.execute("DROP DATABASE IF EXISTS " + database + " WITH (FORCE)");
+        }
+    }
+
+    @Test
+    @Tag("events-members.AC-01")
+    @Tag("events-members.AV-01")
+    @DisplayName("event_members só aceita OWNER e tem joined_at no lugar de invited_at")
+    void memberRoleCheckAndJoinedAt() {
+        UUID userId = jdbc.queryForObject(
+                "INSERT INTO users (email, name, password_hash) VALUES (?, 'Ana', 'x') RETURNING id",
+                UUID.class, "v7-" + UUID.randomUUID() + "@example.com");
+        UUID eventId = jdbc.queryForObject(
+                "INSERT INTO events (owner_id, title) VALUES (?, 'Casamento') RETURNING id", UUID.class, userId);
+        try {
+            assertThatThrownBy(() -> jdbc.update(
+                    "INSERT INTO event_members (event_id, user_id, role) VALUES (?, ?, 'VENDOR')", eventId, userId))
+                    .isInstanceOf(DataAccessException.class);
+
+            List<String> columns = jdbc.queryForList("""
+                    SELECT column_name FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'event_members'""", String.class);
+            assertThat(columns).contains("joined_at").doesNotContain("invited_at");
+        } finally {
+            jdbc.update("DELETE FROM events WHERE id = ?", eventId);
+            jdbc.update("DELETE FROM users WHERE id = ?", userId);
         }
     }
 }

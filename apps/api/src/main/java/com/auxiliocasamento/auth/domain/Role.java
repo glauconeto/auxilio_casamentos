@@ -1,28 +1,18 @@
 package com.auxiliocasamento.auth.domain;
 
 /**
- * Papéis do sistema (RBAC).
+ * Papéis do sistema (spec {@code auth.md} §2; ADR-010).
  *
- * <p>O papel efetivo de um usuário é vinculado ao {@code EventMember} (módulo {@code events}),
- * não ao {@code User}: o mesmo usuário pode ser {@code OWNER} em um evento e
- * {@code COLLABORATOR} em outro. Este enum é a fonte única de valores; a verificação
- * de autorização acontece no {@code EventAuthorizationService} (módulo events),
- * e não no payload do JWT — evita tokens grandes e dados obsoletos.
+ * <p>No MVP não há papéis intermediários: o casal é membro do evento
+ * ({@code OWNER}, vinculado ao {@code EventMember} do módulo {@code events}) e o
+ * convidado usa links públicos. A autorização acontece no
+ * {@code EventAuthorizationService}, não no payload do JWT.
  */
 public enum Role {
 
-    /** Casal — dono do evento; acesso total. */
+    /** Casal — membro do evento; acesso total. */
     OWNER,
 
-    /** Assessor/planner contratado; gestão de convidados/evento/fornecedores, leitura de financeiro. */
-    ASSESSOR,
-
-    /** Padrinho/madrinha; leitura + confirmação de tarefas atribuídas. */
-    COLLABORATOR,
-
-    /** Acesso via link público (RSVP, lista de desejos); normalmente sem autenticação. */
-    GUEST,
-
-    /** Fornecedor; visualização dos próprios contratos/pagamentos. */
-    VENDOR
+    /** Acesso via link público (RSVP, lista de desejos); sem autenticação. */
+    GUEST
 }

@@ -13,9 +13,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
-/** Participação de uma pessoa em um evento, com papel (spec {@code events.md} §2). */
+/** Participação de uma pessoa do casal em um evento (spec {@code events.md} §2 e §5). */
 @Entity
 @Table(name = "event_members")
 @Getter
@@ -37,8 +38,8 @@ public class EventMember {
     @Column(nullable = false, length = 50)
     private EventRole role;
 
-    @Column(name = "invited_at", nullable = false)
-    private OffsetDateTime invitedAt;
+    @Column(name = "joined_at", nullable = false)
+    private OffsetDateTime joinedAt;
 
     public EventMember(UUID eventId, UUID userId, EventRole role) {
         this.eventId = eventId;
@@ -48,6 +49,6 @@ public class EventMember {
 
     @PrePersist
     void onCreate() {
-        this.invitedAt = OffsetDateTime.now();
+        this.joinedAt = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
     }
 }

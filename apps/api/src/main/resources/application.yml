@@ -49,6 +49,8 @@ app:
   events:
     # Fuso do "hoje" no cálculo de daysUntilWedding (events.md §5, regra 5).
     time-zone: ${EVENTS_TIME_ZONE:America/Sao_Paulo}
+    # Validade do link de convite do evento, em dias (events.md §5, regra 6).
+    invite-ttl-days: ${EVENTS_INVITE_TTL_DAYS:7}
   cors:
     # Origins do front-end separadas por vírgula (Vite dev = 5173).
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

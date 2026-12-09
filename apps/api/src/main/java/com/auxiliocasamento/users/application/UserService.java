@@ -4,6 +4,8 @@ import com.auxiliocasamento.users.api.EventOwnershipQuery;
 import com.auxiliocasamento.users.api.UserAuthApi;
 import com.auxiliocasamento.users.api.UserCredentials;
 import com.auxiliocasamento.users.api.UserDeletedEvent;
+import com.auxiliocasamento.users.api.UserProfile;
+import com.auxiliocasamento.users.api.UserPublicApi;
 import com.auxiliocasamento.users.api.UserSummary;
 import com.auxiliocasamento.users.domain.User;
 import com.auxiliocasamento.users.domain.UserRepository;
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,7 +35,7 @@ import java.util.UUID;
  * e o {@link UserRegisteredEventListener} cria a linha (spec {@code users.md} §5.1).
  */
 @Service
-public class UserService implements UserAuthApi {
+public class UserService implements UserAuthApi, UserPublicApi {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -147,6 +151,14 @@ public class UserService implements UserAuthApi {
     @Transactional(readOnly = true)
     public Optional<UserSummary> findById(UUID id) {
         return userRepository.findById(id).map(this::toSummary);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserProfile> findProfiles(Collection<UUID> ids) {
+        return userRepository.findAllById(ids).stream()
+                .map(user -> new UserProfile(user.getId(), user.getName(), user.getAvatarUrl()))
+                .toList();
     }
 
     private UserResponse toResponse(User user) {

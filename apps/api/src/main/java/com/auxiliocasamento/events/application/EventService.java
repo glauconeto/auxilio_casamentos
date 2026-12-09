@@ -30,7 +30,7 @@ import java.util.UUID;
  * Criação e gestão do evento (spec {@code events.md} §4 e §5).
  *
  * <p>Toda rota com {@code id} passa antes pelo {@link EventAuthorizationService}:
- * não-membro recebe 404, papel insuficiente 403.
+ * não-membro recebe 404; apagar exige ser titular (403 {@code NOT_EVENT_OWNER}).
  */
 @Service
 public class EventService {
@@ -82,7 +82,7 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public EventResponse get(UUID eventId, UUID userId) {
-        authorization.requireRole(eventId, userId, EventRole.COLLABORATOR);
+        authorization.requireMember(eventId, userId);
         return toResponse(load(eventId));
     }
 
@@ -93,7 +93,7 @@ public class EventService {
      */
     @Transactional
     public EventResponse update(UUID eventId, UUID userId, UpdateEventRequest request) {
-        authorization.requireRole(eventId, userId, EventRole.OWNER);
+        authorization.requireMember(eventId, userId);
         Event event = load(eventId);
 
         if (request.isTitleSet() && !request.getTitle().equals(event.getTitle())) {
@@ -115,14 +115,14 @@ public class EventService {
      */
     @Transactional
     public void delete(UUID eventId, UUID userId) {
-        authorization.requireRole(eventId, userId, EventRole.OWNER);
+        authorization.requireOwner(eventId, userId);
         Event event = load(eventId);
         eventPublisher.publishEvent(new EventDeletedEvent(eventId));
         eventRepository.delete(event);
         eventRepository.flush();
     }
 
-    private Event load(UUID eventId) {
+    Event load(UUID eventId) {
         return eventRepository.findById(eventId).orElseThrow(EventNotFoundException::new);
     }
 

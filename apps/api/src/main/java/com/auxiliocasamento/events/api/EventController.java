@@ -70,12 +70,11 @@ public class EventController {
         return eventService.list(AuthenticatedUser.currentUserId(), page);
     }
 
-    @Operation(summary = "Detalhe do evento", description = "Papel mínimo COLLABORATOR")
+    @Operation(summary = "Detalhe do evento", description = "Qualquer membro")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Evento"),
             @ApiResponse(responseCode = "400", description = "id não é UUID (MALFORMED_REQUEST)"),
             @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
-            @ApiResponse(responseCode = "403", description = "Papel insuficiente (INSUFFICIENT_ROLE)"),
             @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)")
     })
     @GetMapping("/{id}")
@@ -84,12 +83,11 @@ public class EventController {
     }
 
     @Operation(summary = "Atualizar evento",
-            description = "Papel mínimo OWNER; campo ausente preserva, null remove description e weddingDate")
+            description = "Qualquer membro; campo ausente preserva, null remove description e weddingDate")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Evento atualizado"),
             @ApiResponse(responseCode = "400", description = "JSON malformado ou id não é UUID (MALFORMED_REQUEST)"),
             @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
-            @ApiResponse(responseCode = "403", description = "Papel insuficiente (INSUFFICIENT_ROLE)"),
             @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)"),
             @ApiResponse(responseCode = "422", description = "Dados inválidos (nada é alterado)")
     })
@@ -98,12 +96,12 @@ public class EventController {
         return eventService.update(id, AuthenticatedUser.currentUserId(), request);
     }
 
-    @Operation(summary = "Apagar evento", description = "Papel mínimo OWNER; membros saem em cascata")
+    @Operation(summary = "Apagar evento", description = "Só o titular; membros e convite saem em cascata")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Evento apagado"),
             @ApiResponse(responseCode = "400", description = "id não é UUID (MALFORMED_REQUEST)"),
             @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
-            @ApiResponse(responseCode = "403", description = "Papel insuficiente (INSUFFICIENT_ROLE)"),
+            @ApiResponse(responseCode = "403", description = "Membro que não é titular (NOT_EVENT_OWNER)"),
             @ApiResponse(responseCode = "404", description = "Inexistente ou sem participação (EVENT_NOT_FOUND)")
     })
     @DeleteMapping("/{id}")

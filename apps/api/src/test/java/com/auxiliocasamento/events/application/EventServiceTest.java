@@ -36,7 +36,7 @@ class EventServiceTest {
     private EventService serviceAt(String instant) {
         Clock clock = Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);
         return new EventService(eventRepository, memberRepository,
-                new EventAuthorizationService(memberRepository), publisher, clock, "America/Sao_Paulo");
+                new EventAuthorizationService(memberRepository, eventRepository), publisher, clock, "America/Sao_Paulo");
     }
 
     @Test

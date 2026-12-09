@@ -58,4 +58,16 @@ class ApplicationModulesTest {
         ApplicationModule users = modules.getModuleByName("users").orElseThrow();
         assertThat(users.getDependencies(modules).containsModuleNamed("events")).isFalse();
     }
+
+    @Test
+    @Tag("events-members.AC-17")
+    @Tag("events-members.AV-23")
+    @DisplayName("com convites e membros, a verificação passa e o users segue sem depender do events")
+    void verificationWithEventMembers() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule users = modules.getModuleByName("users").orElseThrow();
+        assertThat(users.getDependencies(modules).containsModuleNamed("events")).isFalse();
+    }
 }

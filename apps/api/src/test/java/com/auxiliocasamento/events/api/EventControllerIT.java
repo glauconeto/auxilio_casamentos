@@ -41,8 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * {@code api.md} §4). Roda contra o Docker Compose (Postgres + Redis + Flyway).
  *
  * <p>Cada pessoa é registrada com e-mail e {@code X-Forwarded-For} próprios;
- * membros com outros papéis são inseridos direto no banco, porque a rota de
- * membros ainda não existe.
+ * quando o cenário precisa de um segundo membro, ele é inserido direto no banco.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -311,21 +310,6 @@ class EventControllerIT {
 
     @Test
     @Tag("events-core.AC-07")
-    @Tag("events-core.AV-09")
-    @DisplayName("GET /events inclui evento de outra pessoa em que a pessoa é COLLABORATOR")
-    void listIncludesEventsAsMember() throws Exception {
-        Person ana = newPerson();
-        Person bia = newPerson();
-        UUID deBia = createEvent(bia, "De Bia");
-        addMember(deBia, ana.id(), "COLLABORATOR");
-
-        MvcResult result = listEvents(ana.token(), "").andExpect(status().isOk()).andReturn();
-
-        assertThat(titles(json(result))).containsExactly("De Bia");
-    }
-
-    @Test
-    @Tag("events-core.AC-07")
     @Tag("events-core.AV-10")
     @DisplayName("GET /events?size=2&page=1 com três eventos → um item, hasPrevious, totalPages 2")
     void listSecondPage() throws Exception {
@@ -392,41 +376,6 @@ class EventControllerIT {
     }
 
     // ------------------------------------------------------------------ detalhe e autorização
-
-    @Test
-    @Tag("events-core.AC-10")
-    @Tag("events-core.AV-14")
-    @DisplayName("GET /events/{id} → 200 para OWNER, ASSESSOR e COLLABORATOR")
-    void getEventByMembers() throws Exception {
-        Person owner = newPerson();
-        Person assessor = newPerson();
-        Person collaborator = newPerson();
-        UUID id = createEvent(owner, "Casamento");
-        addMember(id, assessor.id(), "ASSESSOR");
-        addMember(id, collaborator.id(), "COLLABORATOR");
-
-        for (Person p : List.of(owner, assessor, collaborator)) {
-            getEvent(p.token(), id)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.id").value(id.toString()))
-                    .andExpect(jsonPath("$.title").value("Casamento"));
-        }
-    }
-
-    @Test
-    @Tag("events-core.AC-10")
-    @Tag("events-core.AV-15")
-    @DisplayName("GET /events/{id} por VENDOR → 403 INSUFFICIENT_ROLE")
-    void getEventByVendor() throws Exception {
-        Person owner = newPerson();
-        Person vendor = newPerson();
-        UUID id = createEvent(owner, "Casamento");
-        addMember(id, vendor.id(), "VENDOR");
-
-        getEvent(vendor.token(), id)
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("INSUFFICIENT_ROLE"));
-    }
 
     @Test
     @Tag("events-core.AC-11")
@@ -540,32 +489,6 @@ class EventControllerIT {
         assertThat(after).isEqualTo(before);
     }
 
-    @Test
-    @Tag("events-core.AC-13")
-    @Tag("events-core.AV-21")
-    @DisplayName("PATCH e DELETE por ASSESSOR, COLLABORATOR e VENDOR → 403 INSUFFICIENT_ROLE; evento intacto")
-    void patchAndDeleteNeedOwner() throws Exception {
-        Person owner = newPerson();
-        UUID id = createEvent(owner, "Casamento");
-        List<Person> others = new ArrayList<>();
-        for (String role : List.of("ASSESSOR", "COLLABORATOR", "VENDOR")) {
-            Person p = newPerson();
-            addMember(id, p.id(), role);
-            others.add(p);
-        }
-        Map<String, Object> before = eventRow(id);
-
-        for (Person p : others) {
-            patchEvent(p.token(), id, "{\"title\":\"Outro\"}")
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.error.code").value("INSUFFICIENT_ROLE"));
-            deleteEvent(p.token(), id)
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.error.code").value("INSUFFICIENT_ROLE"));
-        }
-        assertThat(eventRow(id)).isEqualTo(before);
-    }
-
     // ------------------------------------------------------------------ exclusão
 
     @Test
@@ -576,7 +499,7 @@ class EventControllerIT {
         Person owner = newPerson();
         Person collaborator = newPerson();
         UUID id = createEvent(owner, "Casamento");
-        addMember(id, collaborator.id(), "COLLABORATOR");
+        addMember(id, collaborator.id(), "OWNER");
 
         deleteEvent(owner.token(), id).andExpect(status().isNoContent());
 
