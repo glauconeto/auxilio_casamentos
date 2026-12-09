@@ -64,7 +64,6 @@ Nenhuma feature aberta.
 | jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |
 | sem-ci | Não há CI nem lint: suíte e `check-docs.sh` são manuais | DOCUMENTACAO §14 | features da Fase 0 |
 | infra-futura | Provedor de cloud, de object storage e CDN indefinidos | DOCUMENTACAO §13, §17 | antes de sair do servidor doméstico |
-| residuos | `docs/arquitetura.png` mostra Vue 3 e worker separado, contra ADR-001 e ADR-003 | o próprio arquivo | limpeza direta |
 
 ## Entradas
 
