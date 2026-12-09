@@ -14,6 +14,7 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /** Casamento/evento (spec {@code events.md} §2, tabela {@code events}). */
@@ -55,15 +56,16 @@ public class Event {
         this.weddingDate = weddingDate;
     }
 
+    /** Precisão do {@code TIMESTAMPTZ}: a resposta da criação coincide com as leituras seguintes. */
     @PrePersist
     void onCreate() {
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
         this.createdAt = now;
         this.updatedAt = now;
     }
 
     @PreUpdate
     void onUpdate() {
-        this.updatedAt = OffsetDateTime.now();
+        this.updatedAt = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
     }
 }

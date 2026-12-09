@@ -204,6 +204,7 @@ class EventControllerIT {
         assertThat(body.get("createdAt").asText()).endsWith("Z");
 
         UUID id = UUID.fromString(body.get("id").asText());
+        getEvent(ana.token(), id).andExpect(jsonPath("$.createdAt").value(body.get("createdAt").asText()));
         assertThat(eventRow(id).get("owner_id")).isEqualTo(ana.id());
         assertThat(eventRow(id).get("title")).isEqualTo("Casamento Ana e Bia");
         assertThat(jdbc.queryForObject(
