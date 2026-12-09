@@ -4,9 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-Sem feature aberta. Próximo trabalho conhecido:
-
-1. Primeira feature de `events` (criação de evento, Fase 0): [events](specs/events.md)
+1. [events-core](features/open/events-core.md)
 
 ## Áreas
 
@@ -26,7 +24,7 @@ Sem feature aberta. Próximo trabalho conhecido:
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [events-core](features/open/events-core.md)
 
 ## Divergências e dívidas conhecidas
 
