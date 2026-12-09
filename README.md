@@ -26,6 +26,12 @@ docker compose -f infra/compose/docker-compose.yml up -d --build
 # 2. Testes (unitários + integração — os de integração usam Postgres e Redis do Compose)
 mvn -f apps/api/pom.xml test
 
+# 3. Testes + lint de formatação (o mesmo que o CI roda); para corrigir a formatação:
+mvn -f apps/api/pom.xml verify
+mvn -f apps/api/pom.xml spotless:apply
+
 # API em http://localhost:8080
 # Swagger: http://localhost:8080/swagger-ui.html (condições de acesso em docs/specs/api.md §12)
 ```
+
+O CI (GitHub Actions, `.github/workflows/ci.yml`) roda em todo push na `main` e em PRs: verificação da documentação, `shellcheck`, `mvn verify` contra o Compose e build da imagem.

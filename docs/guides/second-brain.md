@@ -221,6 +221,8 @@ A base de comparação padrão é `git merge-base HEAD main` (ou `HEAD`, se a br
 
 Como o histórico é verificado, uma violação em `delivered/` já commitada continua sendo apontada mesmo depois de revertida: rode o script antes de commitar.
 
+O CI executa o script em todo PR para a `main` (base: o merge-base com a `main`) e em todo push na `main` (base: o commit anterior ao push); execução vermelha não entra na `main`. Rodá-lo localmente antes de commitar continua valendo.
+
 O script confere forma e rastreio. Ele **não** diz se os testes passam, se são bons ou se a spec corresponde ao código: a prova de execução é a seção Evidências.
 
 ## 15. Ao concluir ou interromper
