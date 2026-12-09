@@ -19,6 +19,22 @@ mvn -f apps/api/pom.xml test
 
 O `pom.xml` configura o Surefire para executar classes `*Test` e `*IT` na fase `test`. Os testes `*IT` usam os serviços locais do Compose; não usam H2 nem Testcontainers. Mantenha PostgreSQL e Redis disponíveis ao executar a suíte completa. Quando o storage for implementado, o emulador S3 entra no Compose.
 
+Antes de abrir um PR, rode também o lint de formatação, que o CI exige; `verify` executa a suíte e o lint:
+
+```bash
+mvn -f apps/api/pom.xml verify
+mvn -f apps/api/pom.xml spotless:apply   # corrige a formatação apontada
+```
+
+Sem Java e Maven no host, rode o Maven em contêiner, com a rede do host (para alcançar `localhost:5432` e `6379`) e o seu usuário (para não deixar arquivos de `root` em `target/`):
+
+```bash
+docker run --rm --network host --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 \
+  -v "$PWD/apps/api":/workspace -w /workspace \
+  maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home verify
+```
+
 Para parar os serviços mantendo os dados:
 
 ```bash

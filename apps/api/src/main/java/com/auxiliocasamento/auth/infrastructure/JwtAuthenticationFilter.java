@@ -1,22 +1,21 @@
 package com.auxiliocasamento.auth.infrastructure;
 
-import com.auxiliocasamento.shared.security.AuthenticatedUser;
 import com.auxiliocasamento.auth.application.InvalidTokenException;
 import com.auxiliocasamento.auth.application.JwtService;
+import com.auxiliocasamento.shared.security.AuthenticatedUser;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Extrai o access token do header {@code Authorization: Bearer} e popula o
@@ -44,9 +43,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
         try {
             authenticateIfPresent(request);
             filterChain.doFilter(request, response);

@@ -1,14 +1,13 @@
 package com.auxiliocasamento.auth.infrastructure;
 
 import com.auxiliocasamento.auth.application.RateLimitExceededException;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Objects;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Map;
-import java.util.Objects;
 
 /**
  * Rate limiting de endpoints públicos por IP — janela fixa no Redis
@@ -28,15 +27,18 @@ public class RateLimiter {
     static final String KEY_PREFIX = "ratelimit:";
 
     private final StringRedisTemplate redis;
+    private final Clock clock;
     private final Map<String, Limit> limits;
 
     public RateLimiter(
             StringRedisTemplate redis,
+            Clock clock,
             @Value("${app.security.rate-limits.login.max-attempts:10}") long loginMaxAttempts,
             @Value("${app.security.rate-limits.login.window-seconds:60}") long loginWindowSeconds,
             @Value("${app.security.rate-limits.register.max-attempts:5}") long registerMaxAttempts,
             @Value("${app.security.rate-limits.register.window-seconds:60}") long registerWindowSeconds) {
         this.redis = redis;
+        this.clock = clock;
         this.limits = Map.of(
                 "login", new Limit(loginMaxAttempts, Duration.ofSeconds(loginWindowSeconds)),
                 "register", new Limit(registerMaxAttempts, Duration.ofSeconds(registerWindowSeconds)));
@@ -57,15 +59,14 @@ public class RateLimiter {
         redis.expire(key, limit.window());
         if (attempts != null && attempts > limit.maxAttempts()) {
             long windowSeconds = limit.window().toSeconds();
-            long retryAfter = windowSeconds - (Instant.now().getEpochSecond() % windowSeconds);
+            long retryAfter = windowSeconds - (clock.instant().getEpochSecond() % windowSeconds);
             throw new RateLimitExceededException(retryAfter);
         }
     }
 
-    private static long windowIndex(Limit limit) {
-        return Instant.now().getEpochSecond() / limit.window().toSeconds();
+    private long windowIndex(Limit limit) {
+        return clock.instant().getEpochSecond() / limit.window().toSeconds();
     }
 
-    private record Limit(long maxAttempts, Duration window) {
-    }
+    private record Limit(long maxAttempts, Duration window) {}
 }

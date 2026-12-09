@@ -1,9 +1,8 @@
 package com.auxiliocasamento.auth.application;
 
 import com.auxiliocasamento.shared.api.ApiException;
-import org.springframework.http.HttpStatus;
-
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 
 /**
  * Mais que o limite de requisições do IP em endpoint público → 429
@@ -15,7 +14,9 @@ import java.util.Map;
 public class RateLimitExceededException extends ApiException {
 
     public RateLimitExceededException(long retryAfterSeconds) {
-        super(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED",
+        super(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "RATE_LIMITED",
                 "Muitas requisições. Tente novamente em instantes.",
                 Map.of("Retry-After", String.valueOf(Math.max(1, retryAfterSeconds))));
     }

@@ -19,6 +19,4 @@ public record UserResponse(
         String status,
         boolean emailVerified,
         String avatarUrl,
-        Instant createdAt
-) {
-}
+        Instant createdAt) {}

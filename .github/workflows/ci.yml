@@ -1,0 +1,108 @@
+# CI do repositório (feature ci-lint).
+#
+# Jobs independentes, todos obrigatórios para uma execução verde:
+#   docs          scripts/check-docs.sh (regras do second brain)
+#   lint-scripts  shellcheck em scripts/*.sh
+#   api           Spotless + suíte completa (*Test e *IT) contra o Compose
+#   docker        build da imagem da API
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Um commit novo no PR cancela a execução anterior; na main, cada push termina.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # O script verifica cada commit desde a sua introdução: histórico completo.
+          fetch-depth: 0
+          # No PR, os commits reais da branch, não o merge sintético.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: check-docs.sh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base=$(git merge-base HEAD "origin/$BASE_REF")
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base=$BEFORE
+          else
+            base=$(git rev-parse HEAD)
+          fi
+          scripts/check-docs.sh "$base"
+
+  lint-scripts:
+    name: lint-scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+
+  api:
+    name: api
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Mesmo ambiente dos testes locais (AGENTS.md §5): Postgres e Redis do Compose.
+      - name: Subir postgres e redis
+        run: |
+          cp infra/compose/.env.example infra/compose/.env
+          docker compose -f infra/compose/docker-compose.yml up -d --wait postgres redis
+
+      - name: mvn verify (Spotless + testes)
+        run: mvn -B -f apps/api/pom.xml verify
+
+      - name: Relatórios do Surefire
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: apps/api/target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: Logs do Compose
+        if: failure()
+        run: docker compose -f infra/compose/docker-compose.yml logs --no-color
+
+  docker:
+    name: docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build da imagem da API
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/api
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

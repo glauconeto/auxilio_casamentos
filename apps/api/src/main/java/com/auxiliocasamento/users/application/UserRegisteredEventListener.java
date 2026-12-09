@@ -34,9 +34,6 @@ public class UserRegisteredEventListener {
     public void on(UserRegisteredEvent event) {
         // saveAndFlush: o INSERT precisa acontecer dentro do dispatch do evento
         // para que a constraint unique seja acionada antes de o auth continuar.
-        userRepository.saveAndFlush(new User(
-                event.email(),
-                event.name(),
-                event.passwordHash()));
+        userRepository.saveAndFlush(new User(event.email(), event.name(), event.passwordHash()));
     }
 }

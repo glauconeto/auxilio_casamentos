@@ -1,9 +1,15 @@
 package com.auxiliocasamento.auth.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.auxiliocasamento.auth.domain.RefreshToken;
 import com.auxiliocasamento.auth.domain.RefreshTokenRepository;
 import com.auxiliocasamento.users.domain.User;
 import com.auxiliocasamento.users.domain.UserRepository;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -11,13 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Integração contra o ambiente do Docker Compose (Postgres + Flyway).
@@ -44,10 +43,8 @@ class RefreshTokenServiceIT {
     @BeforeEach
     void setUp() {
         repository.deleteAll();
-        User user = users.save(new User(
-                "it-" + UUID.randomUUID() + "@example.com",
-                "Usuário IT",
-                "$2a$12$hash-de-teste"));
+        User user =
+                users.save(new User("it-" + UUID.randomUUID() + "@example.com", "Usuário IT", "$2a$12$hash-de-teste"));
         userId = user.getId();
     }
 
@@ -117,12 +114,14 @@ class RefreshTokenServiceIT {
     @DisplayName("token expirado é rejeitado")
     void expiredToken() {
         RefreshToken expired = RefreshToken.issue(
-                userId, RefreshTokenService.sha256Hex("velho"),
-                OffsetDateTime.now().minusMinutes(1), null, null);
+                userId,
+                RefreshTokenService.sha256Hex("velho"),
+                OffsetDateTime.now().minusMinutes(1),
+                null,
+                null);
         repository.save(expired);
 
-        assertThatThrownBy(() -> service.rotate("velho", null, null))
-                .isInstanceOf(InvalidRefreshTokenException.class);
+        assertThatThrownBy(() -> service.rotate("velho", null, null)).isInstanceOf(InvalidRefreshTokenException.class);
     }
 
     @Test
@@ -145,9 +144,8 @@ class RefreshTokenServiceIT {
     @DisplayName("dois usuários têm tokens independentes")
     void independentUsers() {
         UUID other = users.save(new User(
-                "it2-" + UUID.randomUUID() + "@example.com",
-                "Outro Usuário IT",
-                "$2a$12$hash-de-teste")).getId();
+                        "it2-" + UUID.randomUUID() + "@example.com", "Outro Usuário IT", "$2a$12$hash-de-teste"))
+                .getId();
         IssuedRefreshToken mine = service.issue(userId, null, null);
         IssuedRefreshToken theirs = service.issue(other, null, null);
 

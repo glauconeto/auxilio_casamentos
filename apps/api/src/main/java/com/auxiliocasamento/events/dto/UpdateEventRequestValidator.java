@@ -23,13 +23,16 @@ public class UpdateEventRequestValidator implements ConstraintValidator<ValidEve
                 violation(context, "title", "não pode ser nulo");
                 valid = false;
             } else if (title.isBlank() || title.length() > MAX_TITLE_LENGTH) {
-                violation(context, "title", "deve ter de 1 a " + MAX_TITLE_LENGTH
-                        + " caracteres após remover os espaços das pontas");
+                violation(
+                        context,
+                        "title",
+                        "deve ter de 1 a " + MAX_TITLE_LENGTH + " caracteres após remover os espaços das pontas");
                 valid = false;
             }
         }
 
-        if (request.isDescriptionSet() && request.getDescription() != null
+        if (request.isDescriptionSet()
+                && request.getDescription() != null
                 && request.getDescription().length() > MAX_DESCRIPTION_LENGTH) {
             violation(context, "description", "deve ter no máximo " + MAX_DESCRIPTION_LENGTH + " caracteres");
             valid = false;

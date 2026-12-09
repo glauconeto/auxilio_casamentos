@@ -1,7 +1,6 @@
 package com.auxiliocasamento.events.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -9,6 +8,8 @@ import java.time.LocalDate;
 public record InvitePreviewResponse(
         String eventTitle,
         @Schema(description = "null quando não há data") LocalDate weddingDate,
-        @Schema(description = "Nome de quem gerou o convite") String invitedBy,
-        Instant expiresAt) {
-}
+
+        @Schema(description = "Nome de quem gerou o convite")
+        String invitedBy,
+
+        Instant expiresAt) {}

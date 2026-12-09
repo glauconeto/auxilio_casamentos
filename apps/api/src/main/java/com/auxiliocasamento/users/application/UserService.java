@@ -12,18 +12,17 @@ import com.auxiliocasamento.users.domain.UserRepository;
 import com.auxiliocasamento.users.dto.DeleteAccountRequest;
 import com.auxiliocasamento.users.dto.UpdateProfileRequest;
 import com.auxiliocasamento.users.dto.UserResponse;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Serviço do módulo {@code users}; implementa a API pública consumida pelo
@@ -42,10 +41,11 @@ public class UserService implements UserAuthApi, UserPublicApi {
     private final Optional<EventOwnershipQuery> eventOwnership;
     private final ApplicationEventPublisher eventPublisher;
 
-    public UserService(UserRepository userRepository,
-                       PasswordEncoder passwordEncoder,
-                       Optional<EventOwnershipQuery> eventOwnership,
-                       ApplicationEventPublisher eventPublisher) {
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            Optional<EventOwnershipQuery> eventOwnership,
+            ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.eventOwnership = eventOwnership;
@@ -59,8 +59,7 @@ public class UserService implements UserAuthApi, UserPublicApi {
      */
     @Transactional(readOnly = true)
     public UserResponse getProfile(UUID id) {
-        return userRepository.findById(id).map(this::toResponse)
-                .orElseThrow(InvalidTokenException::new);
+        return userRepository.findById(id).map(this::toResponse).orElseThrow(InvalidTokenException::new);
     }
 
     /**
@@ -162,7 +161,8 @@ public class UserService implements UserAuthApi, UserPublicApi {
     }
 
     private UserResponse toResponse(User user) {
-        Instant createdAt = user.getCreatedAt() == null ? null : user.getCreatedAt().toInstant();
+        Instant createdAt =
+                user.getCreatedAt() == null ? null : user.getCreatedAt().toInstant();
         return new UserResponse(
                 user.getId(),
                 user.getEmail(),
@@ -183,10 +183,6 @@ public class UserService implements UserAuthApi, UserPublicApi {
     }
 
     private UserSummary toSummary(User user) {
-        return new UserSummary(
-                user.getId(),
-                user.getEmail(),
-                user.getName(),
-                "ACTIVE".equals(user.getStatus()));
+        return new UserSummary(user.getId(), user.getEmail(), user.getName(), "ACTIVE".equals(user.getStatus()));
     }
 }

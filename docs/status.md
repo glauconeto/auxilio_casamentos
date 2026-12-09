@@ -4,9 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-Sem feature aberta. Próximo trabalho conhecido:
-
-1. CI e lint da Fase 0 (divergência `sem-ci`)
+1. CI e lint da Fase 0: [ci-lint](features/open/ci-lint.md)
 2. Convidados e RSVP público: [guests](specs/guests.md)
 
 ## Áreas
@@ -27,7 +25,7 @@ Sem feature aberta. Próximo trabalho conhecido:
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [ci-lint](features/open/ci-lint.md)
 
 ## Divergências e dívidas conhecidas
 
@@ -59,14 +57,11 @@ Nenhuma feature aberta.
 | cadastro-sem-teste | Sem teste contra o banco: corrida de e-mail (só simulada), propagação da falha do listener ao publicador, atomicidade do registro e cascata dos refresh tokens | auth §3, §5; users §5 | próxima feature de `auth` |
 | email-trim-http | E-mail com espaços nas pontas responde 422 (confirmado no login da API local); a spec manda aparar antes de consultar | auth §5, §6 | `fix:` na próxima feature de `auth` |
 | ip-longo | IP vindo de header não é cortado e a coluna aceita 64 caracteres: valor maior deve causar 500 (inferido do código) | auth §3, §5 | decidir cortar ou recusar; próxima feature de `auth` |
-| teste-rate-limit | `AuthControllerIT` usa a janela de 60 s: os testes de limite podem falhar na virada da janela | `AuthControllerIT` | correção direta |
 | openapi-anotacoes | DTOs sem `@Schema`; 429 do registro sem `@ApiResponse` | api §12 | próxima feature de `auth` |
 | prototipo-ux | Prototipar o dashboard e o fluxo de RSVP para validar a experiência | DOCUMENTACAO §14 | antes do front-end |
 | jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |
-| jwt-displayname | `@DisplayName` diz "15 minutos (600 s)"; 15 minutos são 900 s | `JwtServiceTest` | correção direta |
 | sem-ci | Não há CI nem lint: suíte e `check-docs.sh` são manuais | DOCUMENTACAO §14 | features da Fase 0 |
 | infra-futura | Provedor de cloud, de object storage e CDN indefinidos | DOCUMENTACAO §13, §17 | antes de sair do servidor doméstico |
-| residuos | `docs/arquitetura.png` mostra Vue 3 e worker separado, contra ADR-001 e ADR-003 | o próprio arquivo | limpeza direta |
 
 ## Entradas
 

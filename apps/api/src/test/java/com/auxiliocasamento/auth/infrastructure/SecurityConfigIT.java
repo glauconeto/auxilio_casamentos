@@ -1,6 +1,19 @@
 package com.auxiliocasamento.auth.infrastructure;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.auxiliocasamento.auth.application.JwtService;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -12,20 +25,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.RequestBuilder;
-
-import java.util.List;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Contrato HTTP da cadeia de segurança (spec {@code auth.md} §7 e
@@ -76,8 +75,7 @@ class SecurityConfigIT {
     @Tag("shared-authenticated-user.AV-05")
     @DisplayName("token inválido → 401 informando o motivo, sem criar sessão")
     void invalidToken() throws Exception {
-        mvc.perform(get("/api/v1/__test/whoami")
-                        .header("Authorization", "Bearer nao-e-um-jwt"))
+        mvc.perform(get("/api/v1/__test/whoami").header("Authorization", "Bearer nao-e-um-jwt"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"))
                 .andExpect(jsonPath("$.error.message").value("Access token inválido ou expirado"));
@@ -92,8 +90,7 @@ class SecurityConfigIT {
         JwtService expired = new JwtService(jwtSecret, 0);
         String token = expired.generateAccessToken(UUID.randomUUID());
 
-        mvc.perform(get("/api/v1/__test/whoami")
-                        .header("Authorization", "Bearer " + token))
+        mvc.perform(get("/api/v1/__test/whoami").header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"))
                 .andExpect(jsonPath("$.error.message").value("Access token inválido ou expirado"));
@@ -221,9 +218,7 @@ class SecurityConfigIT {
     void authAndHealthRoutesRemainAnonymous() throws Exception {
         // CSRF desabilitado: POST sem token CSRF não pode virar 403.
         for (String path : List.of("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh")) {
-            mvc.perform(post(path)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{}"))
+            mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{}"))
                     .andExpect(status().isUnprocessableEntity())
                     .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
         }

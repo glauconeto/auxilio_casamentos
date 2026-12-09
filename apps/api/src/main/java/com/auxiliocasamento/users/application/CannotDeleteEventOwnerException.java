@@ -14,7 +14,9 @@ import org.springframework.http.HttpStatus;
 public class CannotDeleteEventOwnerException extends ApiException {
 
     public CannotDeleteEventOwnerException() {
-        super(HttpStatus.CONFLICT, "ACCOUNT_OWNS_EVENTS",
+        super(
+                HttpStatus.CONFLICT,
+                "ACCOUNT_OWNS_EVENTS",
                 "A conta é titular de um evento; transfira a titularidade ou apague o evento antes de excluir a conta");
     }
 }

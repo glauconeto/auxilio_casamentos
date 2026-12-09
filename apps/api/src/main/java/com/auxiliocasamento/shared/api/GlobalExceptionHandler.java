@@ -2,6 +2,8 @@ package com.auxiliocasamento.shared.api;
 
 import com.auxiliocasamento.shared.dto.ErrorResponse;
 import jakarta.validation.ConstraintViolationException;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -17,9 +19,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * Tratamento centralizado de exceções (spec {@code shared.md} §2).
@@ -42,8 +41,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         List<Map<String, String>> details = ex.getBindingResult().getFieldErrors().stream()
                 .map(fe -> Map.of(
-                        "field", fe.getField(),
-                        "message", fe.getDefaultMessage() == null ? "valor inválido" : fe.getDefaultMessage()))
+                        "field",
+                        fe.getField(),
+                        "message",
+                        fe.getDefaultMessage() == null ? "valor inválido" : fe.getDefaultMessage()))
                 .toList();
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(ErrorResponse.of("VALIDATION_ERROR", "Requisição inválida", details));
@@ -53,8 +54,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
         List<Map<String, String>> details = ex.getConstraintViolations().stream()
                 .map(v -> Map.of(
-                        "field", v.getPropertyPath().toString(),
-                        "message", v.getMessage() == null ? "valor inválido" : v.getMessage()))
+                        "field",
+                        v.getPropertyPath().toString(),
+                        "message",
+                        v.getMessage() == null ? "valor inválido" : v.getMessage()))
                 .toList();
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .body(ErrorResponse.of("VALIDATION_ERROR", "Requisição inválida", details));
@@ -91,8 +94,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ErrorResponse.of("FORBIDDEN", "Acesso negado"));
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponse.of("FORBIDDEN", "Acesso negado"));
     }
 
     @ExceptionHandler(AuthenticationException.class)

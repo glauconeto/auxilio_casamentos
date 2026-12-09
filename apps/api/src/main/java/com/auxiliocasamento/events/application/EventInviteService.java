@@ -12,15 +12,14 @@ import com.auxiliocasamento.events.infrastructure.EventMemberRepository;
 import com.auxiliocasamento.events.infrastructure.EventRepository;
 import com.auxiliocasamento.users.api.UserProfile;
 import com.auxiliocasamento.users.api.UserPublicApi;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Convite por link (spec {@code events.md} §4 e §5, regras 6 e 8; ADR-010):
@@ -41,14 +40,15 @@ public class EventInviteService {
     private final Clock clock;
     private final Duration ttl;
 
-    public EventInviteService(EventInviteRepository inviteRepository,
-                              EventMemberRepository memberRepository,
-                              EventRepository eventRepository,
-                              EventAuthorizationService authorization,
-                              EventService eventService,
-                              UserPublicApi users,
-                              Clock clock,
-                              @Value("${app.events.invite-ttl-days:7}") long ttlDays) {
+    public EventInviteService(
+            EventInviteRepository inviteRepository,
+            EventMemberRepository memberRepository,
+            EventRepository eventRepository,
+            EventAuthorizationService authorization,
+            EventService eventService,
+            UserPublicApi users,
+            Clock clock,
+            @Value("${app.events.invite-ttl-days:7}") long ttlDays) {
         this.inviteRepository = inviteRepository;
         this.memberRepository = memberRepository;
         this.eventRepository = eventRepository;
@@ -70,7 +70,11 @@ public class EventInviteService {
         inviteRepository.deleteByEventId(eventId);
 
         String token = InviteTokens.newToken();
-        EventInvite invite = new EventInvite(eventId, InviteTokens.hash(token), userId, OffsetDateTime.now(clock).plus(ttl));
+        EventInvite invite = new EventInvite(
+                eventId,
+                InviteTokens.hash(token),
+                userId,
+                OffsetDateTime.now(clock).plus(ttl));
         inviteRepository.saveAndFlush(invite);
         return new EventInviteResponse(token, invite.getExpiresAt().toInstant());
     }
@@ -91,7 +95,10 @@ public class EventInviteService {
                 .map(UserProfile::name)
                 .findFirst()
                 .orElseThrow(InviteNotFoundException::new);
-        return new InvitePreviewResponse(event.getTitle(), event.getWeddingDate(), invitedBy,
+        return new InvitePreviewResponse(
+                event.getTitle(),
+                event.getWeddingDate(),
+                invitedBy,
                 invite.getExpiresAt().toInstant());
     }
 
@@ -120,7 +127,8 @@ public class EventInviteService {
     }
 
     private EventInvite findValid(String token) {
-        return inviteRepository.findByTokenHash(InviteTokens.hash(token))
+        return inviteRepository
+                .findByTokenHash(InviteTokens.hash(token))
                 .filter(invite -> invite.getExpiresAt().isAfter(OffsetDateTime.now(clock)))
                 .orElseThrow(InviteNotFoundException::new);
     }

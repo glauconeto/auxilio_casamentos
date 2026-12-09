@@ -1,25 +1,5 @@
 package com.auxiliocasamento.users.application;
 
-import com.auxiliocasamento.users.api.EventOwnershipQuery;
-import com.auxiliocasamento.users.api.UserDeletedEvent;
-import com.auxiliocasamento.users.domain.User;
-import com.auxiliocasamento.users.domain.UserRepository;
-import com.auxiliocasamento.users.dto.DeleteAccountRequest;
-import com.auxiliocasamento.users.dto.UpdateProfileRequest;
-import com.auxiliocasamento.users.dto.UserResponse;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.time.OffsetDateTime;
-import java.util.Optional;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,6 +9,25 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+
+import com.auxiliocasamento.users.api.EventOwnershipQuery;
+import com.auxiliocasamento.users.api.UserDeletedEvent;
+import com.auxiliocasamento.users.domain.User;
+import com.auxiliocasamento.users.domain.UserRepository;
+import com.auxiliocasamento.users.dto.DeleteAccountRequest;
+import com.auxiliocasamento.users.dto.UpdateProfileRequest;
+import com.auxiliocasamento.users.dto.UserResponse;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
  * Regras de perfil do {@code UserService} (spec {@code users.md} §4, §5 e §7):
@@ -220,8 +219,7 @@ class UserServiceTest {
         User user = userWithPassword();
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
 
-        assertThatThrownBy(() -> userService.deleteAccount(
-                user.getId(), new DeleteAccountRequest("senha-errada")))
+        assertThatThrownBy(() -> userService.deleteAccount(user.getId(), new DeleteAccountRequest("senha-errada")))
                 .isInstanceOfSatisfying(InvalidPasswordException.class, ex -> {
                     assertThat(ex.getCode()).isEqualTo("INVALID_CREDENTIALS");
                     assertThat(ex.getMessage()).isEqualTo("Credenciais inválidas");
@@ -238,9 +236,9 @@ class UserServiceTest {
         UUID unknownAccountId = UUID.randomUUID();
         when(userRepository.findById(unknownAccountId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.deleteAccount(
-                unknownAccountId, new DeleteAccountRequest(PASSWORD)))
-                .isInstanceOfSatisfying(InvalidTokenException.class,
+        assertThatThrownBy(() -> userService.deleteAccount(unknownAccountId, new DeleteAccountRequest(PASSWORD)))
+                .isInstanceOfSatisfying(
+                        InvalidTokenException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("INVALID_TOKEN"));
 
         verify(userRepository, never()).delete(any());
@@ -256,9 +254,9 @@ class UserServiceTest {
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         UserService service = userServiceWithOwnership(ownerId -> true);
 
-        assertThatThrownBy(() -> service.deleteAccount(
-                user.getId(), new DeleteAccountRequest(PASSWORD)))
-                .isInstanceOfSatisfying(CannotDeleteEventOwnerException.class,
+        assertThatThrownBy(() -> service.deleteAccount(user.getId(), new DeleteAccountRequest(PASSWORD)))
+                .isInstanceOfSatisfying(
+                        CannotDeleteEventOwnerException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("ACCOUNT_OWNS_EVENTS"));
 
         verify(userRepository, never()).delete(any());
@@ -272,11 +270,12 @@ class UserServiceTest {
         User user = userWithPassword();
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         doThrow(new DataIntegrityViolationException("events_owner_id_fkey"))
-                .when(userRepository).flush();
+                .when(userRepository)
+                .flush();
 
-        assertThatThrownBy(() -> userService.deleteAccount(
-                user.getId(), new DeleteAccountRequest(PASSWORD)))
-                .isInstanceOfSatisfying(CannotDeleteEventOwnerException.class,
+        assertThatThrownBy(() -> userService.deleteAccount(user.getId(), new DeleteAccountRequest(PASSWORD)))
+                .isInstanceOfSatisfying(
+                        CannotDeleteEventOwnerException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("ACCOUNT_OWNS_EVENTS"));
     }
 }

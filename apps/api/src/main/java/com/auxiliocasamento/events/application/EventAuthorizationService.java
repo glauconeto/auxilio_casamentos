@@ -3,10 +3,9 @@ package com.auxiliocasamento.events.application;
 import com.auxiliocasamento.events.domain.EventMember;
 import com.auxiliocasamento.events.infrastructure.EventMemberRepository;
 import com.auxiliocasamento.events.infrastructure.EventRepository;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 /**
  * Autorização no contexto de um evento (spec {@code events.md} §6): todo membro
@@ -30,8 +29,7 @@ public class EventAuthorizationService {
      */
     @Transactional(readOnly = true)
     public EventMember requireMember(UUID eventId, UUID userId) {
-        return memberRepository.findByEventIdAndUserId(eventId, userId)
-                .orElseThrow(EventNotFoundException::new);
+        return memberRepository.findByEventIdAndUserId(eventId, userId).orElseThrow(EventNotFoundException::new);
     }
 
     /**
@@ -43,7 +41,8 @@ public class EventAuthorizationService {
     @Transactional(readOnly = true)
     public void requireOwner(UUID eventId, UUID userId) {
         requireMember(eventId, userId);
-        boolean owner = eventRepository.findById(eventId)
+        boolean owner = eventRepository
+                .findById(eventId)
                 .map(event -> event.getOwnerId().equals(userId))
                 .orElseThrow(EventNotFoundException::new);
         if (!owner) {

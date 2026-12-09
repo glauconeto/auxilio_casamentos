@@ -2,9 +2,8 @@ package com.auxiliocasamento.users.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSetter;
-import lombok.Getter;
-
 import java.util.Optional;
+import lombok.Getter;
 
 /**
  * Corpo do {@code PATCH /api/v1/users/me} (spec {@code users.md} §3).

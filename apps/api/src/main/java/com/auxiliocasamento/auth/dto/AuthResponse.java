@@ -8,10 +8,4 @@ package com.auxiliocasamento.auth.dto;
  * @param expiresIn    segundos até o access token expirar
  * @param user         resumo do usuário autenticado
  */
-public record AuthResponse(
-        String accessToken,
-        String refreshToken,
-        long expiresIn,
-        UserSummaryResponse user
-) {
-}
+public record AuthResponse(String accessToken, String refreshToken, long expiresIn, UserSummaryResponse user) {}

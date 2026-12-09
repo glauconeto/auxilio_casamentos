@@ -5,13 +5,12 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.OffsetDateTime;
-import java.util.UUID;
 
 /**
  * Refresh token opaco. Apenas o SHA-256 hex do token é persistido;
@@ -55,9 +54,8 @@ public class RefreshToken {
         this.createdAt = OffsetDateTime.now();
     }
 
-    public static RefreshToken issue(UUID userId, String tokenHash,
-                                    OffsetDateTime expiresAt,
-                                    String userAgent, String ip) {
+    public static RefreshToken issue(
+            UUID userId, String tokenHash, OffsetDateTime expiresAt, String userAgent, String ip) {
         RefreshToken token = new RefreshToken();
         token.userId = userId;
         token.tokenHash = tokenHash;

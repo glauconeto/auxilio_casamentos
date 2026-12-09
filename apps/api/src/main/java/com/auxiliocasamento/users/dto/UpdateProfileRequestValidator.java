@@ -2,7 +2,6 @@ package com.auxiliocasamento.users.dto;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.net.URI;
 import java.net.URISyntaxException;
 
@@ -13,8 +12,7 @@ import java.net.URISyntaxException;
  * <p>Campo ausente não é validado; as violações apontam a propriedade para o
  * envelope {@code {error:{code,message,details}}} com 422.
  */
-public class UpdateProfileRequestValidator
-        implements ConstraintValidator<ValidProfileUpdate, UpdateProfileRequest> {
+public class UpdateProfileRequestValidator implements ConstraintValidator<ValidProfileUpdate, UpdateProfileRequest> {
 
     /** Comprimento máximo da coluna `avatar_url` (users.md §2). */
     static final int MAX_AVATAR_LENGTH = 500;
@@ -34,7 +32,9 @@ public class UpdateProfileRequestValidator
             } else {
                 String trimmed = request.getName().trim();
                 if (trimmed.isBlank() || trimmed.length() < MIN_NAME_LENGTH || trimmed.length() > MAX_NAME_LENGTH) {
-                    violation(context, "name",
+                    violation(
+                            context,
+                            "name",
                             "deve ter de " + MIN_NAME_LENGTH + " a " + MAX_NAME_LENGTH
                                     + " caracteres após remover os espaços das pontas");
                     valid = false;
@@ -42,11 +42,11 @@ public class UpdateProfileRequestValidator
             }
         }
 
-        if (request.isAvatarUrlSet() && request.getAvatarUrl() != null
-                && !isValidAvatarUrl(request.getAvatarUrl())) {
-            violation(context, "avatarUrl",
-                    "deve ser uma URL https válida, com host, e no máximo "
-                            + MAX_AVATAR_LENGTH + " caracteres");
+        if (request.isAvatarUrlSet() && request.getAvatarUrl() != null && !isValidAvatarUrl(request.getAvatarUrl())) {
+            violation(
+                    context,
+                    "avatarUrl",
+                    "deve ser uma URL https válida, com host, e no máximo " + MAX_AVATAR_LENGTH + " caracteres");
             valid = false;
         }
 

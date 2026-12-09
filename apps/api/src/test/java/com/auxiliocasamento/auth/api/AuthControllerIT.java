@@ -1,32 +1,36 @@
 package com.auxiliocasamento.auth.api;
 
-import com.auxiliocasamento.auth.domain.RefreshTokenRepository;
-import com.auxiliocasamento.auth.dto.AuthResponse;
-import com.auxiliocasamento.users.domain.User;
-import com.auxiliocasamento.users.domain.UserRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-
-import java.util.List;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import static org.hamcrest.Matchers.matchesPattern;
+import com.auxiliocasamento.auth.domain.RefreshTokenRepository;
+import com.auxiliocasamento.auth.dto.AuthResponse;
+import com.auxiliocasamento.users.domain.User;
+import com.auxiliocasamento.users.domain.UserRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 /**
  * Contrato HTTP de {@code /api/v1/auth} (spec {@code auth.md} §5): status,
@@ -34,11 +38,23 @@ import static org.hamcrest.Matchers.matchesPattern;
  *
  * <p>Roda contra o ambiente do Docker Compose (Postgres + Redis + Flyway) —
  * AGENTS.md §5. Cada caso usa um {@code X-Forwarded-For} próprio para isolar o
- * contador de rate limit no Redis.
+ * contador de rate limit no Redis. O relógio fica fixo para que a janela do
+ * rate limit não vire no meio de um teste de limite.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthControllerIT {
+
+    /** Relógio parado: a janela fixa do rate limit é a mesma durante toda a classe. */
+    @TestConfiguration
+    static class FixedClockConfig {
+
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return Clock.fixed(Instant.now(), ZoneOffset.UTC);
+        }
+    }
 
     private static final String PASSWORD = "senha-secreta-1";
 
@@ -93,8 +109,7 @@ class AuthControllerIT {
         assertThat(registered.expiresIn()).isPositive();
         assertThat(registered.user().email()).isEqualTo(email);
 
-        mvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + registered.accessToken()))
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + registered.accessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(registered.user().id().toString()))
                 .andExpect(jsonPath("$.email").value(email));
@@ -223,11 +238,9 @@ class AuthControllerIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andReturn();
-        AuthResponse refreshed = objectMapper.readValue(
-                result.getResponse().getContentAsString(), AuthResponse.class);
+        AuthResponse refreshed = objectMapper.readValue(result.getResponse().getContentAsString(), AuthResponse.class);
 
-        assertThat(refreshed.refreshToken())
-                .isNotEqualTo(registered.refreshToken());
+        assertThat(refreshed.refreshToken()).isNotEqualTo(registered.refreshToken());
 
         mvc.perform(post("/api/v1/auth/refresh")
                         .header("X-Forwarded-For", ip)
@@ -300,7 +313,8 @@ class AuthControllerIT {
     @Tag("auth-inactive-account.AC-01")
     @Tag("auth-inactive-account.AV-01")
     @Tag("auth-inactive-account.AV-02")
-    @DisplayName("login com a senha correta de conta SUSPENDED/DELETED → 401 INVALID_CREDENTIALS, mesma mensagem da senha errada")
+    @DisplayName(
+            "login com a senha correta de conta SUSPENDED/DELETED → 401 INVALID_CREDENTIALS, mesma mensagem da senha errada")
     void loginInactiveAccountDoesNotAuthenticate() throws Exception {
         for (String status : List.of("SUSPENDED", "DELETED")) {
             String email = newEmail();
@@ -372,8 +386,7 @@ class AuthControllerIT {
         AuthResponse registered = register(email, newIp());
         setStatus(email, status);
 
-        mvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + registered.accessToken()))
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + registered.accessToken()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("INVALID_TOKEN"));
     }
@@ -402,8 +415,7 @@ class AuthControllerIT {
         String email = newEmail();
         AuthResponse registered = register(email, newIp());
 
-        mvc.perform(get("/api/v1/auth/me")
-                        .header("Authorization", "Bearer " + registered.accessToken()))
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + registered.accessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.name").exists())
@@ -416,8 +428,7 @@ class AuthControllerIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andReturn();
-        AuthResponse refreshed = objectMapper.readValue(
-                result.getResponse().getContentAsString(), AuthResponse.class);
+        AuthResponse refreshed = objectMapper.readValue(result.getResponse().getContentAsString(), AuthResponse.class);
         assertThat(refreshed.refreshToken()).isNotEqualTo(registered.refreshToken());
     }
 }

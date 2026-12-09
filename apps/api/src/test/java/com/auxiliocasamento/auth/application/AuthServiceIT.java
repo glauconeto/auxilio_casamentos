@@ -1,11 +1,16 @@
 package com.auxiliocasamento.auth.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
 import com.auxiliocasamento.auth.dto.AuthResponse;
 import com.auxiliocasamento.auth.dto.LoginRequest;
 import com.auxiliocasamento.auth.dto.RegisterRequest;
 import com.auxiliocasamento.auth.dto.UserSummaryResponse;
 import com.auxiliocasamento.shared.api.ApiException;
 import com.auxiliocasamento.users.api.UserAuthApi;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -13,12 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.catchThrowable;
 
 /**
  * Fluxo real de autenticação contra o ambiente do Docker Compose
@@ -66,8 +65,8 @@ class AuthServiceIT {
         String email = newEmail();
         String ip = newIp();
 
-        AuthResponse registered = authService.register(
-                new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), ip, UA);
+        AuthResponse registered =
+                authService.register(new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), ip, UA);
 
         UUID userId = jwtService.getUserId(registered.accessToken());
         assertThat(registered.user()).isEqualTo(new UserSummaryResponse(userId, "Ana Silva", email));
@@ -87,9 +86,10 @@ class AuthServiceIT {
         String email = newEmail();
         authService.register(new RegisterRequest(email, "Ana", "senha-secreta-1"), newIp(), UA);
 
-        assertThatThrownBy(() -> authService.register(
-                new RegisterRequest(email, "Outra", "senha-secreta-2"), newIp(), UA))
-                .isInstanceOfSatisfying(EmailAlreadyInUseException.class,
+        assertThatThrownBy(
+                        () -> authService.register(new RegisterRequest(email, "Outra", "senha-secreta-2"), newIp(), UA))
+                .isInstanceOfSatisfying(
+                        EmailAlreadyInUseException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("EMAIL_ALREADY_IN_USE"));
     }
 
@@ -102,10 +102,10 @@ class AuthServiceIT {
         String ip = newIp();
         authService.register(new RegisterRequest(email, "Ana", "senha-secreta-1"), ip, UA);
 
-        Throwable wrongPassword = catchThrowable(() ->
-                authService.login(new LoginRequest(email, "senha-errada-99"), ip, UA));
-        Throwable unknownEmail = catchThrowable(() ->
-                authService.login(new LoginRequest(newEmail(), "qualquer-senha"), ip, UA));
+        Throwable wrongPassword =
+                catchThrowable(() -> authService.login(new LoginRequest(email, "senha-errada-99"), ip, UA));
+        Throwable unknownEmail =
+                catchThrowable(() -> authService.login(new LoginRequest(newEmail(), "qualquer-senha"), ip, UA));
 
         assertThat(wrongPassword).isInstanceOf(InvalidCredentialsException.class);
         assertThat(unknownEmail).isInstanceOf(InvalidCredentialsException.class);
@@ -121,11 +121,11 @@ class AuthServiceIT {
         LoginRequest target = new LoginRequest(newEmail(), "senha1234"); // e-mail inexistente: sem bcrypt
 
         for (int attempt = 0; attempt < 10; attempt++) {
-            assertThatThrownBy(() -> authService.login(target, ip, UA))
-                    .isInstanceOf(InvalidCredentialsException.class);
+            assertThatThrownBy(() -> authService.login(target, ip, UA)).isInstanceOf(InvalidCredentialsException.class);
         }
         assertThatThrownBy(() -> authService.login(target, ip, UA))
-                .isInstanceOfSatisfying(RateLimitExceededException.class,
+                .isInstanceOfSatisfying(
+                        RateLimitExceededException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo("RATE_LIMITED"));
     }
 
@@ -137,8 +137,8 @@ class AuthServiceIT {
     @DisplayName("refresh rotaciona; reutilizar o token antigo → 401")
     void refreshRotatesWithoutReuse() {
         String ip = newIp();
-        AuthResponse registered = authService.register(
-                new RegisterRequest(newEmail(), "Ana", "senha-secreta-1"), ip, UA);
+        AuthResponse registered =
+                authService.register(new RegisterRequest(newEmail(), "Ana", "senha-secreta-1"), ip, UA);
 
         AuthResponse refreshed = authService.refresh(registered.refreshToken(), ip, UA);
         assertThat(refreshed.refreshToken()).isNotEqualTo(registered.refreshToken());
@@ -156,8 +156,8 @@ class AuthServiceIT {
     @DisplayName("logout revoga o refresh token (e é idempotente)")
     void logoutRevokes() {
         String ip = newIp();
-        AuthResponse registered = authService.register(
-                new RegisterRequest(newEmail(), "Ana", "senha-secreta-1"), ip, UA);
+        AuthResponse registered =
+                authService.register(new RegisterRequest(newEmail(), "Ana", "senha-secreta-1"), ip, UA);
 
         authService.logout(registered.refreshToken());
         assertThatThrownBy(() -> authService.refresh(registered.refreshToken(), ip, UA))
@@ -174,15 +174,14 @@ class AuthServiceIT {
     @DisplayName("/auth/me devolve a identidade; token de usuário inexistente → 401")
     void me() {
         String email = newEmail();
-        AuthResponse registered = authService.register(
-                new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), newIp(), UA);
+        AuthResponse registered =
+                authService.register(new RegisterRequest(email, "Ana Silva", "senha-secreta-1"), newIp(), UA);
         UUID userId = jwtService.getUserId(registered.accessToken());
 
-        assertThat(authService.me(userId))
-                .isEqualTo(new UserSummaryResponse(userId, "Ana Silva", email));
+        assertThat(authService.me(userId)).isEqualTo(new UserSummaryResponse(userId, "Ana Silva", email));
 
         assertThatThrownBy(() -> authService.me(UUID.randomUUID()))
-                .isInstanceOfSatisfying(ApiException.class,
-                        ex -> assertThat(ex.getCode()).isEqualTo("INVALID_TOKEN"));
+                .isInstanceOfSatisfying(
+                        ApiException.class, ex -> assertThat(ex.getCode()).isEqualTo("INVALID_TOKEN"));
     }
 }

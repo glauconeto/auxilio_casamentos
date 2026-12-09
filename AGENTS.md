@@ -85,6 +85,8 @@ scripts/
   - Testes: `mvn test`
   - Rodar: `mvn spring-boot:run`
   - Package: `mvn package -DskipTests`
+  - Lint (formatação): `mvn spotless:check`; corrigir com `mvn spotless:apply`. O `mvn verify` executa testes e lint.
+- Formatação Java: **Spotless** com palantir-java-format e remoção de imports não usados. Não formatar à mão contra o formatador.
 - Dependências: adicionar no `pom.xml` com versão gerenciada pelo BOM quando possível.
 - Não commitar `target/`.
 
@@ -102,6 +104,7 @@ scripts/
   - Como teste de contrato HTTP de um endpoint, vale qualquer um dos dois.
 - Sem Testcontainers; um emulador S3 entra no Compose quando o storage for implementado.
 - Testes devem ser independentes e não depender de ordem.
+- O CI (`.github/workflows/ci.yml`) roda em todo push na `main` e em PR para a `main`: `scripts/check-docs.sh`, `shellcheck` em `scripts/`, `mvn verify` contra o Compose e o build da imagem da API. Execução vermelha não entra na `main`.
 - Usar `@SpringBootTest` com parcimônia; preferir slices (`@WebMvcTest`; `@DataJpaTest` precisa do banco do Compose, portanto é `*IT`).
 - Guia prático e ligação entre testes e critérios de aceite: [`docs/guides/testing.md`](docs/guides/testing.md) e [`docs/guides/second-brain.md`](docs/guides/second-brain.md).
 

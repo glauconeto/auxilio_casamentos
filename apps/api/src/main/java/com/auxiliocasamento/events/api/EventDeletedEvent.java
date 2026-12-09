@@ -8,5 +8,4 @@ import java.util.UUID;
  * encontra as linhas que a cascata vai apagar; efeitos fora do banco só depois
  * do commit.
  */
-public record EventDeletedEvent(UUID eventId) {
-}
+public record EventDeletedEvent(UUID eventId) {}

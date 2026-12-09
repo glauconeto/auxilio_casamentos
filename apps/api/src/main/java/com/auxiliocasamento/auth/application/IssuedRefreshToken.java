@@ -10,9 +10,4 @@ import java.util.UUID;
  * @param userId    dono do token (o AuthService usa para emitir o access token)
  * @param expiresAt instante de expiração
  */
-public record IssuedRefreshToken(
-        String token,
-        UUID userId,
-        OffsetDateTime expiresAt
-) {
-}
+public record IssuedRefreshToken(String token, UUID userId, OffsetDateTime expiresAt) {}

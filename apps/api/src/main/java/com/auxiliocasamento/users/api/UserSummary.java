@@ -7,10 +7,4 @@ import java.util.UUID;
  * (spec {@code users.md} §11). {@code active} é verdadeiro somente com status
  * {@code ACTIVE}; sem hash de senha.
  */
-public record UserSummary(
-        UUID id,
-        String email,
-        String name,
-        boolean active
-) {
-}
+public record UserSummary(UUID id, String email, String name, boolean active) {}

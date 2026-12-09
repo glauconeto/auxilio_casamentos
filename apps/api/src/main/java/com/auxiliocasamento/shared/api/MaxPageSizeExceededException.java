@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatus;
 public class MaxPageSizeExceededException extends ApiException {
 
     public MaxPageSizeExceededException() {
-        super(HttpStatus.BAD_REQUEST, "MAX_PAGE_SIZE_EXCEEDED",
-                "O tamanho máximo de página é " + PageQuery.MAX_SIZE);
+        super(HttpStatus.BAD_REQUEST, "MAX_PAGE_SIZE_EXCEEDED", "O tamanho máximo de página é " + PageQuery.MAX_SIZE);
     }
 }

@@ -1,9 +1,8 @@
 package com.auxiliocasamento.shared.config;
 
+import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import java.time.Clock;
 
 /** Relógio do sistema como bean, para cálculos de data testáveis com relógio fixo. */
 @Configuration

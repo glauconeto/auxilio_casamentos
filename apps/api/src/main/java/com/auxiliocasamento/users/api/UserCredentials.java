@@ -12,11 +12,4 @@ import java.util.UUID;
  * @param active {@code true} se o {@code status} for {@code ACTIVE} — o {@code auth}
  *               decide a partir daqui, sem conhecer a vocabulário de status do {@code users}
  */
-public record UserCredentials(
-        UUID id,
-        String email,
-        String name,
-        String passwordHash,
-        boolean active
-) {
-}
+public record UserCredentials(UUID id, String email, String name, String passwordHash, boolean active) {}

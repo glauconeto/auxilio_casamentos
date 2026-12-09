@@ -13,5 +13,4 @@ import java.util.UUID;
  *
  * @param userId identificador da conta removida
  */
-public record UserDeletedEvent(UUID userId) {
-}
+public record UserDeletedEvent(UUID userId) {}

@@ -2,10 +2,6 @@ package com.auxiliocasamento.auth.application;
 
 import com.auxiliocasamento.auth.domain.RefreshToken;
 import com.auxiliocasamento.auth.domain.RefreshTokenRepository;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -14,6 +10,9 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Emissão, rotação e revogação dos refresh tokens opacos (TTL 7 dias).
@@ -36,8 +35,7 @@ public class RefreshTokenService {
     private final Duration refreshTtl;
 
     public RefreshTokenService(
-            RefreshTokenRepository repository,
-            @Value("${app.jwt.refresh-ttl-days}") long refreshTtlDays) {
+            RefreshTokenRepository repository, @Value("${app.jwt.refresh-ttl-days}") long refreshTtlDays) {
         this.repository = repository;
         this.refreshTtl = Duration.ofDays(refreshTtlDays);
     }
@@ -47,11 +45,7 @@ public class RefreshTokenService {
     public IssuedRefreshToken issue(UUID userId, String userAgent, String ip) {
         String token = generateToken();
         RefreshToken entity = RefreshToken.issue(
-                userId,
-                sha256Hex(token),
-                OffsetDateTime.now().plus(refreshTtl),
-                userAgent,
-                ip);
+                userId, sha256Hex(token), OffsetDateTime.now().plus(refreshTtl), userAgent, ip);
         repository.save(entity);
         return new IssuedRefreshToken(token, entity.getUserId(), entity.getExpiresAt());
     }
@@ -89,8 +83,8 @@ public class RefreshTokenService {
     }
 
     private RefreshToken findValid(String token) {
-        RefreshToken existing = repository.findByTokenHash(sha256Hex(token))
-                .orElseThrow(InvalidRefreshTokenException::new);
+        RefreshToken existing =
+                repository.findByTokenHash(sha256Hex(token)).orElseThrow(InvalidRefreshTokenException::new);
         if (existing.isRevoked() || existing.isExpired()) {
             throw new InvalidRefreshTokenException();
         }

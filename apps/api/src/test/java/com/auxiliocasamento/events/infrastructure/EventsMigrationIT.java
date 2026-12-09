@@ -1,5 +1,11 @@
 package com.auxiliocasamento.events.infrastructure;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -10,13 +16,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Esquema do {@code events} após as migrações (spec {@code events.md} §2;
@@ -52,9 +51,9 @@ class EventsMigrationIT {
                 FROM pg_constraint
                 WHERE conrelid = 'public.event_members'::regclass AND contype = 'f'
                 ORDER BY 1""");
-        assertThat(foreignKeys).containsExactly(
-                Map.of("target", "events", "on_delete", "c"),
-                Map.of("target", "users", "on_delete", "c"));
+        assertThat(foreignKeys)
+                .containsExactly(
+                        Map.of("target", "events", "on_delete", "c"), Map.of("target", "users", "on_delete", "c"));
 
         String unique = jdbc.queryForObject("""
                 SELECT pg_get_constraintdef(oid) FROM pg_constraint
@@ -76,8 +75,12 @@ class EventsMigrationIT {
         String scratchUrl = url.substring(0, url.lastIndexOf('/') + 1) + database;
         jdbc.execute("CREATE DATABASE " + database);
         try {
-            Flyway.configure().dataSource(scratchUrl, username, password)
-                    .locations("classpath:db/migration").target("5").load().migrate();
+            Flyway.configure()
+                    .dataSource(scratchUrl, username, password)
+                    .locations("classpath:db/migration")
+                    .target("5")
+                    .load()
+                    .migrate();
             JdbcTemplate scratch = new JdbcTemplate(new DriverManagerDataSource(scratchUrl, username, password));
             UUID userId = scratch.queryForObject("""
                     INSERT INTO users (email, name, password_hash) VALUES ('v6@example.com', 'Ana', 'x')
@@ -85,11 +88,17 @@ class EventsMigrationIT {
             UUID eventId = scratch.queryForObject(
                     "INSERT INTO events (owner_id, title) VALUES (?, 'Casamento') RETURNING id", UUID.class, userId);
 
-            Flyway.configure().dataSource(scratchUrl, username, password)
-                    .locations("classpath:db/migration").load().migrate();
+            Flyway.configure()
+                    .dataSource(scratchUrl, username, password)
+                    .locations("classpath:db/migration")
+                    .load()
+                    .migrate();
 
             assertThat(scratch.queryForObject(
-                    "SELECT role FROM event_members WHERE event_id = ? AND user_id = ?", String.class, eventId, userId))
+                            "SELECT role FROM event_members WHERE event_id = ? AND user_id = ?",
+                            String.class,
+                            eventId,
+                            userId))
                     .isEqualTo("OWNER");
         } finally {
             jdbc.execute("DROP DATABASE IF EXISTS " + database + " WITH (FORCE)");
@@ -103,12 +112,15 @@ class EventsMigrationIT {
     void memberRoleCheckAndJoinedAt() {
         UUID userId = jdbc.queryForObject(
                 "INSERT INTO users (email, name, password_hash) VALUES (?, 'Ana', 'x') RETURNING id",
-                UUID.class, "v7-" + UUID.randomUUID() + "@example.com");
+                UUID.class,
+                "v7-" + UUID.randomUUID() + "@example.com");
         UUID eventId = jdbc.queryForObject(
                 "INSERT INTO events (owner_id, title) VALUES (?, 'Casamento') RETURNING id", UUID.class, userId);
         try {
             assertThatThrownBy(() -> jdbc.update(
-                    "INSERT INTO event_members (event_id, user_id, role) VALUES (?, ?, 'VENDOR')", eventId, userId))
+                            "INSERT INTO event_members (event_id, user_id, role) VALUES (?, ?, 'VENDOR')",
+                            eventId,
+                            userId))
                     .isInstanceOf(DataAccessException.class);
 
             List<String> columns = jdbc.queryForList("""
