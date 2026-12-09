@@ -4,7 +4,10 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [events-members](features/open/events-members.md)
+Sem feature aberta. Próximo trabalho conhecido:
+
+1. CI e lint da Fase 0 (divergência `sem-ci`)
+2. Convidados e RSVP público: [guests](specs/guests.md)
 
 ## Áreas
 
@@ -24,7 +27,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [events-members](features/open/events-members.md)
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
@@ -34,7 +37,6 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | users-revalidar-status | `status` e `emailVerified` ficam no `UserResponse`, a revalidar depois que o módulo `users` for finalizado | users §3 | revisão final de `users` |
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |
 | modulos-ciclo | `events` consome APIs de módulos que dependem dele: ciclo provável (inferido das specs) | events §5; vendors §6 | feature do dashboard de `events` |
-| events-posse | Indefinido: rota e regras da transferência de titularidade; remover ou rebaixar `OWNER` não titular; erro ao rebaixar o titular | events §4, §5 | feature de membros de `events` |
 | events-public-api | Sem `EventPublicApi` (`isMember`, `getWeddingDate`) | events §9 | primeiro módulo que a consumir |
 | eventos-nao-declarados | `notifications` espera `BudgetAlertEvent`, que `budget` não declara | notifications §4 | primeira feature de `notifications` |
 | welcome-segredo | `UserRegisteredEvent` carrega `passwordHash`: o `WELCOME` exige listener síncrono ou evento sem segredo | shared §12; notifications §4 | primeira feature de `notifications` |

@@ -1,6 +1,6 @@
 # Feature: Casal como membros do evento (papel único e convite por link)
 
-> Estado: pronta
+> Estado: entregue em 2026-12-09
 > Tipo: feature
 > Módulos: events, users, auth
 
@@ -96,24 +96,33 @@ Aprovado pelo responsável pelo projeto em 2026-12-09
 4. Testes com tags; retaguear ou remover os testes do `events-core` revogados.
 5. Suíte completa no contêiner Maven contra o Compose; registro de entrega.
 
-## Retomada
-
-- Branch: main
-- Último commit: contrato aplicado nas specs (`docs(spec): ... (feature events-members)`)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: migração V7
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `mvn -f apps/api/pom.xml test`
-- Resultado: Tests run: <N maior que zero>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha ou PR>
-- Migrações criadas: <arquivos ou nenhuma>
-- Cenários `manual:` executados (desta feature e os não revogados de delivered/): <resultado ou não há>
+- Data: 2026-12-09
+- Comando: `docker run --rm --network host -v apps/api:/workspace -v ~/.m2:/root/.m2 -w /workspace maven:3.9-eclipse-temurin-21 mvn -B test`, com `postgres` e `redis` do Compose de pé (o mesmo `mvn -f apps/api/pom.xml test`, no contêiner Maven)
+- Resultado: Tests run: 175, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS)
+- Commit ou PR verificado: `842f98e0326881bc600497a01b2420d4cf570891` (`feat(events): invite links, member list and leaving the event (feature events-members)`), branch `main`, árvore de trabalho limpa
+- Filtro por critério: o mesmo comando com `-Dgroups='events-members.AC-01|events-members.AC-02|events-members.AC-03|events-members.AC-04|events-members.AC-05|events-members.AC-06|events-members.AC-07|events-members.AC-08|events-members.AC-09|events-members.AC-10|events-members.AC-11|events-members.AC-12|events-members.AC-13|events-members.AC-14|events-members.AC-15|events-members.AC-16|events-members.AC-17|events-members.AV-01|events-members.AV-02|events-members.AV-03|events-members.AV-04|events-members.AV-05|events-members.AV-06|events-members.AV-07|events-members.AV-08|events-members.AV-09|events-members.AV-10|events-members.AV-11|events-members.AV-12|events-members.AV-13|events-members.AV-14|events-members.AV-15|events-members.AV-16|events-members.AV-17|events-members.AV-18|events-members.AV-19|events-members.AV-20|events-members.AV-21|events-members.AV-22|events-members.AV-23'` no mesmo commit: Tests run: 23, Failures: 0, Errors: 0, Skipped: 0; os 40 IDs têm teste
+- Migrações criadas: `V7__events_members.sql` — apaga membros com papel diferente de `OWNER`, `CHECK (role = 'OWNER')`, `invited_at` → `joined_at` e a tabela `event_invites` (um convite pendente por evento, hash do token único, FKs em cascata); aplicada pelo Flyway na suíte e provada pelo catálogo e pelo `CHECK` (`EventsMigrationIT`)
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): esta feature não tem; `api-docs-exposure.AV-06` executado na stack completa reconstruída no commit verificado: `curl /v3/api-docs` → 200 com `SPRINGDOC_ENABLED=true` no `.env`, com as cinco rotas novas no documento; 404 sem a variável (`.env` restaurado)
+- Teste de sistema adicional na stack completa reconstruída: Ana gera convite → 201; Bia abre a prévia → 200 com `eventTitle`, `weddingDate`, `invitedBy` e `expiresAt` 7 dias à frente; Bia aceita → 200 com o evento; `GET /members` → Ana `owner: true` e Bia `owner: false`; novo convite → 409 `EVENT_FULL`; `DELETE /events/{id}` por Bia → 403 `NOT_EVENT_OWNER`; Ana sai → 204; Bia sai → 409 `LAST_MEMBER`; `GET` de Ana → 404 `EVENT_NOT_FOUND`; `DELETE /events/{id}` por Bia, agora titular → 204; prévia sem token → 401
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | <resultado> | <tag> |
+| AC-01 | verde | `EventsMigrationIT` (`events-members.AC-01`) |
+| AC-02 | verde | `EventMembersIT` (`events-members.AC-02`) |
+| AC-03 | verde | `EventMembersIT` (`events-members.AC-03`) |
+| AC-04 | verde | `EventMembersIT` (`events-members.AC-04`) |
+| AC-05 | verde | `EventMembersIT` (`events-members.AC-05`) |
+| AC-06 | verde | `EventMembersIT` (`events-members.AC-06`) |
+| AC-07 | verde | `EventMembersIT` (`events-members.AC-07`) |
+| AC-08 | verde | `EventMembersIT` (`events-members.AC-08`) |
+| AC-09 | verde | `EventMembersIT` (`events-members.AC-09`) |
+| AC-10 | verde | `EventMembersIT` (`events-members.AC-10`) |
+| AC-11 | verde | `EventMembersIT` (`events-members.AC-11`) |
+| AC-12 | verde | `EventMembersIT` (`events-members.AC-12`) |
+| AC-13 | verde | `EventMembersIT` (`events-members.AC-13`) |
+| AC-14 | verde | `EventMembersIT` (`events-members.AC-14`) |
+| AC-15 | verde | `EventMembersIT` (`events-members.AC-15`) |
+| AC-16 | verde | `EventMembersIT` (`events-members.AC-16`) |
+| AC-17 | verde | `ApplicationModulesTest` (`events-members.AC-17`) |
