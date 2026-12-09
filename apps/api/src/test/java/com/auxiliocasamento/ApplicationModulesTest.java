@@ -46,4 +46,16 @@ class ApplicationModulesTest {
         ApplicationModule users = modules.getModuleByName("users").orElseThrow();
         assertThat(users.getDependencies(modules).containsModuleNamed("auth")).isFalse();
     }
+
+    @Test
+    @Tag("events-core.AC-19")
+    @Tag("events-core.AV-28")
+    @DisplayName("com o módulo events, a verificação passa e o users não depende do events")
+    void usersDoesNotDependOnEvents() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule users = modules.getModuleByName("users").orElseThrow();
+        assertThat(users.getDependencies(modules).containsModuleNamed("events")).isFalse();
+    }
 }
