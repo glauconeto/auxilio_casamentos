@@ -47,7 +47,7 @@ class JwtServiceTest {
     @Test
     @Tag("auth-core.AC-23")
     @Tag("auth-core.AV-44")
-    @DisplayName("expira em 15 minutos (600 s) — config padrão")
+    @DisplayName("expira em 15 minutos (900 s) — config padrão")
     void expiresIn() {
         assertThat(jwtService.getExpiresInSeconds()).isEqualTo(15 * 60);
         assertThat(jwtService.getAccessTtl()).hasSeconds(15 * 60);

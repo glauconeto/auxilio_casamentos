@@ -62,7 +62,6 @@ Nenhuma feature aberta.
 | openapi-anotacoes | DTOs sem `@Schema`; 429 do registro sem `@ApiResponse` | api §12 | próxima feature de `auth` |
 | prototipo-ux | Prototipar o dashboard e o fluxo de RSVP para validar a experiência | DOCUMENTACAO §14 | antes do front-end |
 | jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |
-| jwt-displayname | `@DisplayName` diz "15 minutos (600 s)"; 15 minutos são 900 s | `JwtServiceTest` | correção direta |
 | sem-ci | Não há CI nem lint: suíte e `check-docs.sh` são manuais | DOCUMENTACAO §14 | features da Fase 0 |
 | infra-futura | Provedor de cloud, de object storage e CDN indefinidos | DOCUMENTACAO §13, §17 | antes de sair do servidor doméstico |
 | residuos | `docs/arquitetura.png` mostra Vue 3 e worker separado, contra ADR-001 e ADR-003 | o próprio arquivo | limpeza direta |
