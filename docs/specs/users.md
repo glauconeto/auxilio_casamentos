@@ -118,7 +118,7 @@ Base: `/api/v1/users`
 - Cascata: os refresh tokens (`auth.md` §3) e as participações em eventos (`event_members`) são removidos junto com a conta; as demais referências ao usuário seguem a regra de chave estrangeira declarada na spec do módulo dono
 
 ### `GET /users/:id`
-- Retorna apenas `name` e `avatarUrl` (sem e-mail). Usado para exibir colaboradores em um evento.
+- Retorna apenas `name` e `avatarUrl` (sem e-mail). Usado para exibir os membros de um evento.
 - **200 OK**: `{ id, name, avatarUrl }`
 - **404**: usuário não encontrado
 
@@ -200,5 +200,5 @@ O e-mail já cadastrado (409) é tratado pelo `auth` (`EmailAlreadyInUseExceptio
 - **API pública**:
   - `UserAuthApi` (`users/api`) — credenciais/identidade para o `auth` (`existsByEmail`, `findByEmail`, `findById`), com as projeções `UserCredentials` (id, e-mail, nome, hash da senha e `active`) e `UserSummary` (identidade e `active`, sem hash, para `/auth/me` e refresh); `active` é verdadeiro somente com status `ACTIVE`;
   - porta de titularidade de eventos (`EventOwnershipQuery`, `users/api`, método `isOwner(UUID)`), declarada pelo `users` e implementada pelo `events`; ausência de implementação significa que ninguém é titular (§5, regra 3);
-  - `UserPublicApi` (nome/avatar para `events`/`tasks`), introduzida quando esses módulos precisarem.
+  - `UserPublicApi` (`users/api`, método `findProfiles(Collection<UUID>)`): nome e avatar em lote, com a projeção `UserProfile` (id, nome e `avatarUrl`, sem e-mail), para `events` e `tasks`; ids sem conta ficam fora do resultado.
 - **Não depende de nenhum módulo de negócio**: o `users` não importa tipos do `auth` — por isso o evento é declarado aqui (ver §6) e o usuário autenticado vem do `AuthenticatedUser`, do `shared` (`shared.md` §13, ADR-007) — nem chama o `events` (§5, regra 3).

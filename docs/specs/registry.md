@@ -148,16 +148,16 @@ record PublicRegistryItemResponse(
 
 Base: `/api/v1`
 
-### Autenticados (casal/assessor)
+### Autenticados (casal)
 
-| Método | Path | Papel mínimo | Descrição |
+| Método | Path | Acesso | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/registry` | `COLLABORATOR` | Lista os itens, com reservas (paginado) |
-| `POST`   | `/events/:id/registry` | `OWNER` | Cria item |
-| `PATCH`  | `/events/:id/registry/:itemId` | `OWNER` | Atualiza item |
-| `DELETE` | `/events/:id/registry/:itemId` | `OWNER` | Remove item |
-| `POST`   | `/events/:id/registry/public-link` | `OWNER` | Gera/renova link público |
-| `DELETE` | `/events/:id/registry/public-link` | `OWNER` | Revoga link público |
+| `GET`    | `/events/:id/registry` | membro | Lista os itens, com reservas (paginado) |
+| `POST`   | `/events/:id/registry` | membro | Cria item |
+| `PATCH`  | `/events/:id/registry/:itemId` | membro | Atualiza item |
+| `DELETE` | `/events/:id/registry/:itemId` | membro | Remove item |
+| `POST`   | `/events/:id/registry/public-link` | membro | Gera/renova link público |
+| `DELETE` | `/events/:id/registry/public-link` | membro | Revoga link público |
 
 ### Públicos (convidados, sem autenticação)
 

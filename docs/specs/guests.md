@@ -170,16 +170,16 @@ Base: `/api/v1`
 
 ### Convidados
 
-| Método | Path | Auth | Papel mínimo | Descrição |
+| Método | Path | Auth | Acesso | Descrição |
 |--------|------|------|-------------|-----------|
-| `GET`    | `/events/:id/guests` | ✅ | `COLLABORATOR` | Lista com filtros (paginado) |
-| `POST`   | `/events/:id/guests` | ✅ | `ASSESSOR` | Cadastra convidado |
-| `GET`    | `/events/:id/guests/metrics` | ✅ | `COLLABORATOR` | Métricas agregadas |
-| `POST`   | `/events/:id/guests/import` | ✅ | `ASSESSOR` | Importa CSV/XLSX |
-| `GET`    | `/events/:id/guests/export` | ✅ | `ASSESSOR` | Exporta CSV |
-| `PATCH`  | `/guests/:guestId` | ✅ | `ASSESSOR` | Atualiza convidado |
-| `DELETE` | `/guests/:guestId` | ✅ | `ASSESSOR` | Remove convidado |
-| `POST`   | `/guests/:guestId/invite` | ✅ | `ASSESSOR` | Gera/envia link de RSVP |
+| `GET`    | `/events/:id/guests` | ✅ | membro | Lista com filtros (paginado) |
+| `POST`   | `/events/:id/guests` | ✅ | membro | Cadastra convidado |
+| `GET`    | `/events/:id/guests/metrics` | ✅ | membro | Métricas agregadas |
+| `POST`   | `/events/:id/guests/import` | ✅ | membro | Importa CSV/XLSX |
+| `GET`    | `/events/:id/guests/export` | ✅ | membro | Exporta CSV |
+| `PATCH`  | `/guests/:guestId` | ✅ | membro | Atualiza convidado |
+| `DELETE` | `/guests/:guestId` | ✅ | membro | Remove convidado |
+| `POST`   | `/guests/:guestId/invite` | ✅ | membro | Gera/envia link de RSVP |
 
 ### RSVP (público)
 
@@ -190,12 +190,12 @@ Base: `/api/v1`
 
 ### Grupos
 
-| Método | Path | Auth | Papel mínimo | Descrição |
+| Método | Path | Auth | Acesso | Descrição |
 |--------|------|------|-------------|-----------|
-| `GET`    | `/events/:id/guest-groups` | ✅ | `COLLABORATOR` | Lista grupos (array) |
-| `POST`   | `/events/:id/guest-groups` | ✅ | `ASSESSOR` | Cria grupo |
-| `PATCH`  | `/events/:id/guest-groups/:groupId` | ✅ | `ASSESSOR` | Renomeia grupo |
-| `DELETE` | `/events/:id/guest-groups/:groupId` | ✅ | `ASSESSOR` | Remove grupo (desvincula convidados) |
+| `GET`    | `/events/:id/guest-groups` | ✅ | membro | Lista grupos (array) |
+| `POST`   | `/events/:id/guest-groups` | ✅ | membro | Cria grupo |
+| `PATCH`  | `/events/:id/guest-groups/:groupId` | ✅ | membro | Renomeia grupo |
+| `DELETE` | `/events/:id/guest-groups/:groupId` | ✅ | membro | Remove grupo (desvincula convidados) |
 
 #### Parâmetros de filtro em `GET /events/:id/guests`
 Paginação conforme `api.md` §4.

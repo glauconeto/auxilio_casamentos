@@ -120,16 +120,16 @@ record TaskMetricsResponse(
 
 Base: `/api/v1`
 
-| Método | Path | Papel mínimo | Descrição |
+| Método | Path | Acesso | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/tasks` | `COLLABORATOR` | Lista tarefas com filtros (paginado) |
-| `POST`   | `/events/:id/tasks` | `ASSESSOR` | Cria tarefa |
-| `GET`    | `/events/:id/tasks/:taskId` | `COLLABORATOR` | Detalhe da tarefa |
-| `PATCH`  | `/events/:id/tasks/:taskId` | `COLLABORATOR`* | Atualiza tarefa |
-| `DELETE` | `/events/:id/tasks/:taskId` | `ASSESSOR` | Remove tarefa |
-| `GET`    | `/events/:id/tasks/metrics` | `COLLABORATOR` | Métricas |
+| `GET`    | `/events/:id/tasks` | membro | Lista tarefas com filtros (paginado) |
+| `POST`   | `/events/:id/tasks` | membro | Cria tarefa |
+| `GET`    | `/events/:id/tasks/:taskId` | membro | Detalhe da tarefa |
+| `PATCH`  | `/events/:id/tasks/:taskId` | membro | Atualiza tarefa |
+| `DELETE` | `/events/:id/tasks/:taskId` | membro | Remove tarefa |
+| `GET`    | `/events/:id/tasks/metrics` | membro | Métricas |
 
-> *`COLLABORATOR` pode atualizar apenas o `status` de tarefas atribuídas a si. Atualizar outros campos requer `ASSESSOR`.
+> Membro do evento é quem tem participação em `event_members` (`events.md` §5); todo membro tem o mesmo acesso às tarefas.
 
 #### Parâmetros de filtro em `GET /events/:id/tasks`
 Paginação conforme `api.md` §4.
@@ -146,10 +146,10 @@ Paginação conforme `api.md` §4.
 
 ## 5. Regras de negócio
 
-1. `assigneeId` deve ser um membro ativo do evento. Validado via `EventPublicApi.isMember()`.
+1. `assigneeId` deve ser um membro do evento (participação em `event_members`). Validado via `EventPublicApi.isMember()`.
 2. **Overdue**: tarefa com `due_date < today` e `status` ≠ `DONE`/`CANCELLED`. Calculado no service, não persistido.
-3. **`COLLABORATOR`**: pode alterar apenas `status` em tarefas onde `assignee_id = currentUserId`. Qualquer outro campo exige `ASSESSOR`.
-4. Tarefa `DONE` não pode ser editada (exceto para reabrir com `ASSESSOR`).
+3. Todo membro do evento altera qualquer campo de qualquer tarefa do evento.
+4. Tarefa `DONE` não pode ser editada, exceto para reabri-la.
 5. Ao deletar uma tarefa, não há cascata (tarefa é de registro; não vincula outros dados).
 6. `created_by` é preenchido automaticamente com o `userId` autenticado.
 
@@ -200,7 +200,6 @@ com.auxiliocasamento.tasks/
 |--------|----------|------|
 | `TaskNotFoundException` | Tarefa não encontrada | 404 |
 | `AssigneeNotMemberException` | Responsável não é membro do evento | 422 |
-| `InsufficientPermissionToEditTaskException` | Collaborator tentando editar campo restrito | 403 |
 
 ---
 
@@ -209,5 +208,5 @@ com.auxiliocasamento.tasks/
 | Tipo | Cobertura mínima |
 |------|-----------------|
 | `TaskServiceTest` | CRUD, cálculo de overdue, regra de collaborator |
-| `TaskControllerIT` | Contrato HTTP + autorização por papel |
+| `TaskControllerIT` | Contrato HTTP + autorização por participação no evento |
 | Módulo | `ApplicationModules.verify()` |

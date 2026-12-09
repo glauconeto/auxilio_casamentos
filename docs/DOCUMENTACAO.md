@@ -15,7 +15,7 @@ O problema que resolve: casamentos exigem coordenação de muitas frentes (convi
 
 - Reduzir o esforço operacional do casal e de assessores durante o planejamento.
 - Dar visibilidade em tempo real do orçamento, convidados e cronograma.
-- Permitir colaboração (casal, padrinhos, assessores) com permissões adequadas.
+- Permitir que o casal organize o casamento junto, com acesso compartilhado ao evento.
 - Funcionar bem em mobile (uso em campo, no dia do evento).
 
 ### 1.2 Não-escopo (v1)
@@ -30,11 +30,10 @@ O problema que resolve: casamentos exigem coordenação de muitas frentes (convi
 
 | Persona | Descrição | Permissões principais |
 |---|---|---|
-| **Casal (owner)** | Noivos, donos do evento | Tudo: CRUD completo, convites, financeiro |
-| **Assessor/Planner** | Profissional contratado | Gestão de convidados, evento, fornecedores; leitura de financeiro |
-| **Padrinho/Madrinha** | Apoio operacional | Leitura + confirmação de tarefas atribuídas |
+| **Casal (owner)** | Noivos; até duas pessoas por evento, que entram por convite de link | Tudo: CRUD completo, convites, financeiro; apagar o evento é só do titular |
 | **Convidado** | Acesso via link público | RSVP, lista de desejos (visualização/compra) |
-| **Fornecedor** | Acesso limitado | Visualizar seus próprios contratos/pagamentos |
+
+Assessor/planner, padrinhos e fornecedores não têm acesso próprio no MVP: eles voltam como papéis quando houver fluxo para eles ([ADR-010](adr/ADR-010-papel-unico-no-mvp.md)).
 
 ---
 
@@ -89,7 +88,7 @@ Informações práticas e rápidas em uma única tela:
 
 ## 4. Requisitos Funcionais (resumo)
 
-- RF01 Cadastro e autenticação de usuários (casal e colaboradores).
+- RF01 Cadastro e autenticação de usuários (o casal).
 - RF02 Criação e gestão de um ou mais eventos (casamentos) por conta.
 - RF03 Dashboard com métricas agregadas em tempo real.
 - RF04 CRUD de convidados com importação/exportação.
@@ -107,7 +106,7 @@ Informações práticas e rápidas em uma única tela:
 
 - **Performance**: dashboard < 2s; APIs p95 < 300ms.
 - **Disponibilidade**: 99.5% (fase inicial).
-- **Segurança**: autenticação robusta, autorização por papel, dados sensíveis criptografados em repouso, LGPD.
+- **Segurança**: autenticação robusta, autorização por participação no evento, dados sensíveis criptografados em repouso, LGPD.
 - **Escalabilidade**: horizontal via containers; banco com réplicas de leitura quando necessário.
 - **Acessibilidade**: WCAG 2.1 AA no front.
 - **Observabilidade**: logs estruturados, métricas, tracing distribuído.
@@ -165,7 +164,7 @@ Convenções que valem para toda a API (base path, autenticação, envelope, pag
 1. Cadastro → criação de conta.
 2. Criação do evento (nome, data, locais).
 3. Wizard inicial: orçamento total, categorias sugeridas, importação de convidados.
-4. Convite de colaboradores (assessor/padrinhos).
+4. Convite do(a) parceiro(a) por link, que precisa ser aceito.
 
 ### 10.2 RSVP público
 1. Casal gera link tokenizado.
@@ -187,7 +186,7 @@ Convenções que valem para toda a API (base path, autenticação, envelope, pag
 ## 11. Segurança e Privacidade (LGPD)
 
 - Consentimento explícito no cadastro; política de privacidade.
-- Dados de convidados (contato) tratados como dados pessoais: acesso restrito ao casal/assessor.
+- Dados de convidados (contato) tratados como dados pessoais: acesso restrito ao casal.
 - Links públicos (RSVP/lista) usam tokens não previsíveis (UUID v4/opaque) com expiração opcional.
 - Criptografia em trânsito (TLS) e em repouso (DB + storage).
 - Exclusão de conta e exportação de dados (direitos do titular).
@@ -295,6 +294,7 @@ Decisões já fechadas ficam com os respectivos donos:
 | Back-end em Spring Boot + Spring Modulith (Java) | [ADR-001](adr/ADR-001-monolito-modular.md), [AGENTS.md](../AGENTS.md) §3 |
 | Monorepo (repos separados só fariam sentido se os módulos virassem microsserviços com times distintos) | [ADR-002](adr/ADR-002-monorepo.md) |
 | Front-end em React 18 + Vite + TypeScript, com shadcn/ui e Framer Motion | [ADR-003](adr/ADR-003-react-frontend.md) |
+| Papel único no MVP: o casal como membros do evento, com convite por link | [ADR-010](adr/ADR-010-papel-unico-no-mvp.md) |
 | Mensageria: v1 sem broker (eventos síncronos); RabbitMQ quando o envio precisar ser assíncrono | [ADR-009](adr/ADR-009-mensageria-adiada.md) |
 | Autenticação própria (Spring Security + JWT access + refresh opaco) | [ADR-005](adr/ADR-005-auth-proprio.md) |
 | Hospedagem e PostgreSQL iniciais self-hosted em servidor doméstico, via Docker Compose | [ADR-006](adr/ADR-006-hosting-self-hosted.md) |

@@ -150,7 +150,11 @@ Códigos `SNAKE_UPPER_CASE` retornados em `error.code`. Lista não exaustiva —
 | `COMPANIONS_EXCEEDED` | 422 | `guests` |
 | `ACCOUNT_OWNS_EVENTS` | 409 | `users` |
 | `EVENT_NOT_FOUND` | 404 | `events` |
-| `INSUFFICIENT_ROLE` | 403 | `events` |
+| `NOT_EVENT_OWNER` | 403 | `events` |
+| `INVITE_NOT_FOUND` | 404 | `events` |
+| `ALREADY_MEMBER` | 409 | `events` |
+| `EVENT_FULL` | 409 | `events` |
+| `LAST_MEMBER` | 409 | `events` |
 | `BUDGET_CATEGORY_HAS_EXPENSES` | 409 | `budget` |
 
 ---

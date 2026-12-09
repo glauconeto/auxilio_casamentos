@@ -23,11 +23,10 @@ Este módulo **não** gerencia dados de perfil além do básico de autenticaçã
 
 | Role | Descrição |
 |---|---|
-| `OWNER` | Casal — dono do evento; acesso total |
-| `ASSESSOR` | Assessor/planner contratado; gestão de convidados, evento, fornecedores; leitura de financeiro |
-| `COLLABORATOR` | Padrinho/madrinha; leitura + confirmação de tarefas atribuídas |
+| `OWNER` | Casal — membro do evento; acesso total (no máximo dois por evento, `events.md` §5) |
 | `GUEST` | Acesso via link público (RSVP, lista de desejos); sem autenticação obrigatória |
-| `VENDOR` | Fornecedor; visualização dos próprios contratos/pagamentos |
+
+Não há papéis intermediários (assessor, padrinhos, fornecedores): ADR-010.
 
 > O papel é vinculado ao `EventMember` (módulo `events`), não ao `User` diretamente. Um mesmo usuário pode ter papéis diferentes em eventos distintos.
 

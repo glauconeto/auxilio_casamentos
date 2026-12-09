@@ -9,7 +9,6 @@
 
 - CRUD de fornecedores por evento (buffet, decoração, foto/vídeo, música, etc.).
 - Contratos vinculados a fornecedores (valor, datas, status).
-- Visibilidade de pagamentos ao fornecedor (view limitada — acesso via papel `VENDOR`).
 
 ---
 
@@ -158,13 +157,13 @@ Base: `/api/v1`
 
 ### Fornecedores
 
-| Método | Path | Papel mínimo | Descrição |
+| Método | Path | Acesso | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/vendors` | `COLLABORATOR` | Lista fornecedores do evento (paginado) |
-| `POST`   | `/events/:id/vendors` | `ASSESSOR` | Cadastra fornecedor |
-| `GET`    | `/events/:id/vendors/:vendorId` | `COLLABORATOR` | Detalhe do fornecedor |
-| `PATCH`  | `/events/:id/vendors/:vendorId` | `ASSESSOR` | Atualiza fornecedor |
-| `DELETE` | `/events/:id/vendors/:vendorId` | `OWNER` | Remove fornecedor |
+| `GET`    | `/events/:id/vendors` | membro | Lista fornecedores do evento (paginado) |
+| `POST`   | `/events/:id/vendors` | membro | Cadastra fornecedor |
+| `GET`    | `/events/:id/vendors/:vendorId` | membro | Detalhe do fornecedor |
+| `PATCH`  | `/events/:id/vendors/:vendorId` | membro | Atualiza fornecedor |
+| `DELETE` | `/events/:id/vendors/:vendorId` | membro | Remove fornecedor |
 
 #### Parâmetros de filtro em `GET /events/:id/vendors`
 Paginação conforme `api.md` §4.
@@ -176,13 +175,13 @@ Paginação conforme `api.md` §4.
 
 ### Contratos
 
-| Método | Path | Papel mínimo | Descrição |
+| Método | Path | Acesso | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/vendors/:vendorId/contracts` | `COLLABORATOR` | Lista contratos do fornecedor (array) |
-| `POST`   | `/vendors/:vendorId/contracts` | `ASSESSOR` | Cria contrato |
-| `GET`    | `/vendors/:vendorId/contracts/:contractId` | `COLLABORATOR` | Detalhe do contrato |
-| `PATCH`  | `/vendors/:vendorId/contracts/:contractId` | `ASSESSOR` | Atualiza contrato |
-| `DELETE` | `/vendors/:vendorId/contracts/:contractId` | `OWNER` | Remove contrato |
+| `GET`    | `/vendors/:vendorId/contracts` | membro | Lista contratos do fornecedor (array) |
+| `POST`   | `/vendors/:vendorId/contracts` | membro | Cria contrato |
+| `GET`    | `/vendors/:vendorId/contracts/:contractId` | membro | Detalhe do contrato |
+| `PATCH`  | `/vendors/:vendorId/contracts/:contractId` | membro | Atualiza contrato |
+| `DELETE` | `/vendors/:vendorId/contracts/:contractId` | membro | Remove contrato |
 
 ---
 
@@ -194,7 +193,7 @@ Paginação conforme `api.md` §4.
 4. `fileUrl` aponta para um arquivo no storage. O upload do arquivo é responsabilidade do módulo `shared` (interface de storage, `shared.md` §4).
 5. `dueDate` próxima (≤ 7 dias) gera um alerta no dashboard.
 6. Ao deletar um fornecedor, contratos vinculados são removidos em cascata (soft-delete a considerar posteriormente).
-7. Acesso por papel `VENDOR`: um usuário com papel `VENDOR` no evento pode ver apenas os fornecedores e contratos vinculados ao seu cadastro. Esse acesso é posterior à v1 — na v1, apenas `OWNER/ASSESSOR/COLLABORATOR` acessam.
+7. Só membros do evento (o casal, `events.md` §5) acessam fornecedores e contratos; o fornecedor não tem acesso próprio (ADR-010).
 
 ---
 

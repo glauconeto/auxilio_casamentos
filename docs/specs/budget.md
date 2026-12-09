@@ -165,27 +165,25 @@ record BudgetSummaryResponse(
 
 Base: `/api/v1`
 
-O papel `ASSESSOR` apenas **lê** o financeiro: toda escrita (categorias e despesas) exige `OWNER`.
-
 ### Categorias
 
-| Método | Path | Papel mínimo | Descrição |
+| Método | Path | Acesso | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/budget` | `COLLABORATOR` | Resumo de orçamento + categorias |
-| `POST`   | `/events/:id/budget/categories` | `OWNER` | Cria categoria |
-| `PATCH`  | `/events/:id/budget/categories/:catId` | `OWNER` | Atualiza categoria |
-| `DELETE` | `/events/:id/budget/categories/:catId` | `OWNER` | Remove categoria |
-| `GET`    | `/events/:id/budget/report` | `ASSESSOR` | Relatório detalhado (exportável) |
+| `GET`    | `/events/:id/budget` | membro | Resumo de orçamento + categorias |
+| `POST`   | `/events/:id/budget/categories` | membro | Cria categoria |
+| `PATCH`  | `/events/:id/budget/categories/:catId` | membro | Atualiza categoria |
+| `DELETE` | `/events/:id/budget/categories/:catId` | membro | Remove categoria |
+| `GET`    | `/events/:id/budget/report` | membro | Relatório detalhado (exportável) |
 
 ### Despesas
 
-| Método | Path | Papel mínimo | Descrição |
+| Método | Path | Acesso | Descrição |
 |--------|------|-------------|-----------|
-| `GET`    | `/events/:id/expenses` | `COLLABORATOR` | Lista despesas com filtros *(paginado, `api.md` §4)* |
-| `POST`   | `/events/:id/expenses` | `OWNER` | Registra despesa |
-| `GET`    | `/events/:id/expenses/:expId` | `COLLABORATOR` | Detalhe da despesa |
-| `PATCH`  | `/events/:id/expenses/:expId` | `OWNER` | Atualiza despesa |
-| `DELETE` | `/events/:id/expenses/:expId` | `OWNER` | Remove despesa |
+| `GET`    | `/events/:id/expenses` | membro | Lista despesas com filtros *(paginado, `api.md` §4)* |
+| `POST`   | `/events/:id/expenses` | membro | Registra despesa |
+| `GET`    | `/events/:id/expenses/:expId` | membro | Detalhe da despesa |
+| `PATCH`  | `/events/:id/expenses/:expId` | membro | Atualiza despesa |
+| `DELETE` | `/events/:id/expenses/:expId` | membro | Remove despesa |
 
 #### Parâmetros de filtro em `GET /events/:id/expenses`
 ```
@@ -210,7 +208,7 @@ O papel `ASSESSOR` apenas **lê** o financeiro: toda escrita (categorias e despe
 6. `receiptUrl` aponta para o storage (módulo `shared`).
 7. `vendor_id` é opcional. Se informado, valida existência via `VendorPublicApi`.
 8. **Relatório** (`GET /budget/report`): retorna JSON estruturado; a exportação para PDF/CSV fica fora da primeira entrega do módulo; a fase é a do [roadmap](../DOCUMENTACAO.md).
-9. **Assessor**: `ASSESSOR` só lê o financeiro; criar, alterar ou remover categorias e despesas exige `OWNER`.
+9. **Acesso**: todo membro do evento (`events.md` §5) lê e altera categorias e despesas.
 
 ---
 
@@ -286,5 +284,5 @@ com.auxiliocasamento.budget/
 |------|-----------------|
 | `BudgetServiceTest` | Cálculo de `spentAmount`, `remainingAmount`, `overBudget`; criação de categorias padrão; remoção dos comprovantes na exclusão do evento |
 | `ExpenseServiceTest` | CRUD, cálculo de OVERDUE, validação de categoria |
-| `BudgetControllerIT` | Contrato HTTP + autorização (inclusive `ASSESSOR` sem escrita) |
+| `BudgetControllerIT` | Contrato HTTP + autorização por participação no evento |
 | Módulo | `ApplicationModules.verify()` |

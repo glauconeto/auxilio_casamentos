@@ -79,7 +79,6 @@ CREATE INDEX idx_notification_log_status    ON notification_log(status)
 | `WELCOME` | Novo usuário registrado |
 | `RSVP_LINK` | Envio manual do link de RSVP pelo casal |
 | `RSVP_RECEIVED` | Convidado responde RSVP |
-| `COLLABORATOR_INVITED` | Membro adicionado ao evento |
 | `BUDGET_ALERT` | Categoria de orçamento ultrapassa o planejado |
 | `TASK_DUE_SOON` | Tarefa vence em ≤ 3 dias |
 | `VENDOR_CONTRACT_DUE` | Contrato com vencimento em ≤ 7 dias |
@@ -93,7 +92,6 @@ CREATE INDEX idx_notification_log_status    ON notification_log(status)
 | `UserRegisteredEvent` | `auth` | `WELCOME` ao novo usuário |
 | `RsvpLinkRequestedEvent` | `guests` | `RSVP_LINK` ao convidado |
 | `RsvpSubmittedEvent` | `guests` | `RSVP_RECEIVED` ao casal |
-| `CollaboratorInvitedEvent` | `events` | `COLLABORATOR_INVITED` ao novo membro |
 | `BudgetAlertEvent` | `budget` | `BUDGET_ALERT` ao casal |
 | `TaskDueSoonEvent` | `tasks` | `TASK_DUE_SOON` ao responsável |
 | `ContractDueSoonEvent` | `vendors` | `VENDOR_CONTRACT_DUE` ao casal |
@@ -183,7 +181,6 @@ Templates Thymeleaf em `src/main/resources/templates/notifications/`:
 welcome.html
 rsvp_link.html
 rsvp_received.html
-collaborator_invited.html
 budget_alert.html
 task_due_soon.html
 vendor_contract_due.html
