@@ -13,11 +13,11 @@ Este guia descreve como escolher, executar e identificar os testes do repositór
 Na raiz do repositório:
 
 ```bash
-docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq
+docker compose -f infra/compose/docker-compose.yml up -d postgres redis
 mvn -f apps/api/pom.xml test
 ```
 
-O `pom.xml` configura o Surefire para executar classes `*Test` e `*IT` na fase `test`. Os testes `*IT` usam os serviços locais do Compose; não usam H2 nem Testcontainers. Mantenha PostgreSQL, Redis e RabbitMQ disponíveis ao executar a suíte completa. Quando o storage for implementado, o emulador S3 entra no Compose.
+O `pom.xml` configura o Surefire para executar classes `*Test` e `*IT` na fase `test`. Os testes `*IT` usam os serviços locais do Compose; não usam H2 nem Testcontainers. Mantenha PostgreSQL e Redis disponíveis ao executar a suíte completa. Quando o storage for implementado, o emulador S3 entra no Compose.
 
 Para parar os serviços mantendo os dados:
 
@@ -35,7 +35,7 @@ O sufixo da classe indica a infraestrutura: `*IT` usa o Compose; `*Test` não us
 |---|---|---|---|
 | Unitário | `*Test` | não | Regra isolada de serviço, conversões, validações próprias e casos limite; Mockito e AssertJ quando houver dependências. |
 | HTTP em slice | `*ControllerTest` (`@WebMvcTest`) | não | Contrato observável: autenticação, validação, status, headers e formato de resposta, sem banco real. |
-| Integração | `*IT` (inclui `*ControllerIT`) | infraestrutura (`postgres`, `redis`, `rabbitmq`) | O que depende de PostgreSQL, Flyway, Redis, RabbitMQ ou transações reais, inclusive contrato HTTP de ponta a ponta. |
+| Integração | `*IT` (inclui `*ControllerIT`) | infraestrutura (`postgres`, `redis`) | O que depende de PostgreSQL, Flyway, Redis ou transações reais, inclusive contrato HTTP de ponta a ponta. |
 | Arquitetura | `*Test` | não | Limites entre módulos com Spring Modulith (`ApplicationModules.verify()`). |
 | Sistema | suíte completa e stack completa | tudo | Regressão de tudo o que foi entregue e cenários que só se provam no ambiente real. |
 
@@ -108,7 +108,7 @@ DB_NAME=auxilio_minha_branch mvn -f apps/api/pom.xml test
   POSTGRES_DB=auxilio_minha_branch docker compose -f infra/compose/docker-compose.yml up -d --build
   ```
 
-- Há uma única stack local: Redis e RabbitMQ são compartilhados, e só uma `api` fica de pé por vez.
+- Há uma única stack local: o Redis é compartilhado, e só uma `api` fica de pé por vez.
 - Um worktree novo não tem o `infra/compose/.env` (arquivo ignorado pelo Git): crie-o a partir de `.env.example` ou copie o seu.
 
 ## Para cada feature
@@ -121,7 +121,7 @@ DB_NAME=auxilio_minha_branch mvn -f apps/api/pom.xml test
 
 ## Falhas comuns
 
-- **Conexão recusada em `localhost:5432`, `6379` ou `5672`**: confira `docker compose ... ps` e os logs do serviço correspondente.
+- **Conexão recusada em `localhost:5432` ou `6379`**: confira `docker compose ... ps` e os logs do serviço correspondente.
 - **Banco inexistente ao usar `DB_NAME`**: crie o banco antes, como acima.
 - **Falha de migration ou `ddl-auto: validate`**: compare as migrações Flyway com as entidades; não altere schema manualmente nem troque para `ddl-auto: update`. Se o banco recebeu migrações de outra branch, use um banco próprio.
 - **Teste passa isolado e falha na suíte**: procure estado compartilhado, dependência de ordem e dados que não foram limpos.

@@ -23,7 +23,7 @@ Aplicação de auxílio à organização de casamentos (dashboard, lista de dese
 cp infra/compose/.env.example infra/compose/.env
 docker compose -f infra/compose/docker-compose.yml up -d --build
 
-# 2. Testes (unitários + integração — os de integração usam Postgres, Redis e RabbitMQ do Compose)
+# 2. Testes (unitários + integração — os de integração usam Postgres e Redis do Compose)
 mvn -f apps/api/pom.xml test
 
 # API em http://localhost:8080

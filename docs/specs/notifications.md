@@ -27,7 +27,7 @@ NotificationEventListener
       │
       ▼
 NotificationDispatchService
-      │  (v1: síncrono via ApplicationEvent; posterior: fila RabbitMQ — já previsto na infra)
+      │  (v1: síncrono via ApplicationEvent; posterior: fila RabbitMQ — ADR-004, ADR-009)
       ▼
 EmailSenderService → Provedor externo
       │

@@ -119,7 +119,7 @@ Informações práticas e rápidas em uma única tela:
 
 ### 6.1 Visão geral (monólito modular → microserviços futuros)
 
-Na v1, adotamos um **monólito modular** com front-end desacoplado, facilitando evolução para microserviços se necessário. Motivos e consequências: [ADR-001](adr/ADR-001-monolito-modular.md) (monólito modular), [ADR-002](adr/ADR-002-monorepo.md) (monorepo) e [ADR-004](adr/ADR-004-rabbitmq.md) (mensageria).
+Na v1, adotamos um **monólito modular** com front-end desacoplado, facilitando evolução para microserviços se necessário. Motivos e consequências: [ADR-001](adr/ADR-001-monolito-modular.md) (monólito modular), [ADR-002](adr/ADR-002-monorepo.md) (monorepo) e [ADR-009](adr/ADR-009-mensageria-adiada.md) (mensageria).
 
 ### 6.2 Módulos do back-end (monólito modular — Spring Modulith)
 
@@ -135,7 +135,7 @@ SPA responsiva (PWA), com SSR opcional; GraphQL é considerado para a Fase 2. Co
 
 ### 7.1 Back-end
 
-Stack e convenções: [AGENTS.md](../AGENTS.md) (§3 a §6). Motivos: [ADR-001](adr/ADR-001-monolito-modular.md), [ADR-004](adr/ADR-004-rabbitmq.md) e [ADR-005](adr/ADR-005-auth-proprio.md).
+Stack e convenções: [AGENTS.md](../AGENTS.md) (§3 a §6). Motivos: [ADR-001](adr/ADR-001-monolito-modular.md), [ADR-009](adr/ADR-009-mensageria-adiada.md) e [ADR-005](adr/ADR-005-auth-proprio.md).
 
 ### 7.2 Front-end
 
@@ -216,7 +216,7 @@ Convenções que valem para toda a API (base path, autenticação, envelope, pag
 - `prod`.
 
 ### 13.2 Infra inicial
-- Hospedagem, banco, orquestração e deploy: [ADR-006](adr/ADR-006-hosting-self-hosted.md). Mensageria: [ADR-004](adr/ADR-004-rabbitmq.md). E-mail transacional: [spec notifications](specs/notifications.md).
+- Hospedagem, banco, orquestração e deploy: [ADR-006](adr/ADR-006-hosting-self-hosted.md). Mensageria: [ADR-009](adr/ADR-009-mensageria-adiada.md). E-mail transacional: [spec notifications](specs/notifications.md).
 - Object storage compatível com S3 (provedor a definir; Cloudflare R2 preferido pelo custo zero de egress).
 - CDN para assets do front (Cloudflare Pages ou similar).
 
@@ -295,7 +295,7 @@ Decisões já fechadas ficam com os respectivos donos:
 | Back-end em Spring Boot + Spring Modulith (Java) | [ADR-001](adr/ADR-001-monolito-modular.md), [AGENTS.md](../AGENTS.md) §3 |
 | Monorepo (repos separados só fariam sentido se os módulos virassem microsserviços com times distintos) | [ADR-002](adr/ADR-002-monorepo.md) |
 | Front-end em React 18 + Vite + TypeScript, com shadcn/ui e Framer Motion | [ADR-003](adr/ADR-003-react-frontend.md) |
-| Mensageria com RabbitMQ | [ADR-004](adr/ADR-004-rabbitmq.md) |
+| Mensageria: v1 sem broker (eventos síncronos); RabbitMQ quando o envio precisar ser assíncrono | [ADR-009](adr/ADR-009-mensageria-adiada.md) |
 | Autenticação própria (Spring Security + JWT access + refresh opaco) | [ADR-005](adr/ADR-005-auth-proprio.md) |
 | Hospedagem e PostgreSQL iniciais self-hosted em servidor doméstico, via Docker Compose | [ADR-006](adr/ADR-006-hosting-self-hosted.md) |
 | Provedor de e-mail: Resend (free tier 3k/mês, API simples, sem configuração SMTP) | [spec notifications](specs/notifications.md) |

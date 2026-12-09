@@ -1,7 +1,7 @@
 # ADR-004 — RabbitMQ como broker de mensageria
 
 **Data**: 2026-12-01
-**Status**: Aceito
+**Status**: Substituído por ADR-009
 
 ---
 

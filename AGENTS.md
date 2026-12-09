@@ -6,7 +6,7 @@ Este arquivo orienta agentes (e desenvolvedores) sobre padrões, convenções e 
 
 - Monorepo com back-end (`apps/api`) em **Spring Boot 3 + Spring Modulith (Java 21)** e front-end (`apps/web`) em **React 18 + Vite + TypeScript**.
 - Banco: **PostgreSQL** + **Flyway** para migrações.
-- Cache/fila: **Redis** + **RabbitMQ**.
+- Cache: **Redis** (contadores de rate limit). Mensageria fora da infra por ora ([ADR-009](docs/adr/ADR-009-mensageria-adiada.md)).
 - Infra local: **Docker Compose** em `infra/compose`.
 - Documentação de produto: `docs/DOCUMENTACAO.md`.
 
@@ -91,9 +91,9 @@ scripts/
 ## 5. Testes
 
 - Framework: **JUnit 5** + **Mockito** + **AssertJ**.
-- Testes de integração: rodam contra o ambiente do **Docker Compose** (`infra/compose/docker-compose.yml`), usando Postgres/Redis/RabbitMQ locais já subidos. Nunca usar H2 para validar comportamento de produção.
-  - Levantar antes: `docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq`
-  - Os defaults de `application.yml` já apontam para `localhost:5432` / `localhost:6379` / `localhost:5672`; Flyway aplica as migrações no banco do compose durante o teste.
+- Testes de integração: rodam contra o ambiente do **Docker Compose** (`infra/compose/docker-compose.yml`), usando Postgres/Redis locais já subidos. Nunca usar H2 para validar comportamento de produção.
+  - Levantar antes: `docker compose -f infra/compose/docker-compose.yml up -d postgres redis`
+  - Os defaults de `application.yml` já apontam para `localhost:5432` / `localhost:6379`; Flyway aplica as migrações no banco do compose durante o teste.
 - Testes de módulo: **Spring Modulith** (`spring-modulith-starter-test`).
 - Cobertura mínima sugerida: 70% em services.
 - Nomenclatura (o sufixo indica a infraestrutura):
@@ -135,18 +135,17 @@ scripts/
 
 ## 8. Docker / Infra
 
-- `infra/compose/docker-compose.yml` sobe Postgres, Redis, RabbitMQ e a API (`up -d`).
+- `infra/compose/docker-compose.yml` sobe Postgres, Redis e a API (`up -d`).
 - Primeira vez: `cp infra/compose/.env.example infra/compose/.env` — o Compose falha com mensagem clara se faltar variável obrigatória. Detalhes em `infra/compose/README.md`.
 - Comandos:
   ```bash
   docker compose -f infra/compose/docker-compose.yml up -d --build                # stack completa
-  docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq  # só infra (antes dos testes)
+  docker compose -f infra/compose/docker-compose.yml up -d postgres redis           # só infra (antes dos testes)
   docker compose -f infra/compose/docker-compose.yml down                         # mantém volumes
   docker compose -f infra/compose/docker-compose.yml down -v                      # apaga dados
   ```
-- Redes nomeadas: `backend` (dados + api) e `edge` (api + front-end).
-  Não usar `internal: true`: o Docker não publica portas em rede interna e os testes em host precisam de `localhost:5432/6379/5672`.
-- Portas publicadas somente em `127.0.0.1`; volumes nomeados por serviço (`pgdata`, `redisdata`, `rabbitmqdata`); `restart: unless-stopped`, healthchecks e log rotativo (`10m` × `3`) em todos.
+- Rede padrão do projeto (sem redes nomeadas). Não usar `internal: true`: o Docker não publica portas em rede interna e os testes em host precisam de `localhost:5432/6379`.
+- Portas publicadas somente em `127.0.0.1`; volume nomeado só para dados que são fonte da verdade (`pgdata`; o Redis roda sem persistência); `restart: unless-stopped`, healthchecks e log rotativo (`10m` × `3`) em todos.
 - Dockerfile multi-stage (cache do `pom.xml` → Maven build → JRE runtime, usuário não-root).
 - Variáveis de ambiente com defaults de dev em `application.yml`; produção via env.
 - Não commitar segredos; usar `.env` (ignorado) ou secrets do orquestrador.

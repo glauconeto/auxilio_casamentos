@@ -69,7 +69,7 @@ Nenhuma feature aberta.
 | jwt-displayname | `@DisplayName` diz "15 minutos (600 s)"; 15 minutos são 900 s | `JwtServiceTest` | correção direta |
 | sem-ci | Não há CI nem lint: suíte e `check-docs.sh` são manuais; criação de evento (Fase 0) ausente | DOCUMENTACAO §14 | features da Fase 0 |
 | infra-futura | Provedor de cloud, de object storage e CDN indefinidos | DOCUMENTACAO §13, §17 | antes de sair do servidor doméstico |
-| residuos | `docs/arquitetura.png` mostra Vue 3 e worker separado, contra ADR-001 e ADR-003; comentário de andamento no `docker-compose.yml` | os próprios arquivos | limpeza direta |
+| residuos | `docs/arquitetura.png` mostra Vue 3 e worker separado, contra ADR-001 e ADR-003 | o próprio arquivo | limpeza direta |
 
 ## Entradas
 

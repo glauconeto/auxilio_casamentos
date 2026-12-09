@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 /**
  * Fluxo real de autenticação contra o ambiente do Docker Compose
  * (Postgres + Flyway + Redis). Subir antes:
- * {@code docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq}
+ * {@code docker compose -f infra/compose/docker-compose.yml up -d postgres redis}
  *
  * <p>Sem {@code @Transactional}: cada caso comita de verdade (dados únicos por
  * teste — e-mails e IPs gerados na hora), como em produção.

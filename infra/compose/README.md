@@ -1,7 +1,7 @@
 # Infra local (Docker Compose)
 
-Ambiente de desenvolvimento do **Auxílio ao Casamento**: Postgres, Redis, RabbitMQ
-e a API (opcional).
+Ambiente de desenvolvimento do **Auxílio ao Casamento**: Postgres, Redis e a API
+(opcional). Mensageria fica fora da infra por ora ([ADR-009](../../docs/adr/ADR-009-mensageria-adiada.md)).
 
 ## Primeira vez
 
@@ -10,17 +10,16 @@ cp infra/compose/.env.example infra/compose/.env   # credenciais de dev local
 ```
 
 O Compose lê `infra/compose/.env` automaticamente e **falha com mensagem clara**
-se faltar alguma variável obrigatória (`POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`,
-`JWT_SECRET`). Nunca commite o `.env` (já está no `.gitignore`).
+se faltar alguma variável obrigatória (`POSTGRES_PASSWORD`, `JWT_SECRET`). Nunca commite o `.env` (já está no `.gitignore`).
 
 ## Comandos
 
 ```bash
-# Stack completa: postgres, redis, rabbitmq e api — a partir da raiz do repositório
+# Stack completa: postgres, redis e api — a partir da raiz do repositório
 docker compose -f infra/compose/docker-compose.yml up -d --build
 
 # Só a infra (é o que os testes usam)
-docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq
+docker compose -f infra/compose/docker-compose.yml up -d postgres redis
 
 docker compose -f infra/compose/docker-compose.yml ps
 docker compose -f infra/compose/docker-compose.yml logs -f api
@@ -33,18 +32,15 @@ docker compose -f infra/compose/docker-compose.yml down -v   # apaga os dados
 | Serviço | Imagem | Porta (só 127.0.0.1) | Volume | Uso |
 |---|---|---|---|---|
 | `postgres` | postgres:16-alpine | `${POSTGRES_PORT:-5432}` | `pgdata` | banco + Flyway |
-| `redis` | redis:7-alpine (AOF) | `${REDIS_PORT:-6379}` | `redisdata` | cache e contadores (nunca fonte da verdade) |
-| `rabbitmq` | rabbitmq:3.13-management-alpine | `${RABBITMQ_PORT:-5672}` / mgmt `${RABBITMQ_MGMT_PORT:-15672}` | `rabbitmqdata` | eventos/mensagens |
+| `redis` | redis:7-alpine (sem persistência) | `${REDIS_PORT:-6379}` | — | contadores de rate limit e cache (nunca fonte da verdade) |
 | `api` | build `apps/api` | `${API_PORT:-8080}` | — | Spring Boot |
 
-## Redes
+## Rede
 
-- **`backend`**: camada de dados — postgres, redis, rabbitmq e api.
-- **`edge`**: camada de aplicação — api (e o front-end em dev).
-
-Nenhuma rede usa `internal: true`: o Docker não publica portas em rede interna, e
-os testes executados no host precisam de `localhost:5432/6379/5672`. As portas são
-publicadas apenas em `127.0.0.1`, então nada fica exposto na rede local.
+Todos os serviços ficam na rede padrão do projeto. Ela não usa `internal: true`:
+o Docker não publica portas em rede interna, e os testes executados no host
+precisam de `localhost:5432/6379`. As portas são publicadas apenas em
+`127.0.0.1`, então nada fica exposto na rede local.
 
 ## Integração com os testes
 
@@ -53,7 +49,7 @@ defaults de `apps/api/src/main/resources/application.yml`, que coincidem com o
 `.env.example`:
 
 ```bash
-docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq   # levantar antes
+docker compose -f infra/compose/docker-compose.yml up -d postgres redis   # levantar antes
 mvn -f apps/api/pom.xml test
 ```
 
@@ -86,6 +82,6 @@ curl -s http://127.0.0.1:8080/v3/api-docs                    # {"error":{"code":
 - **Reset completo**: `down -v` e subir de novo (as migrações do Flyway recriam o schema)
 - **Logs**: todos os serviços usam `json-file` com `max-size 10m` / `max-file 3`
   (não enchem o disco)
-- **Healthcheck**: todos os serviços têm um; a `api` só sobe depois que postgres,
-  redis e rabbitmq estão saudáveis
+- **Healthcheck**: todos os serviços têm um; a `api` só sobe depois que postgres
+  e redis estão saudáveis
 - **Reinício**: `restart: unless-stopped` em todos — a infra volta sozinha após reboot

@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Integração contra o ambiente do Docker Compose (Postgres + Flyway).
- * Subir antes: {@code docker compose -f infra/compose/docker-compose.yml up -d postgres redis rabbitmq}
+ * Subir antes: {@code docker compose -f infra/compose/docker-compose.yml up -d postgres redis}
  *
  * <p>Cada teste roda em transação e sofre rollback — nada é persistido no banco do compose.
  * O usuário referenciado pelo refresh token é criado em cada teste (FK em {@code users}).
