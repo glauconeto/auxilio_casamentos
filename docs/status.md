@@ -4,8 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. CI e lint da Fase 0: [ci-lint](features/open/ci-lint.md)
-2. Convidados e RSVP público: [guests](specs/guests.md)
+1. Convidados e RSVP público: [guests](specs/guests.md)
 
 ## Áreas
 
@@ -25,7 +24,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [ci-lint](features/open/ci-lint.md)
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
@@ -60,7 +59,6 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | openapi-anotacoes | DTOs sem `@Schema`; 429 do registro sem `@ApiResponse` | api §12 | próxima feature de `auth` |
 | prototipo-ux | Prototipar o dashboard e o fluxo de RSVP para validar a experiência | DOCUMENTACAO §14 | antes do front-end |
 | jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |
-| sem-ci | Não há CI nem lint: suíte e `check-docs.sh` são manuais | DOCUMENTACAO §14 | features da Fase 0 |
 | infra-futura | Provedor de cloud, de object storage e CDN indefinidos | DOCUMENTACAO §13, §17 | antes de sair do servidor doméstico |
 
 ## Entradas

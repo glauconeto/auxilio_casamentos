@@ -1,6 +1,6 @@
 # Feature: CI e lint do repositório
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-09
 > Tipo: feature
 > Módulos: infra
 
@@ -68,20 +68,20 @@ Nenhuma.
 5. Atualizar `AGENTS.md`, o guia de testes, o fluxo do second brain (§14) e o `README` com os comandos e o CI.
 6. Abrir o PR, conferir as execuções e os cenários manuais; entregar após o merge.
 
-## Retomada
-
-- Branch: `feat/ci-lint` (PR #1)
-- Último commit: `21bbac2` docs: document lint commands, containerized Maven and the CI (feature ci-lint)
-- AC verdes (comando e resultado), em 2026-12-09:
-  - Prova de AC-02, AC-03, AC-05, AC-06 (AV-03, AV-05, AV-07, AV-08): run 48433253629 do PR #1 no commit `21bbac2`, os quatro jobs `success`; `docs` com `check-docs: base e8bf87f; 0 falha(s)`; `api` com `Tests run: 175, Failures: 0, Errors: 0, Skipped: 0`, `spotless:check` e artefato `surefire-reports`; `docker` com a imagem construída.
-  - Prova de AC-01 e AC-02 (AV-01, AV-04): PR descartável #2, fechado sem merge; o run 48433917360 foi cancelado pelo push seguinte e o run 48433982520 reprovou só o job `docs`, com `FALHA [2] ... registro entregue removido ou renomeado`.
-  - Prova de AC-04 (AV-06): em contêiner `maven:3.9-eclipse-temurin-21`, `ClockConfig.java` desformatado deu `mvn -B -DskipTests verify` com BUILD FAILURE citando o arquivo; depois de `spotless:apply`, BUILD SUCCESS.
-  - Suíte local em contêiner contra o Compose (`mvn -B verify`, árvore igual ao commit `7c9f26d`): Tests run: 175, Failures: 0, Errors: 0, Skipped: 0.
-  - Prova de AV-07 local: `koalaman/shellcheck:stable scripts/*.sh`, saída 0.
-- Arquivos não commitados: nenhum
-- Próxima ação: merge do PR #1 (decisão do responsável); depois, conferir o run do push na `main` (AV-02) e registrar a entrega na `main`.
-- Bloqueio: nenhum
-
 ## Evidências
 
-<!-- Preencher na entrega, com resultados reais, após rebase na main atual. -->
+- Data: 2026-12-09
+- Comando: `mvn -B -f apps/api/pom.xml verify` no job `api` do CI (Postgres e Redis do Compose no runner); localmente, `mvn -B verify` no contêiner `maven:3.9-eclipse-temurin-21` com `--network host`, contra o Compose
+- Resultado: Tests run: 175, Failures: 0, Errors: 0, Skipped: 0; `spotless:check` sem violações; BUILD SUCCESS (no CI, no run 48434914259 do push na `main`; localmente, na árvore igual ao commit `7c9f26d`)
+- Commit ou PR verificado: PR #1, merge `97e94df` na `main`; run 48434914259 (push na `main`), os quatro jobs `success`
+- Migrações criadas: nenhuma
+- Cenários `manual:` executados: os oito desta feature, abaixo. Os cenários manuais dos registros em `delivered/` não foram reexecutados: esta entrega não altera código da aplicação além do `Clock` injetado no `RateLimiter`, coberto pela suíte, e da formatação.
+
+| Critério | Resultado | Prova |
+|---|---|---|
+| AC-01 | ok | manual: AV-01, no PR descartável #2 (fechado sem merge), o run 48433917360 foi cancelado pelo push seguinte; AV-02, o run 48434914259 rodou no push do merge `97e94df` na `main`, com os quatro jobs |
+| AC-02 | ok | manual: AV-03, `check-docs: base e8bf87f; 0 falha(s)` no PR #1 (run 48433253629) e no push na `main` (run 48434914259, base = commit anterior ao push); AV-04, o run 48433982520 do PR #2 reprovou só o job `docs` com `FALHA [2] ... registro entregue removido ou renomeado` |
+| AC-03 | ok | manual: AV-05, job `api` com `Tests run: 175, Failures: 0, Errors: 0, Skipped: 0` nos runs 48433253629 e 48434914259; artefato `surefire-reports` publicado |
+| AC-04 | ok | manual: AV-06, em contêiner, `ClockConfig.java` desformatado deu `mvn -B -DskipTests verify` com BUILD FAILURE citando o arquivo; depois de `mvn spotless:apply`, BUILD SUCCESS |
+| AC-05 | ok | manual: AV-07, job `lint-scripts` `success` nos runs 48433253629 e 48434914259; localmente, `koalaman/shellcheck:stable scripts/*.sh` com saída 0 |
+| AC-06 | ok | manual: AV-08, job `docker` `success` nos runs 48433253629 e 48434914259 |
