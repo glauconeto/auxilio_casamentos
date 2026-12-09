@@ -24,7 +24,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [events-members](features/open/events-members.md) (proposta)
+- [events-members](features/open/events-members.md)
 
 ## Divergências e dívidas conhecidas
 
@@ -35,8 +35,8 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |
 | modulos-ciclo | `events` consome APIs de módulos que dependem dele: ciclo provável (inferido das specs) | events §5; vendors §6 | feature do dashboard de `events` |
 | events-posse | Indefinido: rota e regras da transferência de titularidade; remover ou rebaixar `OWNER` não titular; erro ao rebaixar o titular | events §4, §5 | feature de membros de `events` |
-| events-public-api | Sem `EventPublicApi` (`isMember`, `getRole`, `getWeddingDate`) | events §9 | primeiro módulo que a consumir |
-| eventos-nao-declarados | `notifications` espera `CollaboratorInvitedEvent` e `BudgetAlertEvent`, que `events` e `budget` não declaram | notifications §4 | primeira feature de `notifications` |
+| events-public-api | Sem `EventPublicApi` (`isMember`, `getWeddingDate`) | events §9 | primeiro módulo que a consumir |
+| eventos-nao-declarados | `notifications` espera `BudgetAlertEvent`, que `budget` não declara | notifications §4 | primeira feature de `notifications` |
 | welcome-segredo | `UserRegisteredEvent` carrega `passwordHash`: o `WELCOME` exige listener síncrono ou evento sem segredo | shared §12; notifications §4 | primeira feature de `notifications` |
 | anonimizacao | Indefinido: valor anonimizado; registros sem `recipient_id`; PII em `subject` e `last_error`; e-mails retidos ao excluir evento | notifications §3, §4 | primeira feature de `notifications` |
 | whatsapp-fase | RF12 põe e-mail e WhatsApp na fase 2; a Fase 2 do roadmap cita só e-mail | DOCUMENTACAO §4, §14 | primeira feature de `notifications` |
@@ -44,7 +44,6 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | registry-publico | Indefinido: filtros e ordenação da lista pública; `imageUrl` externa ou no storage | registry §2, §4 | primeira feature de `registry` |
 | vendors-arquivos | Indefinido: quando apagar arquivos, falha do storage, exclusão ou troca isolada de `fileUrl` | vendors §5, §6 | primeira feature de `vendors` |
 | budget-cancelada | Cita despesas canceladas, mas `ExpenseStatus` não tem esse valor | budget §5 | primeira feature de `budget` |
-| tasks-membro-ativo | "Membro ativo do evento" não é definido | tasks §5 | primeira feature de `tasks` |
 | rastreio-logs | Sem filtro de requisição, MDC, log JSON e `X-Request-Id` gerado; `X-Event-Id` não tratado e fora do CORS; sem teste | shared §5; api §9, §10 | feature de observabilidade |
 | pii-masker | Sem `PiiMasker`; sem teste | shared §7 | primeira feature que registrar PII |
 | storage | Sem `StorageService` nem emulador S3; fluxo de upload, implementação local e provedor indefinidos | shared §4 | primeira feature com arquivos |

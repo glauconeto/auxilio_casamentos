@@ -1,6 +1,6 @@
 # Feature: Casal como membros do evento (papel único e convite por link)
 
-> Estado: proposta
+> Estado: pronta
 > Tipo: feature
 > Módulos: events, users, auth
 
@@ -26,7 +26,7 @@ No MVP, quem organiza o casamento é o casal. Os convidados acessam apenas pelos
 ## Referências
 
 - Spec: [events.md](../../specs/events.md) §2 a §7, §9 e §10; [users.md](../../specs/users.md) §4, §5 e §11; [auth.md](../../specs/auth.md) §2 e §7; [guests.md](../../specs/guests.md), [budget.md](../../specs/budget.md), [tasks.md](../../specs/tasks.md), [registry.md](../../specs/registry.md) e [notifications.md](../../specs/notifications.md) nas tabelas de papel mínimo e eventos
-- ADR: ADR-008; ADR novo para o papel único no MVP
+- ADR: ADR-008, ADR-010
 
 ## Critérios de aceite
 
@@ -82,7 +82,7 @@ No MVP, quem organiza o casamento é o casal. Os convidados acessam apenas pelos
 - Depois: papel único `OWNER`, no máximo 2 membros; todo membro lê e altera; apagar o evento é só do titular (403 `NOT_EVENT_OWNER`); convite por link autenticado, com token opaco guardado como hash, validade de 7 dias e um convite pendente por evento (`event_invites`), com os códigos `INVITE_NOT_FOUND`, `ALREADY_MEMBER` e `EVENT_FULL`; saída do próprio evento com passagem automática da titularidade e 409 `LAST_MEMBER` para o membro único; exclusão de conta sem mudança (ADR-008); `auth.md` §2 fica com o casal (`OWNER`) e o acesso por link público (`GUEST`); as rotas dos demais módulos passam a exigir "membro do evento"; sai o `CollaboratorInvitedEvent`; `UserPublicApi` com nome e avatar em lote.
 - Motivo: o MVP atende o casal e os convidados; papéis intermediários aumentam a autorização sem uso real. O convite por link com aceite evita dar acesso total por e-mail digitado errado e não revela se um e-mail tem conta. Restringir a exclusão ao titular protege a única ação irreversível.
 
-Aprovação pendente
+Aprovado pelo responsável pelo projeto em 2026-12-09
 
 ## Questões em aberto
 
@@ -90,21 +90,20 @@ Aprovação pendente
 
 ## Plano
 
-1. ADR do papel único no MVP; commit `docs(spec):` com `events`, `auth`, `users`, `guests`, `budget`, `tasks`, `registry`, `notifications` e `DOCUMENTACAO.md` (feature events-members); a feature passa a `pronta`.
-2. Migração: `CHECK` em `role`, `invited_at` → `joined_at`, tabela `event_invites`.
-3. `EventRole` com `OWNER`, autorização por participação e por titularidade; `auth` `Role` reduzido.
-4. `UserPublicApi` no `users`; convites, membros e saída no `events`.
-5. Testes com tags; retaguear ou remover os testes do `events-core` revogados.
-6. Suíte completa no contêiner Maven contra o Compose; registro de entrega.
+1. Migração: `CHECK` em `role`, `invited_at` → `joined_at`, tabela `event_invites`.
+2. `EventRole` com `OWNER`, autorização por participação e por titularidade; `auth` `Role` reduzido.
+3. `UserPublicApi` no `users`; convites, membros e saída no `events`.
+4. Testes com tags; retaguear ou remover os testes do `events-core` revogados.
+5. Suíte completa no contêiner Maven contra o Compose; registro de entrega.
 
 ## Retomada
 
 - Branch: main
-- Último commit: f1b6648 docs: register events-core delivery
+- Último commit: contrato aplicado nas specs (`docs(spec): ... (feature events-members)`)
 - AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: esta feature e o link no status
-- Próxima ação: aprovação do contrato
-- Bloqueio: aprovação da mudança de contrato
+- Arquivos não commitados: nenhum
+- Próxima ação: migração V7
+- Bloqueio: nenhum
 
 ## Evidências
 
