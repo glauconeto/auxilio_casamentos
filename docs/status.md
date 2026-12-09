@@ -4,9 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-Sem feature aberta. Próximo trabalho conhecido:
-
-1. CI e lint da Fase 0 (divergência `sem-ci`)
+1. CI e lint da Fase 0: [ci-lint](features/open/ci-lint.md)
 2. Convidados e RSVP público: [guests](specs/guests.md)
 
 ## Áreas
@@ -27,7 +25,7 @@ Sem feature aberta. Próximo trabalho conhecido:
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [ci-lint](features/open/ci-lint.md)
 
 ## Divergências e dívidas conhecidas
 
