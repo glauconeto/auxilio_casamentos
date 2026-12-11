@@ -165,7 +165,7 @@ public interface TaskPublicApi {
 }
 ```
 
-Consumida pelo módulo `events` (dashboard).
+É a API do próprio módulo. Para o dashboard, o `tasks` implementa as portas `TaskMetricsQuery` e `UpcomingTasksQuery`, declaradas pelo `events` em `events.api` (feature `events-dashboard`), evitando que o `events` dependa do `tasks`.
 
 ---
 

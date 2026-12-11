@@ -233,7 +233,7 @@ public interface BudgetPublicApi {
 }
 ```
 
-Consumida pelo módulo `events` (dashboard).
+É a API do próprio módulo. Para o dashboard, o `budget` implementa a porta `BudgetMetricsQuery`, declarada pelo `events` em `events.api` (feature `events-dashboard`), evitando que o `events` dependa do `budget`.
 
 ---
 
