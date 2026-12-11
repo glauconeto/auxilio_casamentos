@@ -70,4 +70,20 @@ class ApplicationModulesTest {
         ApplicationModule users = modules.getModuleByName("users").orElseThrow();
         assertThat(users.getDependencies(modules).containsModuleNamed("events")).isFalse();
     }
+
+    @Test
+    @Tag("guests-core.AC-08")
+    @Tag("guests-core.AV-12")
+    @DisplayName("com guests, a verificação passa: guests depende de events, e events não depende de guests")
+    void verificationWithGuests() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule events = modules.getModuleByName("events").orElseThrow();
+        ApplicationModule guests = modules.getModuleByName("guests").orElseThrow();
+        assertThat(events.getDependencies(modules).containsModuleNamed("guests"))
+                .isFalse();
+        assertThat(guests.getDependencies(modules).containsModuleNamed("events"))
+                .isTrue();
+    }
 }

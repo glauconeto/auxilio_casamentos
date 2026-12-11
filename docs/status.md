@@ -24,7 +24,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [guests-core](features/open/guests-core.md) — núcleo de convidados (CRUD, grupos, listagem e autorização).
 
 ## Divergências e dívidas conhecidas
 
