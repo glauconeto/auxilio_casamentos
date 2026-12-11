@@ -25,7 +25,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [guests-io-metrics](features/open/guests-io-metrics.md) — importação/exportação CSV, métricas e `GuestPublicApi` (fatia 3 de `guests`).
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 

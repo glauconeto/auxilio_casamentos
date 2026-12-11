@@ -1,6 +1,6 @@
 # Feature: Importação/exportação CSV e métricas de convidados
 
-> Estado: proposta
+> Estado: entregue em 2026-12-11
 > Tipo: feature
 > Módulos: guests
 
@@ -61,28 +61,19 @@ Nenhuma. Tabelas, DTOs, endpoints, colunas de CSV, métricas e `GuestPublicApi` 
 4. Suíte completa no contêiner Maven contra o Compose.
 5. `scripts/check-docs.sh`, evidências e entrega.
 
-## Retomada
-
-- Branch: main
-- Último commit: eb66524 (docs: deliver guests-rsvp and update project status)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: adicionar dependência CSV e implementar métricas
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `docker run --rm --network host ... maven:3.9-eclipse-temurin-21 mvn -B verify`
-- Resultado: Tests run: <N>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha>
-- Migrações criadas: nenhuma
-- Cenários `manual:` executados: não há
+- Data: 2026-12-11
+- Comando: `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home -DREDIS_PORT=6380 verify`, com `postgres` e `redis` do Compose de pé (Redis publicado em 6380 no host)
+- Resultado: Tests run: 215, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS); Spotless: check limpo
+- Commit ou PR verificado: `275aed8` (`feat(guests): add CSV import/export, metrics and GuestPublicApi (feature guests-io-metrics)`), branch `main`
+- Migrações criadas: nenhuma (as colunas de token e validade já existem em `V8__guests_core.sql`)
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | pendente | — |
-| AC-02 | pendente | — |
-| AC-03 | pendente | — |
-| AC-04 | pendente | — |
-| AC-05 | pendente | — |
+| AC-01 | verde | `GuestIOMetricsIT` (`guests-io-metrics.AC-01`) |
+| AC-02 | verde | `GuestIOMetricsIT` (`guests-io-metrics.AC-02`) |
+| AC-03 | verde | `GuestIOMetricsIT` (`guests-io-metrics.AC-03`) |
+| AC-04 | verde | `GuestPublicApiIT` (`guests-io-metrics.AC-04`) |
+| AC-05 | verde | `ApplicationModulesTest` (`guests-io-metrics.AC-05`), `GuestIOMetricsIT` (`guests-io-metrics.AC-05`) |
