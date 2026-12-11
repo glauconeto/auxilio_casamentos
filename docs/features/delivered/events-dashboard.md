@@ -1,6 +1,6 @@
 # Feature: Dashboard do evento
 
-> Estado: pronta
+> Estado: entregue em 2026-12-11
 > Tipo: feature
 > Módulos: events, guests
 
@@ -71,29 +71,20 @@ Aprovado pelo responsável pelo projeto em 2026-12-11
 5. Testes com as tags da feature; suíte completa no contêiner Maven contra o Compose.
 6. `scripts/check-docs.sh`, evidências e entrega.
 
-## Retomada
-
-- Branch: main
-- Último commit: b6bc88e (docs: deliver guests-io-metrics and update project status)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: declarar as portas em `events.api`
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `docker run --rm --network host ... maven:3.9-eclipse-temurin-21 mvn -B verify`
-- Resultado: Tests run: <N>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha>
+- Data: 2026-12-11
+- Comando: `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home -DREDIS_PORT=6380 verify`, com `postgres` e `redis` do Compose de pé (Redis publicado em 6380 no host)
+- Resultado: Tests run: 224, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS); Spotless: check limpo
+- Commit ou PR verificado: `cc16dd5` (`feat(events): add event dashboard with inverted ports and Redis cache (feature events-dashboard)`); mudança de contrato aprovada e aplicada em `6ad6c64`
 - Migrações criadas: nenhuma
-- Cenários `manual:` executados: não há
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | pendente | — |
-| AC-02 | pendente | — |
-| AC-03 | pendente | — |
-| AC-04 | pendente | — |
-| AC-05 | pendente | — |
-| AC-06 | pendente | — |
+| AC-01 | verde | `EventDashboardIT` (`events-dashboard.AC-01`), `EventDashboardServiceTest` (`events-dashboard.AC-01`) |
+| AC-02 | verde | `EventDashboardServiceTest` (`events-dashboard.AC-02`), `EventDashboardIT` (`events-dashboard.AC-02`) |
+| AC-03 | verde | `ApplicationModulesTest` (`events-dashboard.AC-03`), `EventDashboardIT` (`events-dashboard.AC-03`) |
+| AC-04 | verde | `EventDashboardIT` (`events-dashboard.AC-04`) |
+| AC-05 | verde | `EventDashboardServiceTest` (`events-dashboard.AC-05`) |
+| AC-06 | verde | `EventDashboardServiceTest` (`events-dashboard.AC-06`), `EventDashboardIT` (`events-dashboard.AC-06`) |

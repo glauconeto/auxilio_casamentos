@@ -4,7 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. Dashboard do evento: [events-dashboard](features/open/events-dashboard.md)
+1. [events](specs/events.md)
 
 ## Áreas
 
@@ -25,7 +25,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [events-dashboard](features/open/events-dashboard.md) — dashboard do evento com portas invertidas e cache Redis.
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
@@ -34,7 +34,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | perfil-terceiros | Sem `GET /users/:id`; `UserNotFoundException` não estende `ApiException` (daria 500) e um construtor põe o e-mail na mensagem | users §4, §9 | feature de `/users/:id` |
 | users-revalidar-status | `status` e `emailVerified` ficam no `UserResponse`, a revalidar depois que o módulo `users` for finalizado | users §3 | revisão final de `users` |
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |
-| modulos-ciclo | `events` consome APIs de módulos que dependem dele: ciclo provável (inferido das specs) | events §5; vendors §6 | feature do dashboard de `events` |
+| dashboard-port-fallback | Implementações neutras de `BudgetMetricsQuery`, `TaskMetricsQuery` e `UpcomingTasksQuery` no `events`, até `budget` e `tasks` existirem | events §5 | features de `budget` e `tasks` |
 | eventos-nao-declarados | `notifications` espera `BudgetAlertEvent`, que `budget` não declara | notifications §4 | primeira feature de `notifications` |
 | welcome-segredo | `UserRegisteredEvent` carrega `passwordHash`: o `WELCOME` exige listener síncrono ou evento sem segredo | shared §12; notifications §4 | primeira feature de `notifications` |
 | anonimizacao | Indefinido: valor anonimizado; registros sem `recipient_id`; PII em `subject` e `last_error`; e-mails retidos ao excluir evento | notifications §3, §4 | primeira feature de `notifications` |
