@@ -72,6 +72,20 @@ class ApplicationModulesTest {
     }
 
     @Test
+    @Tag("guests-rsvp.AC-06")
+    @Tag("guests-rsvp.AV-08")
+    @DisplayName("com rate limiting em shared, a verificação passa e shared não depende de módulos de negócio")
+    void sharedHasNoBusinessDependencies() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule shared = modules.getModuleByName("shared").orElseThrow();
+        assertThat(shared.getDependencies(modules).containsModuleNamed("auth")).isFalse();
+        assertThat(shared.getDependencies(modules).containsModuleNamed("guests"))
+                .isFalse();
+    }
+
+    @Test
     @Tag("guests-core.AC-08")
     @Tag("guests-core.AV-12")
     @DisplayName("com guests, a verificação passa: guests depende de events, e events não depende de guests")

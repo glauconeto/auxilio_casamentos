@@ -12,11 +12,13 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /** Resposta de RSVP de um convidado (spec {@code guests.md} §2, §5). */
 @Entity
 @Table(name = "guest_rsvps")
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GuestRsvp {
 

@@ -114,7 +114,7 @@ Os endpoints ficam em `AuthController` (`auth/api`), que valida o DTO e delega a
 
 **IP do cliente** (usado no rate limit e gravado no refresh token): primeiro endereço do header `X-Forwarded-For` (proxy); na falta dele, `X-Real-IP`; na falta de ambos, o endereço remoto da conexão.
 
-**Rate limiting de login e registro**: janela fixa por IP no Redis (`RateLimiter`, configuração `app.security.rate-limits.login` e `app.security.rate-limits.register`), válida entre instâncias. Ao exceder, 429 `RATE_LIMITED` com o header `Retry-After` (`api.md` §8).
+**Rate limiting de login e registro**: janela fixa por IP no Redis (`RateLimiter` no `shared`, configuração `app.security.rate-limits.login` e `app.security.rate-limits.register`), válida entre instâncias. Ao exceder, 429 `RATE_LIMITED` com o header `Retry-After` (`api.md` §8).
 
 | Método | Path | Auth | Descrição |
 |--------|------|------|-----------|

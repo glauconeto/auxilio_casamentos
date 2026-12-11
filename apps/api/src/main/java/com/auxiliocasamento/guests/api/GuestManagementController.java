@@ -1,6 +1,8 @@
 package com.auxiliocasamento.guests.api;
 
 import com.auxiliocasamento.guests.application.GuestService;
+import com.auxiliocasamento.guests.application.RsvpService;
+import com.auxiliocasamento.guests.dto.GuestInviteResponse;
 import com.auxiliocasamento.guests.dto.GuestResponse;
 import com.auxiliocasamento.guests.dto.UpdateGuestRequest;
 import com.auxiliocasamento.shared.security.AuthenticatedUser;
@@ -14,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -26,9 +29,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class GuestManagementController {
 
     private final GuestService guestService;
+    private final RsvpService rsvpService;
 
-    public GuestManagementController(GuestService guestService) {
+    public GuestManagementController(GuestService guestService, RsvpService rsvpService) {
         this.guestService = guestService;
+        this.rsvpService = rsvpService;
+    }
+
+    @Operation(
+            summary = "Gerar link de RSVP",
+            description = "Só membros; token de 32 bytes em hex, válido até a data do casamento + 7 dias")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Token e validade gerados"),
+        @ApiResponse(responseCode = "401", description = "Token ausente ou inválido"),
+        @ApiResponse(responseCode = "404", description = "Convidado/evento não encontrado ou sem participação")
+    })
+    @PostMapping("/{guestId}/invite")
+    public GuestInviteResponse invite(@PathVariable UUID guestId) {
+        return rsvpService.issue(guestId, AuthenticatedUser.currentUserId());
     }
 
     @Operation(

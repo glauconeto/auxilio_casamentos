@@ -115,20 +115,26 @@ class SecurityConfigIT {
     }
 
     // ------------------------------------------ feature auth-public-routes
-    // Sem controller no caminho, anônimo responde 404; exigir token responde 401.
+    // Rotas públicas não exigem token da cadeia; o controller pode responder 401 de domínio.
 
     private static final String ERROR_CODE_PATH = "$.error.code";
 
     @Test
     @Tag("auth-public-routes.AC-01")
-    @Tag("auth-public-routes.AV-01")
-    @DisplayName("GET e POST /api/v1/rsvp/{token} anônimos: 404 sem controller, nunca 401")
+    @Tag("guests-rsvp.AC-07")
+    @Tag("guests-rsvp.AV-09")
+    @DisplayName(
+            "GET e POST /api/v1/rsvp/{token} anônimos: 401 INVALID_RSVP_TOKEN do controller, nunca UNAUTHORIZED da cadeia")
     void rsvpTokenRoutesAreAnonymous() throws Exception {
-        for (RequestBuilder request : List.of(get("/api/v1/rsvp/abc"), post("/api/v1/rsvp/abc"))) {
-            mvc.perform(request)
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath(ERROR_CODE_PATH).value("NOT_FOUND"));
-        }
+        String body = "{\"attending\":true,\"companionsCount\":0}";
+        mvc.perform(get("/api/v1/rsvp/abc"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath(ERROR_CODE_PATH).value("INVALID_RSVP_TOKEN"));
+        mvc.perform(post("/api/v1/rsvp/abc")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath(ERROR_CODE_PATH).value("INVALID_RSVP_TOKEN"));
     }
 
     @Test

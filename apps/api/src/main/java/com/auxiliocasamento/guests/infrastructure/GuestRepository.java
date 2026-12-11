@@ -16,6 +16,8 @@ public interface GuestRepository extends JpaRepository<Guest, UUID> {
 
     Optional<Guest> findByEventIdAndId(UUID eventId, UUID id);
 
+    Optional<Guest> findByRsvpToken(String rsvpToken);
+
     /** Explicita o desvinculamento em memória; o banco também usa ON DELETE SET NULL. */
     @Modifying
     @Query("update Guest g set g.groupId = null where g.groupId = :groupId")

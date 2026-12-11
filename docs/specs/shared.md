@@ -15,6 +15,7 @@
 - Interface de storage de arquivos.
 - Principal do usuário autenticado (`AuthenticatedUser`, §13).
 - Infraestrutura de publicação de eventos (tabela `event_publication`, §12).
+- Rate limiting de endpoints públicos por IP (`RateLimiter`, janela fixa no Redis — `api.md` §8).
 
 ---
 
@@ -192,6 +193,7 @@ Pacotes sob `com.auxiliocasamento.shared`:
 |---|---|
 | `api` | `GlobalExceptionHandler`, `ApiException` (§2) e `RequestLoggingFilter` (§5) |
 | `dto` | `ErrorResponse`, `ErrorDetail`, `PageResponse`, `PageMeta` |
+| `infrastructure` | `RateLimiter` (rate limiting por IP, `api.md` §8) |
 | `infrastructure.storage` | `StorageService` e suas implementações (§4) |
 | `util` | `PiiMasker` |
 | `config` | Beans transversais, como o `PasswordEncoder` (BCrypt, `auth.md` §6) |

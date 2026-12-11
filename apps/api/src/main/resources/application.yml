@@ -71,3 +71,10 @@ app:
         # 5 registros por minuto por IP (spec api.md §8).
         max-attempts: 5
         window-seconds: 60
+      rsvp:
+        # 5 submissões de RSVP por minuto por IP (spec api.md §8 e guests.md §5).
+        max-attempts: 5
+        window-seconds: 60
+  guests:
+    # Validade do link de RSVP sem data de casamento (guests.md §5, regra 1).
+    rsvp-ttl-days: ${GUESTS_RSVP_TTL_DAYS:7}
