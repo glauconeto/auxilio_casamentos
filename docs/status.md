@@ -25,7 +25,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [guests-rsvp](features/open/guests-rsvp.md) — convite e RSVP público por token (fatia 2 de `guests`).
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 

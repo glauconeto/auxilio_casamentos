@@ -1,6 +1,6 @@
 # Feature: Convite e RSVP público por token
 
-> Estado: proposta
+> Estado: entregue em 2026-12-11
 > Tipo: feature
 > Módulos: guests, shared, auth
 
@@ -68,29 +68,21 @@ Nenhuma. Tabelas, token, status, validade, limites e respostas de erro já estã
 4. Testes com as tags da feature; suíte completa no contêiner Maven contra o Compose.
 5. `scripts/check-docs.sh`, evidências e entrega.
 
-## Retomada
-
-- Branch: main
-- Último commit: fb2f040 (docs: deliver guests-core and update project status)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: extrair o `RateLimiter` para `shared`
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `docker run --rm --network host ... maven:3.9-eclipse-temurin-21 mvn -B verify`
-- Resultado: Tests run: <N>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha>
-- Migrações criadas: nenhuma
-- Cenários `manual:` executados: não há
+- Data: 2026-12-11
+- Comando: `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home -DREDIS_PORT=6380 verify`, com `postgres` e `redis` do Compose de pé (Redis publicado em 6380 no host)
+- Resultado: Tests run: 209, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS); Spotless: check limpo
+- Commit ou PR verificado: `0747089` (`feat(guests): add token invite and public RSVP with shared rate limiting (feature guests-rsvp)`), branch `main`
+- Migrações criadas: nenhuma (as colunas de token e validade já existem em `V8__guests_core.sql`)
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | pendente | — |
-| AC-02 | pendente | — |
-| AC-03 | pendente | — |
-| AC-04 | pendente | — |
-| AC-05 | pendente | — |
-| AC-06 | pendente | — |
+| AC-01 | verde | `RsvpServiceTest` (`guests-rsvp.AC-01`), `RsvpControllerIT` (`guests-rsvp.AC-01`) |
+| AC-02 | verde | `RsvpServiceTest` (`guests-rsvp.AC-02`), `RsvpControllerIT` (`guests-rsvp.AC-02`) |
+| AC-03 | verde | `RsvpServiceTest` (`guests-rsvp.AC-03`), `RsvpControllerIT` (`guests-rsvp.AC-03`) |
+| AC-04 | verde | `RsvpServiceTest` (`guests-rsvp.AC-04`), `RsvpControllerIT` (`guests-rsvp.AC-04`) |
+| AC-05 | verde | `RsvpServiceTest` (`guests-rsvp.AC-05`), `RsvpControllerIT` (`guests-rsvp.AC-05`) |
+| AC-06 | verde | `ApplicationModulesTest` (`guests-rsvp.AC-06`) |
+| AC-07 | verde | `SecurityConfigIT` (`guests-rsvp.AC-07`); revoga `auth-public-routes.AV-01` |
