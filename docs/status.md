@@ -4,7 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. Convidados e RSVP público: [guests](specs/guests.md)
+1. Dashboard do evento: [events-dashboard](features/open/events-dashboard.md)
 
 ## Áreas
 
@@ -25,7 +25,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [events-dashboard](features/open/events-dashboard.md) — dashboard do evento com portas invertidas e cache Redis.
 
 ## Divergências e dívidas conhecidas
 

@@ -72,6 +72,22 @@ class ApplicationModulesTest {
     }
 
     @Test
+    @Tag("events-dashboard.AC-03")
+    @Tag("events-dashboard.AV-04")
+    @DisplayName("com as portas do dashboard, a verificação passa sem ciclo events ↔ guests")
+    void dashboardPortsHaveNoCycle() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule events = modules.getModuleByName("events").orElseThrow();
+        ApplicationModule guests = modules.getModuleByName("guests").orElseThrow();
+        assertThat(events.getDependencies(modules).containsModuleNamed("guests"))
+                .isFalse();
+        assertThat(guests.getDependencies(modules).containsModuleNamed("events"))
+                .isTrue();
+    }
+
+    @Test
     @Tag("guests-io-metrics.AC-05")
     @Tag("guests-io-metrics.AV-05")
     @DisplayName("com GuestPublicApi, a verificação passa e events segue sem depender de guests")
