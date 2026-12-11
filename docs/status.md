@@ -17,14 +17,15 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | `users` | parcial | [users](specs/users.md) |
 | Convenções da API | parcial | [api](specs/api.md) |
 | `events` | parcial | [events](specs/events.md) |
-| `guests`, `registry` | ausente | [guests](specs/guests.md), [registry](specs/registry.md) |
+| `guests` | parcial | [guests](specs/guests.md) |
+| `registry` | ausente | [registry](specs/registry.md) |
 | `vendors`, `budget`, `tasks` | ausente | [vendors](specs/vendors.md), [budget](specs/budget.md), [tasks](specs/tasks.md) |
 | `notifications` | ausente | [notifications](specs/notifications.md) |
 | Front-end web | ausente | [frontend](specs/frontend.md) |
 
 ## Em aberto
 
-- [guests-core](features/open/guests-core.md) — núcleo de convidados (CRUD, grupos, listagem e autorização).
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
@@ -34,7 +35,6 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | users-revalidar-status | `status` e `emailVerified` ficam no `UserResponse`, a revalidar depois que o módulo `users` for finalizado | users §3 | revisão final de `users` |
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |
 | modulos-ciclo | `events` consome APIs de módulos que dependem dele: ciclo provável (inferido das specs) | events §5; vendors §6 | feature do dashboard de `events` |
-| events-public-api | Sem `EventPublicApi` (`isMember`, `getWeddingDate`) | events §9 | primeiro módulo que a consumir |
 | eventos-nao-declarados | `notifications` espera `BudgetAlertEvent`, que `budget` não declara | notifications §4 | primeira feature de `notifications` |
 | welcome-segredo | `UserRegisteredEvent` carrega `passwordHash`: o `WELCOME` exige listener síncrono ou evento sem segredo | shared §12; notifications §4 | primeira feature de `notifications` |
 | anonimizacao | Indefinido: valor anonimizado; registros sem `recipient_id`; PII em `subject` e `last_error`; e-mails retidos ao excluir evento | notifications §3, §4 | primeira feature de `notifications` |

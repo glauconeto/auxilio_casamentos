@@ -1,6 +1,6 @@
 # Feature: Núcleo de convidados (CRUD, grupos, listagem e autorização)
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-11
 > Tipo: feature
 > Módulos: events, guests
 
@@ -73,21 +73,12 @@ Nenhuma. `EventPublicApi` já está declarado em `events.md` §9 e as rotas/tabe
 4. Testes com as tags da feature; suíte completa no contêiner Maven contra o Compose.
 5. `scripts/check-docs.sh` e evidências.
 
-## Retomada
-
-- Branch: main (sem commits novos; HEAD em `4b06107`)
-- Último commit: 4b06107 (docs(status): align known debts with existing tests and schemas)
-- AC verdes (comando e resultado): `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home -DREDIS_PORT=6380 verify` → Tests run: 194, Failures: 0, Errors: 0; `scripts/check-docs.sh` → 0 falhas, 1 aviso (arquivo `ApplicationModulesTest.java` alterado com tags de registros entregues, sem mudança de asserção)
-- Arquivos não commitados: `docs/status.md`, `docs/features/open/guests-core.md`, `apps/api/src/main/resources/db/migration/V8__guests_core.sql`, `apps/api/src/main/java/com/auxiliocasamento/events/EventPublicApi.java`, `apps/api/src/main/java/com/auxiliocasamento/events/application/EventPublicApiImpl.java`, todo `apps/api/src/main/java/com/auxiliocasamento/guests/`, `apps/api/src/test/java/com/auxiliocasamento/ApplicationModulesTest.java`, `apps/api/src/test/java/com/auxiliocasamento/events/api/EventPublicApiIT.java`, todo `apps/api/src/test/java/com/auxiliocasamento/guests/`
-- Próxima ação: com autorização, commitar a fatia e movê-la para `delivered/`; em seguida abrir `guests-rsvp`
-- Bloqueio: autorização para commitar não dada
-
 ## Evidências
 
 - Data: 2026-12-11
 - Comando: `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home -DREDIS_PORT=6380 verify`, com `postgres` e `redis` do Compose de pé (Redis publicado em 6380 no host)
 - Resultado: Tests run: 194, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS); Spotless: check limpo
-- Commit ou PR verificado: nenhum — aguardando autorização para commitar
+- Commit ou PR verificado: `ebf6944` (`feat(guests): add guest core CRUD, groups and member authorization (feature guests-core)`), branch `main`, árvore de trabalho limpa no momento do commit
 - Migrações criadas: `V8__guests_core.sql` — `guest_groups`, `guests` e `guest_rsvps`, FKs em cascata/`SET NULL`, `rsvp_token` único, índices e `invite_status` default `PENDING`
 - Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há
 
