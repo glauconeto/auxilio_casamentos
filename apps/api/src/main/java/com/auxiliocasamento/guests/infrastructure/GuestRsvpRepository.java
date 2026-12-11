@@ -1,6 +1,7 @@
 package com.auxiliocasamento.guests.infrastructure;
 
 import com.auxiliocasamento.guests.domain.GuestRsvp;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface GuestRsvpRepository extends JpaRepository<GuestRsvp, UUID> {
 
     Optional<GuestRsvp> findByGuestId(UUID guestId);
+
+    List<GuestRsvp> findAllByGuestIdIn(List<UUID> guestIds);
 
     void deleteByGuestId(UUID guestId);
 }

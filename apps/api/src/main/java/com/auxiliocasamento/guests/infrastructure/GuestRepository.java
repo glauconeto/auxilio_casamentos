@@ -2,6 +2,7 @@ package com.auxiliocasamento.guests.infrastructure;
 
 import com.auxiliocasamento.guests.domain.Guest;
 import com.auxiliocasamento.guests.domain.InviteStatus;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -17,6 +18,8 @@ public interface GuestRepository extends JpaRepository<Guest, UUID> {
     Optional<Guest> findByEventIdAndId(UUID eventId, UUID id);
 
     Optional<Guest> findByRsvpToken(String rsvpToken);
+
+    List<Guest> findAllByEventId(UUID eventId);
 
     /** Explicita o desvinculamento em memória; o banco também usa ON DELETE SET NULL. */
     @Modifying
