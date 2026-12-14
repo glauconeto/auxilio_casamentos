@@ -37,8 +37,11 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    private final ClientIpResolver clientIpResolver;
+
+    public AuthController(AuthService authService, ClientIpResolver clientIpResolver) {
         this.authService = authService;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Operation(summary = "Criar conta", description = "Cria a conta e retorna o par de tokens JWT")
@@ -51,7 +54,7 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(
             @Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
         AuthResponse response =
-                authService.register(request, ClientIpResolver.resolve(httpRequest), userAgent(httpRequest));
+                authService.register(request, clientIpResolver.resolve(httpRequest), userAgent(httpRequest));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -63,7 +66,7 @@ public class AuthController {
     })
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
-        return authService.login(request, ClientIpResolver.resolve(httpRequest), userAgent(httpRequest));
+        return authService.login(request, clientIpResolver.resolve(httpRequest), userAgent(httpRequest));
     }
 
     @Operation(summary = "Renovar access token", description = "Rotaciona o refresh token: o antigo é revogado na hora")
@@ -74,7 +77,7 @@ public class AuthController {
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request, HttpServletRequest httpRequest) {
         return authService.refresh(
-                request.refreshToken(), ClientIpResolver.resolve(httpRequest), userAgent(httpRequest));
+                request.refreshToken(), clientIpResolver.resolve(httpRequest), userAgent(httpRequest));
     }
 
     @Operation(summary = "Sair", description = "Revoga o refresh token (idempotente)")

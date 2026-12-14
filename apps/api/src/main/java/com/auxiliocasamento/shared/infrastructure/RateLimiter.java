@@ -47,7 +47,7 @@ public class RateLimiter {
      * Consome uma requisição da janela do IP no escopo dado.
      *
      * @param scope escopo configurado ({@code login}, {@code register} ou {@code rsvp})
-     * @param ip    cliente (o controller resolve {@code X-Forwarded-For})
+     * @param ip    cliente, já resolvido pelo {@code ClientIpResolver}
      * @throws RateLimitExceededException se a janela estourou (429)
      */
     public void check(String scope, String ip) {

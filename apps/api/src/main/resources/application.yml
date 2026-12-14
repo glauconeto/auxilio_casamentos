@@ -64,6 +64,9 @@ app:
     access-ttl-minutes: 15
     refresh-ttl-days: 7
   security:
+    # IPs ou faixas CIDR dos proxies reversos, separados por vírgula. Só deles se aceitam
+    # X-Forwarded-For e X-Real-IP (spec auth.md §5). Vazio: vale o endereço da conexão.
+    trusted-proxies: ${TRUSTED_PROXIES:}
     rate-limits:
       # Janela fixa por IP no Redis (spec api.md §8) — escopos do RateLimiter.
       login:

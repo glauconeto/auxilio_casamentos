@@ -26,8 +26,11 @@ public class RsvpController {
 
     private final RsvpService rsvpService;
 
-    public RsvpController(RsvpService rsvpService) {
+    private final ClientIpResolver clientIpResolver;
+
+    public RsvpController(RsvpService rsvpService, ClientIpResolver clientIpResolver) {
         this.rsvpService = rsvpService;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Operation(summary = "Prévia do convite", description = "Público; muda o status de SENT para VIEWED")
@@ -51,6 +54,6 @@ public class RsvpController {
     @PostMapping("/{token}")
     public RsvpResponse submit(
             @PathVariable String token, @Valid @RequestBody RsvpSubmitRequest request, HttpServletRequest httpRequest) {
-        return rsvpService.submit(token, request, ClientIpResolver.resolve(httpRequest));
+        return rsvpService.submit(token, request, clientIpResolver.resolve(httpRequest));
     }
 }

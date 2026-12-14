@@ -1,6 +1,6 @@
 # Feature: IP do cliente só por proxy confiável
 
-> Estado: proposta
+> Estado: em andamento
 > Tipo: correção
 > Módulos: shared, auth, guests
 
