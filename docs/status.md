@@ -25,7 +25,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [rate-limit-proxy](features/open/rate-limit-proxy.md)
 
 ## Divergências e dívidas conhecidas
 
