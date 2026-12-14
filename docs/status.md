@@ -4,7 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [events](specs/events.md)
+1. Orçamento (categorias e despesas): [budget-core](features/open/budget-core.md)
 
 ## Áreas
 
@@ -25,7 +25,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [budget-core](features/open/budget-core.md) — núcleo de orçamento (categorias e despesas).
 
 ## Divergências e dívidas conhecidas
 
