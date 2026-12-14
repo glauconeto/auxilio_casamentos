@@ -1,6 +1,6 @@
 # Feature: IP do cliente só por proxy confiável
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-14
 > Tipo: correção
 > Módulos: shared, auth, guests
 
@@ -59,15 +59,20 @@ Aprovado por Glauco em 2026-12-14
 1. Commitar a spec (`docs(spec): ... (feature rate-limit-proxy)`).
 2. Commitar código e testes, rodar a verificação e entregar.
 
-## Retomada
-
-- Branch: main
-- Último commit: nenhum desta feature
-- AC verdes (comando e resultado): AC-01 a AC-05; `mvn -f apps/api/pom.xml test spotless:check`, 231 testes, 0 falhas (antes dos commits)
-- Arquivos não commitados: todos os desta feature
-- Próxima ação: commits, verificação e entrega
-- Bloqueio: nenhum
-
 ## Evidências
 
-Preenchidas na entrega.
+- Data: 2026-12-14
+- Comando: `mvn -f apps/api/pom.xml verify` (suíte completa e formatação), contra o Compose
+- Resultado: Tests run: 231, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS
+- Commit ou PR verificado: 8c1aed2
+- Migrações criadas: nenhuma
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): esta feature não tem. `api-docs-exposure.AV-06` na stack completa reconstruída, porta 18080: `/v3/api-docs` → 200 com `SPRINGDOC_ENABLED=true` e 404 sem a variável. `ci-lint.AV-07` só na parte local (`shellcheck` em contêiner, saída 0) e `ci-lint.AV-08` só na construção local da imagem. Não executados: `ci-lint.AV-01` a `AV-05`, que dependem do GitHub Actions, e `AV-06`, coberto aqui apenas pela checagem de formatação do `verify`.
+- Conferência adicional na stack completa: 22 logins com `X-Forwarded-For` diferente em cada → 10 respostas 401 e 12 respostas 429.
+
+| Critério | Resultado | Prova |
+|---|---|---|
+| AC-01 | Aprovado | `rate-limit-proxy.AC-01` |
+| AC-02 | Aprovado | `rate-limit-proxy.AC-02` |
+| AC-03 | Aprovado | `rate-limit-proxy.AC-03` |
+| AC-04 | Aprovado | `rate-limit-proxy.AC-04` |
+| AC-05 | Aprovado | `rate-limit-proxy.AC-05` |
