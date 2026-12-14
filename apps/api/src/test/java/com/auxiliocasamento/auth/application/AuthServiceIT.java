@@ -9,6 +9,7 @@ import com.auxiliocasamento.auth.dto.LoginRequest;
 import com.auxiliocasamento.auth.dto.RegisterRequest;
 import com.auxiliocasamento.auth.dto.UserSummaryResponse;
 import com.auxiliocasamento.shared.api.ApiException;
+import com.auxiliocasamento.shared.api.RateLimitExceededException;
 import com.auxiliocasamento.users.api.UserAuthApi;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;

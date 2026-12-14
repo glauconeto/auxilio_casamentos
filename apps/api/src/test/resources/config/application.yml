@@ -1,0 +1,5 @@
+# Soma-se ao application.yml principal. O MockMvc chega por 127.0.0.1: tratá-lo como proxy
+# confiável deixa cada caso isolar o contador de rate limit com o próprio X-Forwarded-For.
+app:
+  security:
+    trusted-proxies: 127.0.0.1

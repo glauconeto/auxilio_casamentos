@@ -76,6 +76,13 @@ docker compose -f infra/compose/docker-compose.yml up -d --build api   # sem a v
 curl -s http://127.0.0.1:8080/v3/api-docs                    # {"error":{"code":"NOT_FOUND",...
 ```
 
+## Proxy reverso
+
+Com um proxy à frente da API, liste o IP ou a faixa CIDR dele em `TRUSTED_PROXIES`,
+separando vários por vírgula. O proxy precisa acrescentar ou sobrescrever
+`X-Forwarded-For`. Sem a variável, os headers são ignorados e, atrás de um proxy,
+todos os clientes dividem o mesmo limite de requisições.
+
 ## Operação
 
 - **Backup**: `docker compose -f infra/compose/docker-compose.yml exec postgres pg_dump -U auxilio auxilio_casamento > backup.sql`

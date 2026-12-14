@@ -1,15 +1,14 @@
-package com.auxiliocasamento.auth.application;
+package com.auxiliocasamento.shared.api;
 
-import com.auxiliocasamento.shared.api.ApiException;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 
 /**
- * Mais que o limite de requisições do IP em endpoint público → 429
- * (spec {@code api.md} §8: login 10/min, registro 5/min), com header
- * {@code Retry-After} indicando os segundos até a janela expirar.
+ * Limite de requisições por IP excedido em endpoint público → 429
+ * (spec {@code api.md} §8), com header {@code Retry-After} em segundos.
  *
- * <p>Janela fixa por escopo no Redis (ver {@code RateLimiter}).
+ * <p>Vive no {@code shared} porque é usado por {@code auth} e {@code guests};
+ * o código de erro e o header fazem parte do contrato comum da API.
  */
 public class RateLimitExceededException extends ApiException {
 

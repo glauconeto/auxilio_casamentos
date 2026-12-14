@@ -70,4 +70,66 @@ class ApplicationModulesTest {
         ApplicationModule users = modules.getModuleByName("users").orElseThrow();
         assertThat(users.getDependencies(modules).containsModuleNamed("events")).isFalse();
     }
+
+    @Test
+    @Tag("events-dashboard.AC-03")
+    @Tag("events-dashboard.AV-04")
+    @DisplayName("com as portas do dashboard, a verificação passa sem ciclo events ↔ guests")
+    void dashboardPortsHaveNoCycle() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule events = modules.getModuleByName("events").orElseThrow();
+        ApplicationModule guests = modules.getModuleByName("guests").orElseThrow();
+        assertThat(events.getDependencies(modules).containsModuleNamed("guests"))
+                .isFalse();
+        assertThat(guests.getDependencies(modules).containsModuleNamed("events"))
+                .isTrue();
+    }
+
+    @Test
+    @Tag("guests-io-metrics.AC-05")
+    @Tag("guests-io-metrics.AV-05")
+    @DisplayName("com GuestPublicApi, a verificação passa e events segue sem depender de guests")
+    void verificationWithGuestPublicApi() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule events = modules.getModuleByName("events").orElseThrow();
+        ApplicationModule guests = modules.getModuleByName("guests").orElseThrow();
+        assertThat(events.getDependencies(modules).containsModuleNamed("guests"))
+                .isFalse();
+        assertThat(guests.getDependencies(modules).containsModuleNamed("events"))
+                .isTrue();
+    }
+
+    @Test
+    @Tag("guests-rsvp.AC-06")
+    @Tag("guests-rsvp.AV-08")
+    @DisplayName("com rate limiting em shared, a verificação passa e shared não depende de módulos de negócio")
+    void sharedHasNoBusinessDependencies() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule shared = modules.getModuleByName("shared").orElseThrow();
+        assertThat(shared.getDependencies(modules).containsModuleNamed("auth")).isFalse();
+        assertThat(shared.getDependencies(modules).containsModuleNamed("guests"))
+                .isFalse();
+    }
+
+    @Test
+    @Tag("guests-core.AC-08")
+    @Tag("guests-core.AV-12")
+    @DisplayName("com guests, a verificação passa: guests depende de events, e events não depende de guests")
+    void verificationWithGuests() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule events = modules.getModuleByName("events").orElseThrow();
+        ApplicationModule guests = modules.getModuleByName("guests").orElseThrow();
+        assertThat(events.getDependencies(modules).containsModuleNamed("guests"))
+                .isFalse();
+        assertThat(guests.getDependencies(modules).containsModuleNamed("events"))
+                .isTrue();
+    }
 }

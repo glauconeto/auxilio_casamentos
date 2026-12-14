@@ -4,7 +4,7 @@ import com.auxiliocasamento.auth.dto.AuthResponse;
 import com.auxiliocasamento.auth.dto.LoginRequest;
 import com.auxiliocasamento.auth.dto.RegisterRequest;
 import com.auxiliocasamento.auth.dto.UserSummaryResponse;
-import com.auxiliocasamento.auth.infrastructure.RateLimiter;
+import com.auxiliocasamento.shared.infrastructure.RateLimiter;
 import com.auxiliocasamento.users.api.UserAuthApi;
 import com.auxiliocasamento.users.api.UserCredentials;
 import com.auxiliocasamento.users.api.UserRegisteredEvent;

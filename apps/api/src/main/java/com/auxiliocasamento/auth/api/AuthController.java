@@ -7,6 +7,7 @@ import com.auxiliocasamento.auth.dto.RefreshRequest;
 import com.auxiliocasamento.auth.dto.RegisterRequest;
 import com.auxiliocasamento.auth.dto.UserSummaryResponse;
 import com.auxiliocasamento.shared.security.AuthenticatedUser;
+import com.auxiliocasamento.shared.web.ClientIpResolver;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -36,8 +37,11 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    private final ClientIpResolver clientIpResolver;
+
+    public AuthController(AuthService authService, ClientIpResolver clientIpResolver) {
         this.authService = authService;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Operation(summary = "Criar conta", description = "Cria a conta e retorna o par de tokens JWT")
@@ -49,7 +53,8 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(
             @Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
-        AuthResponse response = authService.register(request, clientIp(httpRequest), userAgent(httpRequest));
+        AuthResponse response =
+                authService.register(request, clientIpResolver.resolve(httpRequest), userAgent(httpRequest));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -61,7 +66,7 @@ public class AuthController {
     })
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
-        return authService.login(request, clientIp(httpRequest), userAgent(httpRequest));
+        return authService.login(request, clientIpResolver.resolve(httpRequest), userAgent(httpRequest));
     }
 
     @Operation(summary = "Renovar access token", description = "Rotaciona o refresh token: o antigo é revogado na hora")
@@ -71,7 +76,8 @@ public class AuthController {
     })
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request, HttpServletRequest httpRequest) {
-        return authService.refresh(request.refreshToken(), clientIp(httpRequest), userAgent(httpRequest));
+        return authService.refresh(
+                request.refreshToken(), clientIpResolver.resolve(httpRequest), userAgent(httpRequest));
     }
 
     @Operation(summary = "Sair", description = "Revoga o refresh token (idempotente)")
@@ -93,22 +99,6 @@ public class AuthController {
     @GetMapping("/me")
     public UserSummaryResponse me() {
         return authService.me(AuthenticatedUser.currentUserId());
-    }
-
-    /**
-     * IP do cliente para o rate limit: primeiro endereço do {@code X-Forwarded-For}
-     * (proxy/Caddy na frente), senão {@code X-Real-IP}, senão o remoto.
-     */
-    private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-        return request.getRemoteAddr();
     }
 
     private static String userAgent(HttpServletRequest request) {

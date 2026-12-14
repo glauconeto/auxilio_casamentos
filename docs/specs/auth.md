@@ -112,9 +112,9 @@ Base: `/api/v1/auth`
 
 Os endpoints ficam em `AuthController` (`auth/api`), que valida o DTO e delega ao `AuthService`.
 
-**IP do cliente** (usado no rate limit e gravado no refresh token): primeiro endereço do header `X-Forwarded-For` (proxy); na falta dele, `X-Real-IP`; na falta de ambos, o endereço remoto da conexão.
+**IP do cliente** (usado no rate limit e gravado no refresh token): o endereço remoto da conexão. Os headers `X-Forwarded-For` e `X-Real-IP` só são considerados quando essa conexão vem de um proxy confiável, listado por IP ou faixa CIDR em `app.security.trusted-proxies` (env `TRUSTED_PROXIES`, vazia por padrão). Nesse caso vale o primeiro endereço não confiável de `X-Forwarded-For`, lido da direita para a esquerda (se todos forem confiáveis, o primeiro da lista); na falta dele, `X-Real-IP`; na falta de ambos, o endereço remoto. O proxy confiável precisa acrescentar ou sobrescrever `X-Forwarded-For`. Uma entrada inválida na lista impede a aplicação de subir.
 
-**Rate limiting de login e registro**: janela fixa por IP no Redis (`RateLimiter`, configuração `app.security.rate-limits.login` e `app.security.rate-limits.register`), válida entre instâncias. Ao exceder, 429 `RATE_LIMITED` com o header `Retry-After` (`api.md` §8).
+**Rate limiting de login e registro**: janela fixa por IP no Redis (`RateLimiter` no `shared`, configuração `app.security.rate-limits.login` e `app.security.rate-limits.register`), válida entre instâncias. Ao exceder, 429 `RATE_LIMITED` com o header `Retry-After` (`api.md` §8).
 
 | Método | Path | Auth | Descrição |
 |--------|------|------|-----------|

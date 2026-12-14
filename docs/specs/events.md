@@ -258,7 +258,7 @@ Coluna **Acesso**: *autenticado* = qualquer conta; *membro* = participação em 
 1. Um usuário pode criar múltiplos eventos (casamentos). O criador se torna automaticamente `OWNER` e um `EventMember` é criado; ele é o titular do evento (`owner_id`).
 2. Ninguém remove outro membro: cada membro só sai do próprio evento. Se quem sai é o titular, `owner_id` passa ao outro membro na mesma transação; o membro único não sai (409 `LAST_MEMBER`) e, para deixar o evento, precisa apagá-lo.
 3. Toda rota de um evento e de seus subitens exige que a pessoa seja membro; apagar o evento exige também que seja o titular (§6).
-4. O dashboard agrega dados de módulos externos via chamadas às interfaces públicas de `guests`, `budget` e `tasks`. Usar cache Redis (TTL 60s) para evitar recálculo a cada request.
+4. O dashboard agrega dados externos por portas declaradas no próprio `events` (`events.api`): `GuestMetricsQuery`, `BudgetMetricsQuery`, `TaskMetricsQuery` e `UpcomingTasksQuery`, implementadas respectivamente por `guests`, `budget` e `tasks`. A inversão evita dependência circular com o `guests`, que consome `EventPublicApi`. Usar cache Redis por evento (TTL 60s, `app.dashboard.cache-ttl-seconds`) para evitar recálculo a cada request. Sem implementação registrada para uma porta, o valor observável é neutro: zero em métricas e lista vazia em tarefas.
 5. `daysUntilWedding` é calculado em tempo real: dias entre a data de hoje no fuso configurado em `app.events.time-zone` (padrão `America/Sao_Paulo`) e `weddingDate`. Zero no dia; negativo indica que o casamento já ocorreu; `null` quando não há data.
 6. Convite: qualquer membro gera um link com token opaco (32 bytes aleatórios em base64url, 43 caracteres), guardado só como hash SHA-256 e válido por `app.events.invite-ttl-days` dias (padrão 7). Há no máximo um convite pendente por evento: gerar outro substitui o anterior; revogar o remove; o aceite o consome. Quem aceita vira membro `OWNER` sem ser titular. Prévia e aceite exigem login.
 7. Um evento excluído remove em cascata, no banco, todos os subitens relacionados. O `EventDeletedEvent` cuida apenas dos efeitos externos ao banco (§7).
@@ -351,6 +351,8 @@ public interface EventPublicApi {
 ```
 
 O `events` também implementa a porta de titularidade declarada pelo `users` (`users.md` §11), que informa se uma pessoa é titular de algum evento.
+
+Para o dashboard, o `events` **declara** as portas `GuestMetricsQuery`, `BudgetMetricsQuery`, `TaskMetricsQuery` e `UpcomingTasksQuery` (com seus tipos de dados) em `events.api`; os módulos `guests`, `budget` e `tasks` as implementam. Essa direção evita que o `events` dependa do `guests` (que consome `EventPublicApi`).
 
 ---
 

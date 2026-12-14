@@ -232,7 +232,7 @@ public interface GuestPublicApi {
 }
 ```
 
-Consumida pelo módulo `events` (dashboard).
+É a API do próprio módulo. Para o dashboard, o `guests` implementa também a porta `GuestMetricsQuery`, declarada pelo `events` em `events.api` (feature `events-dashboard`): o `events` não depende do `guests`, evitando ciclo com o `EventPublicApi`.
 
 ---
 

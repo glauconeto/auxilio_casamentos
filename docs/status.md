@@ -4,7 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. Convidados e RSVP público: [guests](specs/guests.md)
+1. [events](specs/events.md)
 
 ## Áreas
 
@@ -17,7 +17,8 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | `users` | parcial | [users](specs/users.md) |
 | Convenções da API | parcial | [api](specs/api.md) |
 | `events` | parcial | [events](specs/events.md) |
-| `guests`, `registry` | ausente | [guests](specs/guests.md), [registry](specs/registry.md) |
+| `guests` | parcial | [guests](specs/guests.md) |
+| `registry` | ausente | [registry](specs/registry.md) |
 | `vendors`, `budget`, `tasks` | ausente | [vendors](specs/vendors.md), [budget](specs/budget.md), [tasks](specs/tasks.md) |
 | `notifications` | ausente | [notifications](specs/notifications.md) |
 | Front-end web | ausente | [frontend](specs/frontend.md) |
@@ -33,8 +34,7 @@ Nenhuma feature aberta.
 | perfil-terceiros | Sem `GET /users/:id`; `UserNotFoundException` não estende `ApiException` (daria 500) e um construtor põe o e-mail na mensagem | users §4, §9 | feature de `/users/:id` |
 | users-revalidar-status | `status` e `emailVerified` ficam no `UserResponse`, a revalidar depois que o módulo `users` for finalizado | users §3 | revisão final de `users` |
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |
-| modulos-ciclo | `events` consome APIs de módulos que dependem dele: ciclo provável (inferido das specs) | events §5; vendors §6 | feature do dashboard de `events` |
-| events-public-api | Sem `EventPublicApi` (`isMember`, `getWeddingDate`) | events §9 | primeiro módulo que a consumir |
+| dashboard-port-fallback | Implementações neutras de `BudgetMetricsQuery`, `TaskMetricsQuery` e `UpcomingTasksQuery` no `events`, até `budget` e `tasks` existirem | events §5 | features de `budget` e `tasks` |
 | eventos-nao-declarados | `notifications` espera `BudgetAlertEvent`, que `budget` não declara | notifications §4 | primeira feature de `notifications` |
 | welcome-segredo | `UserRegisteredEvent` carrega `passwordHash`: o `WELCOME` exige listener síncrono ou evento sem segredo | shared §12; notifications §4 | primeira feature de `notifications` |
 | anonimizacao | Indefinido: valor anonimizado; registros sem `recipient_id`; PII em `subject` e `last_error`; e-mails retidos ao excluir evento | notifications §3, §4 | primeira feature de `notifications` |
@@ -49,13 +49,12 @@ Nenhuma feature aberta.
 | erros-sem-teste | Sem teste unitário de `ConstraintViolationException`, `AccessDeniedException`, `AuthenticationException` e `PageResponse` (`PageResponse` coberto via `EventControllerIT`) | shared §11 | próxima feature de `shared` |
 | erros-framework | `Content-Type` não suportado responde 500 `INTERNAL_ERROR`; a spec não define o status | shared §2; api §5 | a definir |
 | rate-limit-global | Limite de 300 req/min por usuário autenticado não implementado | api §8 | a definir |
-| rate-limit-proxy | IP vem de `X-Forwarded-For` ou `X-Real-IP` sem lista de proxies confiáveis | auth §5 | decidir antes de expor a API |
 | event-publication | Retenção e limpeza da tabela indefinidas | shared §12 | primeiro listener persistido |
-| auth-sem-teste | Sem teste: 403 da cadeia de filtros; precedência do IP; gravação do IP e do `User-Agent` (truncado) no refresh token; filtro JWT seguir a cadeia sem `Authorization` ou com `Basic`; duração configurada dos tokens (15 min e 7 dias), HS256 e custo 12 do BCrypt | auth §3, §5 a §7 | próxima feature de `auth` |
+| auth-sem-teste | Sem teste: 403 da cadeia de filtros; gravação do IP e do `User-Agent` (truncado) no refresh token; filtro JWT seguir a cadeia sem `Authorization` ou com `Basic`; duração configurada dos tokens (15 min e 7 dias), HS256 e custo 12 do BCrypt | auth §3, §5 a §7 | próxima feature de `auth` |
 | auth-sem-teste-http | Sem teste: 422 de logout e de e-mail inválido no login; limites da senha; logout de token desconhecido; `/auth/me` de conta inexistente por HTTP; `CORS_ALLOWED_ORIGINS`, métodos e headers do CORS | auth §4, §5; api §9 | próxima feature de `auth` |
 | cadastro-sem-teste | Sem teste contra o banco: corrida de e-mail (só simulada), propagação da falha do listener ao publicador e atomicidade do registro | auth §3, §5; users §5 | próxima feature de `auth` |
 | email-trim-http | E-mail com espaços nas pontas responde 422 (confirmado no login da API local); a spec manda aparar antes de consultar | auth §5, §6 | `fix:` na próxima feature de `auth` |
-| ip-longo | IP vindo de header não é cortado e a coluna aceita 64 caracteres: valor maior deve causar 500 (inferido do código) | auth §3, §5 | decidir cortar ou recusar; próxima feature de `auth` |
+| ip-longo | IP vindo de header de proxy confiável não é cortado e a coluna aceita 64 caracteres: valor maior deve causar 500 (inferido do código) | auth §3, §5 | decidir cortar ou recusar; próxima feature de `auth` |
 | openapi-anotacoes | DTOs de `auth`, `users` e `shared` (além de `UpdateEventRequest` e `EventLocationResponse` em `events`) sem `@Schema`; 429 do registro sem `@ApiResponse` | api §12 | próxima feature de `auth` |
 | prototipo-ux | Prototipar o dashboard e o fluxo de RSVP para validar a experiência | DOCUMENTACAO §14 | antes do front-end |
 | jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |
