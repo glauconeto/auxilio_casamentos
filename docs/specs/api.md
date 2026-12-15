@@ -156,6 +156,7 @@ Códigos `SNAKE_UPPER_CASE` retornados em `error.code`. Lista não exaustiva —
 | `EVENT_FULL` | 409 | `events` |
 | `LAST_MEMBER` | 409 | `events` |
 | `BUDGET_CATEGORY_HAS_EXPENSES` | 409 | `budget` |
+| `TASK_DONE_IMMUTABLE` | 409 | `tasks` |
 
 ---
 
