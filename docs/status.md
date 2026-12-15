@@ -28,6 +28,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 ## Em aberto
 
 - [jwt-secret-required](features/open/jwt-secret-required.md)
+- [actuator-access](features/open/actuator-access.md)
 
 ## Divergências e dívidas conhecidas
 

@@ -194,12 +194,17 @@ Endpoints públicos (permitAll):
 Endpoints autenticados:
   Tudo mais em /api/v1/**
 
+Negados a qualquer chamador (401 sem token, 403 com token):
+  Demais rotas em /actuator/**
+
 CORS: origins configuradas via env CORS_ALLOWED_ORIGINS
 CSRF: desabilitado (stateless/JWT)
 Session: STATELESS
 ```
 
 A liberação anônima de RSVP e lista de presentes vale por **método e caminho exatos**; `{token}` e `{itemId}` são um único segmento. Qualquer outro método ou caminho, mesmo sob esses prefixos, exige Bearer (o preflight `OPTIONS` segue a configuração de CORS). A página web de confirmação continua em `/rsvp/:token` (`frontend.md` §4) e não é rota da API.
+
+**Actuator**: `GET /actuator/health` é anônimo e responde apenas o estado agregado (`status`), sem detalhes de componentes, com ou sem token. As demais rotas do Actuator (`/actuator`, `/actuator/info`, `/actuator/prometheus` e os subcaminhos de `/actuator/health`) não são servidas a ninguém pela porta da API: sem token respondem 401 `UNAUTHORIZED` e, com access token válido, 403 `FORBIDDEN`.
 
 **401 e 403 da cadeia de filtros** não passam pelo `GlobalExceptionHandler`: são formatados por `JsonAuthenticationEntryPoint` (401 `UNAUTHORIZED`) e `JsonAccessDeniedHandler` (403 `FORBIDDEN`) no envelope padrão (`api.md` §3). Quando um token foi apresentado mas é inválido ou expirado, o filtro JWT registra o motivo no atributo de requisição `auth.error` e a mensagem do 401 o informa; sem token, a mensagem é genérica.
 
