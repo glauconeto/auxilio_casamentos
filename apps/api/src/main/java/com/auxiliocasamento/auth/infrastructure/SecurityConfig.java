@@ -78,9 +78,15 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/registry/public/*/items/*/reserve")
                         .permitAll()
-                        // healthcheck do container Docker (infra/compose)
+                        // healthcheck do container Docker (infra/compose): só o
+                        // estado agregado. As demais rotas do Actuator não são
+                        // servidas a ninguém por esta porta (spec auth.md §7): sem
+                        // esta regra, cairiam em "autenticado" e qualquer conta
+                        // leria métricas e detalhes de infraestrutura.
                         .requestMatchers("/actuator/health")
                         .permitAll()
+                        .requestMatchers("/actuator", "/actuator/**")
+                        .denyAll()
                         // documentação OpenAPI (spec api.md §12): anônima quando
                         // habilitada; com SPRINGDOC_ENABLED=false os endpoints
                         // nem existem e a resposta é 404, não 401. A variante

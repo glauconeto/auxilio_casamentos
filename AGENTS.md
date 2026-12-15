@@ -74,7 +74,7 @@ scripts/
 
 ### 3.6 Observabilidade
 - Logs estruturados (JSON) com `requestId`, `userId`, `eventId`.
-- Actuator: expor apenas `health,info,prometheus`.
+- Actuator: expor apenas `health,info,prometheus`; quem acessa cada rota está em [`docs/specs/auth.md`](docs/specs/auth.md) §7.
 - Métricas via Micrometer.
 
 ## 4. Maven

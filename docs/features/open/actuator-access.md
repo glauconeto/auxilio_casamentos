@@ -1,6 +1,6 @@
 # Feature: Actuator fechado na porta pública
 
-> Estado: pronta
+> Estado: em andamento
 > Tipo: correção
 > Módulos: auth
 
@@ -61,10 +61,10 @@ Aprovado pelo responsável pelo projeto em 2026-12-14
 ## Retomada
 
 - Branch: `fix/security-hardening`
-- Último commit: spec desta feature
-- AC verdes (comando e resultado): nenhum
+- Último commit: `fix(auth): deny the Actuator ... (feature actuator-access)`
+- AC verdes (comando e resultado): AC-01 a AC-04 com `mvn -f apps/api/pom.xml test -Dtest=ActuatorAccessIT` (4 testes, sem falhas)
 - Arquivos não commitados: nenhum
-- Próxima ação: passo 2 do plano
+- Próxima ação: suíte completa e stack completa de pé; preencher Evidências e entregar
 - Bloqueio: nenhum
 
 ## Evidências
