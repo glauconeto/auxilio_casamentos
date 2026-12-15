@@ -1,6 +1,6 @@
 # Feature: Respostas definidas para entradas que davam erro 500
 
-> Estado: pronta
+> Estado: em andamento
 > Tipo: correção
 > Módulos: shared, auth, guests, budget, events
 
@@ -83,10 +83,10 @@ Aprovado pelo responsável pelo projeto em 2026-12-14
 ## Retomada
 
 - Branch: `fix/common-input-500s` (a partir de `fix/security-hardening`)
-- Último commit: specs desta feature
-- AC verdes (comando e resultado): nenhum
+- Último commit: `fix(shared): ... (feature input-error-responses)`
+- AC verdes (comando e resultado): AC-01 a AC-05 com `mvn -f apps/api/pom.xml test -Dtest='RequestErrorResponsesIT,UploadLimitIT'` (6 testes, sem falhas)
 - Arquivos não commitados: nenhum
-- Próxima ação: passo 2 do plano
+- Próxima ação: passo 3 do plano (importação CSV)
 - Bloqueio: nenhum
 
 ## Evidências
