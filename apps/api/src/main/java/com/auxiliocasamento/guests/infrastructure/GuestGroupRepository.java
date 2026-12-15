@@ -14,5 +14,6 @@ public interface GuestGroupRepository extends JpaRepository<GuestGroup, UUID> {
 
     Optional<GuestGroup> findByEventIdAndId(UUID eventId, UUID id);
 
-    Optional<GuestGroup> findByEventIdAndNameIgnoreCase(UUID eventId, String name);
+    /** Grupos do evento com esse nome, sem diferenciar maiúsculas: o nome não é único no evento. */
+    List<GuestGroup> findAllByEventIdAndNameIgnoreCase(UUID eventId, String name);
 }
