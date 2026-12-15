@@ -1,6 +1,6 @@
 # Feature: Núcleo de orçamento (categorias e despesas)
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-14
 > Tipo: feature
 > Módulos: budget, events, shared
 
@@ -79,34 +79,25 @@ Aprovado pelo responsável pelo projeto em 2026-12-14
 4. Testes com as tags da feature; suíte completa no contêiner Maven contra o Compose.
 5. `scripts/check-docs.sh`, evidências e entrega.
 
-## Retomada
-
-- Branch: feat/budget-core
-- Último commit: 50f3e1b (main)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: migração e ajuste de `shared`
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `docker run --rm --network host ... maven:3.9-eclipse-temurin-21 mvn -B verify`
-- Resultado: Tests run: <N>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha>
-- Migrações criadas: `V9__budget_core.sql`
-- Cenários `manual:` executados: não há
+- Data: 2026-12-14
+- Comando: `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home verify`, com `postgres` e `redis` do Compose de pé
+- Resultado: Tests run: 244, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS); Spotless: check limpo
+- Commit ou PR verificado: `8b33d58` (`feat(budget): add categories, expenses and budget summary (feature budget-core)`)
+- Migrações criadas: `V10__budget_core.sql` — scaffold de `vendors`, `budget_categories` e `expenses` com FKs, defaults e índices
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | pendente | — |
-| AC-02 | pendente | — |
-| AC-03 | pendente | — |
-| AC-04 | pendente | — |
-| AC-05 | pendente | — |
-| AC-06 | pendente | — |
-| AC-07 | pendente | — |
-| AC-08 | pendente | — |
-| AC-09 | pendente | — |
-| AC-10 | pendente | — |
-| AC-11 | pendente | — |
+| AC-01 | verde | `BudgetsMigrationIT` (`budget-core.AC-01`) |
+| AC-02 | verde | `BudgetControllerIT` (`budget-core.AC-02`) |
+| AC-03 | verde | `BudgetControllerIT` (`budget-core.AC-03`), `BudgetServiceTest` (`budget-core.AC-03`) |
+| AC-04 | verde | `BudgetControllerIT` (`budget-core.AC-04`) |
+| AC-05 | verde | `BudgetControllerIT` (`budget-core.AC-05`) |
+| AC-06 | verde | `ExpenseControllerIT` (`budget-core.AC-06`) |
+| AC-07 | verde | `ExpenseControllerIT` (`budget-core.AC-07`) |
+| AC-08 | verde | `ExpenseControllerIT` (`budget-core.AC-08`) |
+| AC-09 | verde | `ExpenseControllerIT` (`budget-core.AC-09`) |
+| AC-10 | verde | `BudgetControllerIT` (`budget-core.AC-10`), `ExpenseControllerIT` (`budget-core.AC-10`) |
+| AC-11 | verde | `ApplicationModulesTest` (`budget-core.AC-11`) |
