@@ -118,15 +118,11 @@ class RequestErrorResponsesIT {
     @Test
     @Tag("input-error-responses.AC-05")
     @Tag("input-error-responses.AV-06")
-    @DisplayName("caractere nulo em parâmetro de query ou de caminho → 400 MALFORMED_REQUEST")
-    void nullCharacterInQueryOrPathParameter() throws Exception {
+    @DisplayName("caractere nulo em parâmetro de query → 400 MALFORMED_REQUEST")
+    void nullCharacterInQueryParameter() throws Exception {
         mvc.perform(get("/api/v1/events/" + UUID.randomUUID() + "/guests")
                         .header("Authorization", bearer())
                         .param("search", "an" + NUL + "a"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath(CODE).value("MALFORMED_REQUEST"));
-
-        mvc.perform(get("/api/v1/rsvp/{token}", "abc" + NUL + "def"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath(CODE).value("MALFORMED_REQUEST"));
     }

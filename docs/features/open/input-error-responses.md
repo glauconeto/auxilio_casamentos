@@ -23,6 +23,7 @@ Entradas comuns de um cliente respondiam 500 `INTERNAL_ERROR`, ou um erro de out
 - CSV com BOM ou com `;` como separador.
 - Corrida entre excluir categoria e criar despesa nela.
 - Limite de tamanho de `notes` e `dietaryRestrictions` no `PATCH` de convidado.
+- Caractere nulo no caminho da URL: o servidor HTTP já recusa a requisição com 400 antes da aplicação, com a página de erro dele.
 
 ## Referências
 
@@ -35,7 +36,7 @@ Entradas comuns de um cliente respondiam 500 `INTERNAL_ERROR`, ou um erro de out
 - **AC-02** — `POST /api/v1/events/{eventId}/guests/import` com um arquivo acima de 1 MB responde 413 `PAYLOAD_TOO_LARGE` no envelope de erro.
 - **AC-03** — `Content-Type` que a rota não aceita responde 415 `UNSUPPORTED_MEDIA_TYPE`: `POST /api/v1/events` com `text/plain` e `POST /api/v1/events/{eventId}/guests/import` com `application/json`.
 - **AC-04** — Corpo JSON com o caractere nulo (U+0000) em um campo de texto responde 400 `MALFORMED_REQUEST` e nada é gravado: em `POST /api/v1/events` (no título) a resposta não é 401 `INVALID_TOKEN`, e em `POST /api/v1/auth/register` (no nome) não é 409 `EMAIL_ALREADY_IN_USE` nem a conta é criada.
-- **AC-05** — Parâmetro de query ou de caminho com o caractere nulo responde 400 `MALFORMED_REQUEST`: `search` em `GET /api/v1/events/{eventId}/guests` e o token em `GET /api/v1/rsvp/{token}`.
+- **AC-05** — Parâmetro de query com o caractere nulo responde 400 `MALFORMED_REQUEST`: `search` em `GET /api/v1/events/{eventId}/guests`.
 - **AC-06** — Na importação CSV, a linha com nome acima de 255 caracteres, e-mail acima de 255, telefone acima de 30, restrições alimentares acima de 500 ou com o caractere nulo é pulada e aparece em `errors`; as demais linhas do arquivo são importadas e a resposta é 200.
 - **AC-07** — Na importação CSV, o grupo é procurado pelo nome sem diferenciar maiúsculas: com um único grupo que casa, a linha entra nele; com dois grupos que só diferem em maiúsculas, entra no de grafia idêntica; se a grafia não coincide com nenhum dos dois, ou se há dois grupos de nome idêntico, a linha é pulada com `grupo ambíguo` em `errors`. Em todos os casos a resposta é 200.
 - **AC-08** — `amount` de despesa e `plannedAmount` de categoria com mais de 10 dígitos inteiros ou mais de 2 casas decimais respondem 422 `VALIDATION_ERROR` apontando o campo, na criação e na atualização, sem gravar nem alterar nada; `9999999999.99` é aceito.
@@ -50,7 +51,7 @@ Entradas comuns de um cliente respondiam 500 `INTERNAL_ERROR`, ou um erro de out
 | AV-03 | `POST /events` com `text/plain`; importação com `application/json` | 415 `UNSUPPORTED_MEDIA_TYPE` nos dois | AC-03 |
 | AV-04 | `POST /events` com U+0000 no título | 400 `MALFORMED_REQUEST` | AC-04 |
 | AV-05 | `POST /auth/register` com U+0000 no nome | 400 `MALFORMED_REQUEST`; nenhuma conta com o e-mail | AC-04 |
-| AV-06 | Listar convidados com U+0000 em `search`; `GET /rsvp/{token}` com U+0000 no token | 400 `MALFORMED_REQUEST` nos dois | AC-05 |
+| AV-06 | Listar convidados com U+0000 em `search` | 400 `MALFORMED_REQUEST` | AC-05 |
 | AV-07 | Importar CSV com uma linha válida e uma linha para cada limite estourado e para o caractere nulo | 200; uma importada, cinco puladas, cada uma em `errors` com o número da linha | AC-06 |
 | AV-08 | Importar citando `Familia`, `familia` e `FAMILIA` com os grupos `Familia` e `familia` | As duas primeiras entram no grupo de grafia idêntica; a terceira é pulada com `grupo ambíguo` | AC-07 |
 | AV-09 | Importar citando `amigos` com o único grupo `Amigos`, e `Padrinhos` com dois grupos `Padrinhos` | A primeira entra em `Amigos`; a segunda é pulada com `grupo ambíguo` | AC-07 |
