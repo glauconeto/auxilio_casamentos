@@ -14,7 +14,7 @@
 
 ## 2. Modelo de dados
 
-O módulo é dono das tabelas `vendors` e `vendor_contracts`.
+O módulo é dono das tabelas `vendors` e `vendor_contracts`. A tabela `vendors` pode já existir como scaffold criado pela migração do `budget` (feature `budget-core`), com as colunas desta seção; o módulo assume a tabela sem alterar o schema.
 
 ### Tabelas (rascunho)
 

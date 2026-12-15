@@ -18,7 +18,7 @@
 
 ## 2. Modelo de dados
 
-O módulo é dono das tabelas `budget_categories` e `expenses`. `expenses` referencia `vendors` (módulo `vendors`), cuja tabela precisa existir antes. Apagar o evento apaga categorias e despesas em cascata; apagar o fornecedor deixa `vendor_id` nulo.
+O módulo é dono das tabelas `budget_categories` e `expenses`, e cria na sua migração o scaffold de `vendors` com as colunas de [`vendors.md`](vendors.md) §2, para que a FK `expenses.vendor_id` exista antes do módulo `vendors`; ele assume o scaffold sem alterar o schema. Apagar o evento apaga categorias e despesas em cascata; apagar o fornecedor deixa `vendor_id` nulo.
 
 ```sql
 CREATE TABLE budget_categories (
@@ -157,6 +157,15 @@ record BudgetSummaryResponse(
     List<BudgetCategoryResponse> categories,
     List<ExpenseSummary> upcomingDue   // vencendo nos próximos 7 dias
 ) {}
+
+record ExpenseSummary(
+    UUID id,
+    String description,
+    BigDecimal amount,
+    LocalDate expenseDate,
+    LocalDate dueDate,
+    ExpenseStatus status
+) {}
 ```
 
 ---
@@ -201,12 +210,12 @@ Base: `/api/v1`
 ## 5. Regras de negócio
 
 1. **Categorias padrão**: ao criar um evento (`EventCreatedEvent`), o módulo `budget` cria um conjunto de categorias padrão com `plannedAmount = 0`: Cerimônia, Recepção, Vestuário, Fotografia/Vídeo, Flores/Decoração, Música, Convites, Lua de Mel, Outros.
-2. **`spentAmount`** inclui despesas `PAID` e `PENDING` (compromisso já assumido). Despesas canceladas não contam.
+2. **`spentAmount`** inclui despesas `PAID` e `PENDING` (compromisso já assumido), inclusive as calculadas como `OVERDUE` em tempo real.
 3. **Alerta de estouro**: `spentAmount > plannedAmount` → `overBudget = true`. O dashboard retorna a lista de categorias com `overBudget = true`.
 4. **`OVERDUE`**: despesas com `due_date < today` e `status = PENDING` são retornadas com `status = OVERDUE` em tempo real (calculado no `service`, não atualizado no banco automaticamente). Uma rotina periódica pode atualizar o campo (fora da primeira entrega do módulo).
 5. **Excluir categoria com despesas**: só permitido se não houver despesas vinculadas. Retornar 409 com lista das despesas.
 6. `receiptUrl` aponta para o storage (módulo `shared`).
-7. `vendor_id` é opcional. Se informado, valida existência via `VendorPublicApi`.
+7. `vendor_id` é opcional. Se informado, o fornecedor precisa existir e pertencer ao evento; enquanto o módulo `vendors` não existe, a verificação é feita contra o scaffold, respondendo 422 `VALIDATION_ERROR` quando não confere, e passa a usar o `VendorPublicApi` quando o módulo for entregue.
 8. **Relatório** (`GET /budget/report`): retorna JSON estruturado; a exportação para PDF/CSV fica fora da primeira entrega do módulo; a fase é a do [roadmap](../DOCUMENTACAO.md).
 9. **Acesso**: todo membro do evento (`events.md` §5) lê e altera categorias e despesas.
 
