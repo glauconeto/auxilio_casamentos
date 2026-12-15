@@ -21,24 +21,37 @@ public abstract class ApiException extends RuntimeException {
     private final HttpStatus status;
     private final String code;
     private final Map<String, String> headers;
+    private final Object details;
 
     protected ApiException(HttpStatus status, String code, String message) {
-        this(status, code, message, null, Map.of());
+        this(status, code, message, null, Map.of(), null);
     }
 
     protected ApiException(HttpStatus status, String code, String message, Throwable cause) {
-        this(status, code, message, cause, Map.of());
+        this(status, code, message, cause, Map.of(), null);
     }
 
     protected ApiException(HttpStatus status, String code, String message, Map<String, String> headers) {
-        this(status, code, message, null, headers);
+        this(status, code, message, null, headers, null);
     }
 
-    private ApiException(HttpStatus status, String code, String message, Throwable cause, Map<String, String> headers) {
+    /** Exceção de domínio que detalha o erro em {@code error.details} (spec {@code shared.md} §2). */
+    protected ApiException(HttpStatus status, String code, String message, Object details) {
+        this(status, code, message, null, Map.of(), details);
+    }
+
+    private ApiException(
+            HttpStatus status,
+            String code,
+            String message,
+            Throwable cause,
+            Map<String, String> headers,
+            Object details) {
         super(message, cause);
         this.status = status;
         this.code = code;
         this.headers = headers == null ? Map.of() : Map.copyOf(headers);
+        this.details = details;
     }
 
     public HttpStatus getStatus() {
@@ -52,5 +65,10 @@ public abstract class ApiException extends RuntimeException {
     /** Headers HTTP adicionais na resposta (vazio por padrão). */
     public Map<String, String> getHeaders() {
         return headers;
+    }
+
+    /** Detalhes estruturados opcionais para {@code error.details}. */
+    public Object getDetails() {
+        return details;
     }
 }

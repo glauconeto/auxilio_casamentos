@@ -88,6 +88,22 @@ class ApplicationModulesTest {
     }
 
     @Test
+    @Tag("budget-core.AC-11")
+    @Tag("budget-core.AV-10")
+    @DisplayName("com budget, a verificação passa e events não depende de budget")
+    void verificationWithBudget() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule events = modules.getModuleByName("events").orElseThrow();
+        ApplicationModule budget = modules.getModuleByName("budget").orElseThrow();
+        assertThat(events.getDependencies(modules).containsModuleNamed("budget"))
+                .isFalse();
+        assertThat(budget.getDependencies(modules).containsModuleNamed("events"))
+                .isTrue();
+    }
+
+    @Test
     @Tag("guests-io-metrics.AC-05")
     @Tag("guests-io-metrics.AV-05")
     @DisplayName("com GuestPublicApi, a verificação passa e events segue sem depender de guests")

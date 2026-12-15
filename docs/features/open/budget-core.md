@@ -1,6 +1,6 @@
 # Feature: Núcleo de orçamento (categorias e despesas)
 
-> Estado: proposta
+> Estado: em andamento
 > Tipo: feature
 > Módulos: budget, events, shared
 
@@ -37,7 +37,7 @@ O casal precisa planejar o orçamento por categoria e registrar despesas com val
 - **AC-03** — `GET /api/v1/events/{eventId}/budget` por membro responde 200 com `totalPlanned`, `totalSpent`, `totalRemaining`, `percentUsed`, a lista de categorias e `upcomingDue` (despesas `PENDING` com `due_date` entre hoje e hoje+7); `spentAmount` soma despesas `PAID` e `PENDING` (inclusive as calculadas `OVERDUE`).
 - **AC-04** — `PATCH /api/v1/events/{eventId}/budget/categories/{categoryId}` por membro atualiza os campos enviados (ausente ou `null` preserva), respondendo 200; `DELETE` responde 204; categoria de outro evento ou inexistente responde 404 `NOT_FOUND`.
 - **AC-05** — `DELETE` de categoria com despesas vinculadas responde 409 `BUDGET_CATEGORY_HAS_EXPENSES` com `details` listando as despesas; nada é apagado.
-- **AC-06** — `POST /api/v1/events/{eventId}/expenses` por membro responde 201 com `ExpenseResponse`; categoria inexistente/de outro evento, `amount` abaixo de 0,01 e `vendorId` inexistente respondem 422/404 conforme o caso, sem gravar.
+- **AC-06** — `POST /api/v1/events/{eventId}/expenses` por membro responde 201 com `ExpenseResponse`; categoria inexistente/de outro evento responde 404 `NOT_FOUND`, `amount` abaixo de 0,01 responde 422 `VALIDATION_ERROR` e `vendorId` inexistente ou de outro evento responde 422 `VALIDATION_ERROR`, sempre sem gravar; `status=OVERDUE` no corpo é recusado com 422 porque é derivado.
 - **AC-07** — `GET /api/v1/events/{eventId}/expenses` por membro responde 200 com envelope paginado e os filtros `categoryId`, `status`, `from`, `to`, `sort` (`expenseDate`, `amount`, padrão `expenseDate,desc`); `size>100` e `sort` inválido respondem 400.
 - **AC-08** — `GET /api/v1/events/{eventId}/expenses/{expenseId}` responde 200; despesa com `due_date` passado e status `PENDING` é devolvida com `status=OVERDUE` sem alterar o banco; despesa de outro evento responde 404 `NOT_FOUND`.
 - **AC-09** — `PATCH` e `DELETE` de despesa por membro respondem 200 e 204; `DELETE` de despesa de outro evento responde 404 `NOT_FOUND`.
@@ -73,7 +73,7 @@ Aprovado pelo responsável pelo projeto em 2026-12-14
 
 ## Plano
 
-1. Migração `V9` (scaffold `vendors`, `budget_categories`, `expenses`) e ajuste opcional de `ApiException`/`GlobalExceptionHandler`.
+1. Migração `V10` (scaffold `vendors`, `budget_categories`, `expenses`) e ajuste de `ApiException`/`GlobalExceptionHandler` para `details`.
 2. Entidades, repositórios, DTOs e exceções.
 3. Serviços, autorização por membro e controllers com OpenAPI.
 4. Testes com as tags da feature; suíte completa no contêiner Maven contra o Compose.
