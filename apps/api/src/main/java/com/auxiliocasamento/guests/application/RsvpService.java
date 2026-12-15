@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -78,7 +79,7 @@ public class RsvpService {
     /** Prévia pública: só dados necessários ao formulário; `SENT`/`PENDING` passam a `VIEWED`. */
     @Transactional
     public RsvpPreviewResponse preview(String token) {
-        Guest guest = requireValidGuest(token);
+        Guest guest = requireValid(guestRepository.findByRsvpToken(token));
         if (guest.getInviteStatus() == InviteStatus.SENT || guest.getInviteStatus() == InviteStatus.PENDING) {
             guest.setInviteStatus(InviteStatus.VIEWED);
         }
@@ -88,11 +89,17 @@ public class RsvpService {
                 eventPublicApi.getWeddingDate(guest.getEventId()).orElse(null));
     }
 
-    /** Submissão pública: o limite por IP é consumido antes de qualquer validação do token. */
+    /**
+     * Submissão pública: o limite por IP é consumido antes de qualquer validação do token.
+     *
+     * <p>O convidado é carregado com bloqueio de escrita: sem ele, duas primeiras submissões
+     * simultâneas (duplo clique) tentariam inserir a resposta e a segunda violaria a unicidade
+     * de {@code guest_rsvps.guest_id}, em vez de atualizar a mesma linha (regra 2).
+     */
     @Transactional
     public RsvpResponse submit(String token, RsvpSubmitRequest request, String ip) {
         rateLimiter.check("rsvp", ip);
-        Guest guest = requireValidGuest(token);
+        Guest guest = requireValid(guestRepository.findByRsvpTokenForUpdate(token));
         if (request.companionsCount() > guest.getCompanionsAllowed()) {
             throw new CompanionsExceededException();
         }
@@ -115,8 +122,8 @@ public class RsvpService {
                 answer.getRespondedAt().toInstant());
     }
 
-    private Guest requireValidGuest(String token) {
-        Guest guest = guestRepository.findByRsvpToken(token).orElseThrow(InvalidRsvpTokenException::new);
+    private Guest requireValid(Optional<Guest> found) {
+        Guest guest = found.orElseThrow(InvalidRsvpTokenException::new);
         if (guest.getRsvpTokenExpiresAt() == null
                 || guest.getRsvpTokenExpiresAt().isBefore(OffsetDateTime.now(clock))) {
             throw new InvalidRsvpTokenException();

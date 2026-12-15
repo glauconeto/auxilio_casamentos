@@ -2,12 +2,14 @@ package com.auxiliocasamento.guests.infrastructure;
 
 import com.auxiliocasamento.guests.domain.Guest;
 import com.auxiliocasamento.guests.domain.InviteStatus;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,6 +20,14 @@ public interface GuestRepository extends JpaRepository<Guest, UUID> {
     Optional<Guest> findByEventIdAndId(UUID eventId, UUID id);
 
     Optional<Guest> findByRsvpToken(String rsvpToken);
+
+    /**
+     * Carrega o convidado do token com bloqueio de escrita: as submissões de RSVP do mesmo
+     * convidado passam uma por vez, e a segunda já encontra a resposta gravada pela primeira.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select g from Guest g where g.rsvpToken = :rsvpToken")
+    Optional<Guest> findByRsvpTokenForUpdate(@Param("rsvpToken") String rsvpToken);
 
     List<Guest> findAllByEventId(UUID eventId);
 
