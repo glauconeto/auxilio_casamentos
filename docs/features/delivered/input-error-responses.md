@@ -1,6 +1,6 @@
 # Feature: Respostas definidas para entradas que davam erro 500
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-14
 > Tipo: correção
 > Módulos: shared, auth, guests, budget, events
 
@@ -81,24 +81,26 @@ Aprovado pelo responsável pelo projeto em 2026-12-14
 5. `events`: recusar o aceite de convite de conta inexistente.
 6. Rodar a suíte completa e conferir na stack completa; entregar.
 
-## Retomada
-
-- Branch: `fix/common-input-500s` (a partir de `fix/security-hardening`)
-- Último commit: `fix(shared): ... (feature input-error-responses)`
-- AC verdes (comando e resultado): AC-01 a AC-05 com `mvn -f apps/api/pom.xml test -Dtest='RequestErrorResponsesIT,UploadLimitIT'` (6 testes, sem falhas)
-- Arquivos não commitados: nenhum
-- Próxima ação: passo 3 do plano (importação CSV)
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `mvn -f apps/api/pom.xml test`
-- Resultado: Tests run: <N maior que zero>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha ou PR>
+- Data: 2026-12-14
+- Comando: `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -e DB_NAME=auxilio_input_errors -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home verify` (suíte completa e formatação, em contêiner), com `postgres` e `redis` do Compose de pé
+- Resultado: Tests run: 289, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS
+- Commit ou PR verificado: `0c3c17d`
 - Migrações criadas: nenhuma
-- Cenários `manual:` executados (desta feature e os não revogados de delivered/): <resultado>
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): esta feature não tem. `api-docs-exposure.AV-06` na stack completa reconstruída no commit verificado (serviço `api` do Compose, porta 18080, `.env` gerado do `.env.example` com segredo novo): `/v3/api-docs` → 200 com `SPRINGDOC_ENABLED=true` e 404 sem a variável. `jwt-secret-required.AV-06`: erro do Compose citando `JWT_SECRET`. `ci-lint.AV-07` só na parte local (`shellcheck` em contêiner, saída 0) e `ci-lint.AV-08` só na construção local da imagem. Não executados antes da entrega: `ci-lint.AV-01` a `AV-05`, que dependem do GitHub Actions, e `AV-06`, coberto aqui apenas pela checagem de formatação do `verify`.
+- Conferência adicional na stack completa, com `curl`: importação sem a parte `file` → 400 `MALFORMED_REQUEST`; arquivo de 1,3 MB → 413 `PAYLOAD_TOO_LARGE`; `Content-Type: text/plain` em `POST /events` e `application/json` na importação → 415 `UNSUPPORTED_MEDIA_TYPE`; caractere nulo em título de evento, título de tarefa, nome do perfil, nome do registro e `search` → 400 `MALFORMED_REQUEST`; CSV com telefone e nome acima do limite e grupo ambíguo → 200, com as linhas em `errors` e as demais importadas; `amount` e `plannedAmount` fora do limite → 422 `VALIDATION_ERROR` no campo; aceite de convite com o token de uma conta recém-excluída → 401 `INVALID_TOKEN`, com a prévia do convite ainda em 200. Nenhum `Erro não tratado` no log do contêiner.
+- A mesma conferência mostrou que o caractere nulo no caminho da URL é recusado pelo Tomcat com a página 400 dele, antes da aplicação: o critério AC-05 e a spec foram restritos ao parâmetro de query antes da entrega (commits `5279fe4` e `0c3c17d`).
+- A suíte passou a limitar o pool de conexões de cada contexto de teste (commit `11b9f08`): com o contexto do teste de upload por HTTP real, os pools somados passavam das 100 conexões do Postgres do Compose.
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | <resultado> | <tag ou verificação manual> |
+| AC-01 | Aprovado | `input-error-responses.AC-01` |
+| AC-02 | Aprovado | `input-error-responses.AC-02` |
+| AC-03 | Aprovado | `input-error-responses.AC-03` |
+| AC-04 | Aprovado | `input-error-responses.AC-04` |
+| AC-05 | Aprovado | `input-error-responses.AC-05` |
+| AC-06 | Aprovado | `input-error-responses.AC-06` |
+| AC-07 | Aprovado | `input-error-responses.AC-07` |
+| AC-08 | Aprovado | `input-error-responses.AC-08` |
+| AC-09 | Aprovado | `input-error-responses.AC-09` |
