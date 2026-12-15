@@ -105,10 +105,16 @@ public class EventInviteService {
     /**
      * Aceite: a pessoa vira membro {@code OWNER} sem ser titular e o convite é
      * consumido. Quem já é membro recebe 409 {@code ALREADY_MEMBER} e o convite
-     * continua valendo.
+     * continua valendo. Access token de conta que não existe mais responde 401
+     * {@code INVALID_TOKEN}, sem consumir o convite.
      */
     @Transactional
     public EventResponse accept(String token, UUID userId) {
+        // access token ainda válido de conta já removida: sem a conta, a participação violaria
+        // a chave estrangeira de event_members
+        if (users.findProfiles(List.of(userId)).isEmpty()) {
+            throw new InvalidTokenException();
+        }
         UUID eventId = findValid(token).getEventId();
         Event event = lockEvent(eventId);
         // relê depois do bloqueio: o convite pode ter sido revogado ou consumido
