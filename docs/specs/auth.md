@@ -164,7 +164,7 @@ Os endpoints ficam em `AuthController` (`auth/api`), que valida o DTO e delega a
 ## 6. Regras de negócio
 
 1. **Senha**: armazenar apenas o hash BCrypt (`strength = 12`). Nunca logar ou expor.
-2. **Access token**: JWT assinado com HS256, TTL 15 minutos. Payload: `sub` (userId), `iat`, `exp`.
+2. **Access token**: JWT assinado com HS256, TTL 15 minutos. Payload: `sub` (userId), `iat`, `exp`. O segredo de assinatura vem da variável de ambiente `JWT_SECRET` (`app.jwt.secret`) e não tem valor padrão: a aplicação não sobe com ele ausente, em branco, com menos de 32 bytes (mínimo do HS256) ou igual ao valor de exemplo público `dev-only-jwt-secret-not-for-production-0123456789`.
 3. **Refresh token**: string aleatória (UUID v4 ou `SecureRandom` 32 bytes → hex). Armazenar apenas o SHA-256 no banco. TTL 7 dias.
 4. **Rotação de refresh token**: a cada `/refresh`, o token antigo é revogado e um novo par é emitido.
 5. **E-mail único**: verificado na camada de serviço com exceção `EmailAlreadyInUseException` → 409. O e-mail é **normalizado** (minúsculas, sem espaços nas pontas) antes de ser verificado, gravado ou consultado — a mesma normalização no registro e no login.

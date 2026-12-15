@@ -27,7 +27,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [jwt-secret-required](features/open/jwt-secret-required.md)
 
 ## Divergências e dívidas conhecidas
 
