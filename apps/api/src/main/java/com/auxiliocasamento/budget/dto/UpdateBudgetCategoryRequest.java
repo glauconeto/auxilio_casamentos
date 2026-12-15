@@ -2,6 +2,7 @@ package com.auxiliocasamento.budget.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -16,7 +17,7 @@ public record UpdateBudgetCategoryRequest(
         @Schema(description = "Nome da categoria") @Size(max = 100)
         String name,
 
-        @Schema(description = "Valor planejado") @DecimalMin("0")
+        @Schema(description = "Valor planejado") @DecimalMin("0") @Digits(integer = 10, fraction = 2)
         BigDecimal plannedAmount,
 
         @Schema(description = "Cor em hexadecimal") @Pattern(regexp = "^#[0-9A-Fa-f]{6}$")
