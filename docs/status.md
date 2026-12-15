@@ -27,7 +27,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [actuator-access](features/open/actuator-access.md)
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
@@ -52,7 +52,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | erros-framework | `Content-Type` não suportado responde 500 `INTERNAL_ERROR`; a spec não define o status | shared §2; api §5 | a definir |
 | rate-limit-global | Limite de 300 req/min por usuário autenticado não implementado | api §8 | a definir |
 | event-publication | Retenção e limpeza da tabela indefinidas | shared §12 | primeiro listener persistido |
-| auth-sem-teste | Sem teste: 403 da cadeia de filtros; gravação do IP e do `User-Agent` (truncado) no refresh token; filtro JWT seguir a cadeia sem `Authorization` ou com `Basic`; duração configurada dos tokens (15 min e 7 dias), HS256 e custo 12 do BCrypt | auth §3, §5 a §7 | próxima feature de `auth` |
+| auth-sem-teste | Sem teste: gravação do IP e do `User-Agent` (truncado) no refresh token; filtro JWT seguir a cadeia sem `Authorization` ou com `Basic`; duração configurada dos tokens (15 min e 7 dias), HS256 e custo 12 do BCrypt | auth §3, §5 a §7 | próxima feature de `auth` |
 | auth-sem-teste-http | Sem teste: 422 de logout e de e-mail inválido no login; limites da senha; logout de token desconhecido; `/auth/me` de conta inexistente por HTTP; `CORS_ALLOWED_ORIGINS`, métodos e headers do CORS | auth §4, §5; api §9 | próxima feature de `auth` |
 | cadastro-sem-teste | Sem teste contra o banco: corrida de e-mail (só simulada), propagação da falha do listener ao publicador e atomicidade do registro | auth §3, §5; users §5 | próxima feature de `auth` |
 | email-trim-http | E-mail com espaços nas pontas responde 422 (confirmado no login da API local); a spec manda aparar antes de consultar | auth §5, §6 | `fix:` na próxima feature de `auth` |

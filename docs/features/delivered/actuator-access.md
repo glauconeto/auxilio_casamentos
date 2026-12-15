@@ -1,6 +1,6 @@
 # Feature: Actuator fechado na porta pública
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-14
 > Tipo: correção
 > Módulos: auth
 
@@ -58,24 +58,19 @@ Aprovado pelo responsável pelo projeto em 2026-12-14
 2. Negar `/actuator/**` na cadeia de segurança, mantendo o health anônimo, e desligar os detalhes do health.
 3. Rodar a suíte completa e conferir na stack completa; entregar.
 
-## Retomada
-
-- Branch: `fix/security-hardening`
-- Último commit: `fix(auth): deny the Actuator ... (feature actuator-access)`
-- AC verdes (comando e resultado): AC-01 a AC-04 com `mvn -f apps/api/pom.xml test -Dtest=ActuatorAccessIT` (4 testes, sem falhas)
-- Arquivos não commitados: nenhum
-- Próxima ação: suíte completa e stack completa de pé; preencher Evidências e entregar
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `mvn -f apps/api/pom.xml test`
-- Resultado: Tests run: <N maior que zero>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha ou PR>
+- Data: 2026-12-14
+- Comando: `DB_NAME=auxilio_sec_hardening mvn -B -f apps/api/pom.xml verify` (suíte completa e formatação), com `postgres` e `redis` do Compose de pé
+- Resultado: Tests run: 275, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS
+- Commit ou PR verificado: `9a4a0ec`
 - Migrações criadas: nenhuma
-- Cenários `manual:` executados (desta feature e os não revogados de delivered/): <resultado>
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): esta feature não tem. `jwt-secret-required.AV-06`: erro do Compose citando `JWT_SECRET`, saída 1. `api-docs-exposure.AV-06` na stack completa reconstruída (serviço `api` do Compose, porta 18080, `.env` gerado do `.env.example` com segredo novo): `/v3/api-docs` → 200 com `SPRINGDOC_ENABLED=true` e 404 sem a variável. `ci-lint.AV-07` só na parte local (`shellcheck` em contêiner, saída 0) e `ci-lint.AV-08` só na construção local da imagem. Não executados: `ci-lint.AV-01` a `AV-05`, que dependem do GitHub Actions (a branch não foi enviada), e `AV-06`, coberto aqui apenas pela checagem de formatação do `verify`.
+- Conferência adicional na stack completa (serviço `api` saudável pelo healthcheck do Compose), com o access token de uma conta recém-registrada: `/actuator/health` → `{"status":"UP"}` sem token e com token; `/actuator`, `/actuator/info`, `/actuator/prometheus` e `/actuator/health/db` → 401 sem token e 403 `FORBIDDEN` (`Acesso negado`) com token; `GET /api/v1/users/me` → 200.
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | <resultado> | <tag ou verificação manual> |
+| AC-01 | Aprovado | `actuator-access.AC-01` |
+| AC-02 | Aprovado | `actuator-access.AC-02` |
+| AC-03 | Aprovado | `actuator-access.AC-03` |
+| AC-04 | Aprovado | `actuator-access.AC-04` |
