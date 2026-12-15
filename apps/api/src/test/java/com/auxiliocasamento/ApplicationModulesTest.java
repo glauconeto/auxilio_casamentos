@@ -86,6 +86,20 @@ class ApplicationModulesTest {
     }
 
     @Test
+    @Tag("tasks-dashboard.AC-03")
+    @Tag("tasks-dashboard.AV-03")
+    @DisplayName("com as portas de tarefas implementadas, a verificação passa e events não depende de tasks")
+    void verificationWithTaskDashboardPorts() {
+        ApplicationModules modules = ApplicationModules.of(AuxilioCasamentoApplication.class);
+        modules.verify();
+
+        ApplicationModule events = modules.getModuleByName("events").orElseThrow();
+        ApplicationModule tasks = modules.getModuleByName("tasks").orElseThrow();
+        assertThat(events.getDependencies(modules).containsModuleNamed("tasks")).isFalse();
+        assertThat(tasks.getDependencies(modules).containsModuleNamed("events")).isTrue();
+    }
+
+    @Test
     @Tag("events-dashboard.AC-03")
     @Tag("events-dashboard.AV-04")
     @DisplayName("com as portas do dashboard, a verificação passa sem ciclo events ↔ guests")

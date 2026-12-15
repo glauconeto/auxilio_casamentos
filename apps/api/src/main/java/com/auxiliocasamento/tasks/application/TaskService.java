@@ -127,6 +127,12 @@ public class TaskService {
     @Transactional(readOnly = true)
     public TaskMetricsResponse metrics(UUID eventId, UUID userId) {
         access.requireMember(eventId, userId);
+        return metricsForEvent(eventId);
+    }
+
+    /** Métricas sem usuário: usadas pela porta do dashboard ({@code events.api}). */
+    @Transactional(readOnly = true)
+    public TaskMetricsResponse metricsForEvent(UUID eventId) {
         LocalDate today = today();
         List<Task> tasks = taskRepository.findAllByEventId(eventId);
         int done = 0;
@@ -146,17 +152,20 @@ public class TaskService {
                 overdue++;
             }
         }
-        List<Task> upcoming =
-                taskRepository.findTop5ByEventIdAndStatusNotInAndDueDateGreaterThanEqualOrderByDueDateAscIdAsc(
-                        eventId, List.of(TaskStatus.DONE, TaskStatus.CANCELLED), today);
+        return new TaskMetricsResponse(tasks.size(), done, inProgress, todo, overdue, upcoming(eventId, 5));
+    }
+
+    /** Próximas tarefas por prazo, para a porta do dashboard. */
+    @Transactional(readOnly = true)
+    public List<UpcomingTaskSummary> upcoming(UUID eventId, int limit) {
+        List<Task> upcoming = taskRepository
+                .findByEventIdAndStatusNotInAndDueDateGreaterThanEqualOrderByDueDateAscIdAsc(
+                        eventId, List.of(TaskStatus.DONE, TaskStatus.CANCELLED), today())
+                .stream()
+                .limit(Math.max(0, limit))
+                .toList();
         Map<UUID, UserProfile> profiles = profilesOf(upcoming);
-        return new TaskMetricsResponse(
-                tasks.size(),
-                done,
-                inProgress,
-                todo,
-                overdue,
-                upcoming.stream().map(task -> toSummary(task, profiles)).toList());
+        return upcoming.stream().map(task -> toSummary(task, profiles)).toList();
     }
 
     /** Tarefa DONE só aceita reabrir; qualquer outra alteração é imutável (regra 4). */

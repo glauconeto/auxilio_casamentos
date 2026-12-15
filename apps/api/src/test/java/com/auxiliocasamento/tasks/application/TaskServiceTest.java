@@ -170,7 +170,7 @@ class TaskServiceTest {
         Task cancelled = task(TaskStatus.CANCELLED, LocalDate.of(2026, 12, 10));
         Task next = task(TaskStatus.TODO, LocalDate.of(2026, 12, 20));
         when(taskRepository.findAllByEventId(EVENT)).thenReturn(List.of(done, inProgress, todoLate, cancelled, next));
-        when(taskRepository.findTop5ByEventIdAndStatusNotInAndDueDateGreaterThanEqualOrderByDueDateAscIdAsc(
+        when(taskRepository.findByEventIdAndStatusNotInAndDueDateGreaterThanEqualOrderByDueDateAscIdAsc(
                         EVENT, List.of(TaskStatus.DONE, TaskStatus.CANCELLED), LocalDate.of(2026, 12, 14)))
                 .thenReturn(List.of(next));
         when(userPublicApi.findProfiles(List.of(ASSIGNEE))).thenReturn(List.of());

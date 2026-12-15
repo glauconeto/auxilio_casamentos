@@ -20,7 +20,7 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     List<Task> findAllByEventId(UUID eventId);
 
-    List<Task> findTop5ByEventIdAndStatusNotInAndDueDateGreaterThanEqualOrderByDueDateAscIdAsc(
+    List<Task> findByEventIdAndStatusNotInAndDueDateGreaterThanEqualOrderByDueDateAscIdAsc(
             UUID eventId, List<TaskStatus> statuses, LocalDate today);
 
     @Query(value = """
