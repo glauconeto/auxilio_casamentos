@@ -54,7 +54,7 @@ record ErrorDetail(
 | `AuthenticationException` (Spring Security) | `UNAUTHORIZED` | 401 |
 | Qualquer `RuntimeException` não mapeada | `INTERNAL_ERROR` | 500 |
 
-**Caractere nulo**: o texto recebido pela API não pode conter o caractere nulo (U+0000), que o banco não armazena. Em campo de texto de corpo JSON, ou em parâmetro de query, de formulário ou de caminho, ele responde 400 `MALFORMED_REQUEST` e nada é gravado.
+**Caractere nulo**: o texto recebido pela API não pode conter o caractere nulo (U+0000), que o banco não armazena. Em campo de texto de corpo JSON, ou em parâmetro de query ou de formulário, ele responde 400 `MALFORMED_REQUEST` e nada é gravado. No caminho da URL, a requisição é recusada com 400 pelo servidor HTTP antes de chegar à aplicação, sem o envelope de erro.
 
 **Exceções de domínio**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code`, **headers opcionais de resposta** (usados pelo `auth` para o `Retry-After` de 429, spec `api.md` §8) e **`details` opcionais**, devolvidos em `error.details` quando presentes — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente para o envelope. Assim o `shared` conhece o **contrato** (envelope + headers), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
 
