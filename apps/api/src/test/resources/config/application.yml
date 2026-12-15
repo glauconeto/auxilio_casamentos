@@ -3,3 +3,6 @@
 app:
   security:
     trusted-proxies: 127.0.0.1
+  jwt:
+    # Segredo só da suíte: o application.yml principal não tem valor padrão (spec auth.md §6).
+    secret: test-only-jwt-secret-for-the-junit-suite-0123456789

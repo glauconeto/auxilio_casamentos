@@ -18,7 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 class JwtAuthenticationFilterTest {
 
-    private static final String SECRET = "dev-only-jwt-secret-not-for-production-0123456789";
+    private static final String SECRET = "test-only-jwt-secret-for-the-junit-suite-0123456789";
 
     private final JwtService jwtService = new JwtService(SECRET, 15);
     private final JwtAuthenticationFilter filter = new JwtAuthenticationFilter(jwtService);

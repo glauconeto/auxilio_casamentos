@@ -53,14 +53,19 @@ public class RefreshTokenService {
     /**
      * Valida o token apresentado, revoga-o e emite um novo (rotação obrigatória).
      *
+     * <p>A revogação é condicional no banco: de várias rotações simultâneas do mesmo token, só a
+     * que de fato o revogou emite o sucessor; as demais são recusadas como reúso.
+     *
      * @throws InvalidRefreshTokenException se o token for desconhecido, expirado ou já revogado
      */
     @Transactional
     public IssuedRefreshToken rotate(String token, String userAgent, String ip) {
         RefreshToken current = findValid(token);
-        current.revoke();
-        repository.save(current);
-        return issue(current.getUserId(), userAgent, ip);
+        UUID userId = current.getUserId();
+        if (repository.revokeIfActive(current.getId(), OffsetDateTime.now()) == 0) {
+            throw new InvalidRefreshTokenException();
+        }
+        return issue(userId, userAgent, ip);
     }
 
     /**

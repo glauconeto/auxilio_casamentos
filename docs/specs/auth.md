@@ -164,7 +164,7 @@ Os endpoints ficam em `AuthController` (`auth/api`), que valida o DTO e delega a
 ## 6. Regras de negócio
 
 1. **Senha**: armazenar apenas o hash BCrypt (`strength = 12`). Nunca logar ou expor.
-2. **Access token**: JWT assinado com HS256, TTL 15 minutos. Payload: `sub` (userId), `iat`, `exp`.
+2. **Access token**: JWT assinado com HS256, TTL 15 minutos. Payload: `sub` (userId), `iat`, `exp`. O segredo de assinatura vem da variável de ambiente `JWT_SECRET` (`app.jwt.secret`) e não tem valor padrão: a aplicação não sobe com ele ausente, em branco, com menos de 32 bytes (mínimo do HS256) ou igual ao valor de exemplo público `dev-only-jwt-secret-not-for-production-0123456789`.
 3. **Refresh token**: string aleatória (UUID v4 ou `SecureRandom` 32 bytes → hex). Armazenar apenas o SHA-256 no banco. TTL 7 dias.
 4. **Rotação de refresh token**: a cada `/refresh`, o token antigo é revogado e um novo par é emitido.
 5. **E-mail único**: verificado na camada de serviço com exceção `EmailAlreadyInUseException` → 409. O e-mail é **normalizado** (minúsculas, sem espaços nas pontas) antes de ser verificado, gravado ou consultado — a mesma normalização no registro e no login.
@@ -194,12 +194,17 @@ Endpoints públicos (permitAll):
 Endpoints autenticados:
   Tudo mais em /api/v1/**
 
+Negados a qualquer chamador (401 sem token, 403 com token):
+  Demais rotas em /actuator/**
+
 CORS: origins configuradas via env CORS_ALLOWED_ORIGINS
 CSRF: desabilitado (stateless/JWT)
 Session: STATELESS
 ```
 
 A liberação anônima de RSVP e lista de presentes vale por **método e caminho exatos**; `{token}` e `{itemId}` são um único segmento. Qualquer outro método ou caminho, mesmo sob esses prefixos, exige Bearer (o preflight `OPTIONS` segue a configuração de CORS). A página web de confirmação continua em `/rsvp/:token` (`frontend.md` §4) e não é rota da API.
+
+**Actuator**: `GET /actuator/health` é anônimo e responde apenas o estado agregado (`status`), sem detalhes de componentes, com ou sem token. As demais rotas do Actuator (`/actuator`, `/actuator/info`, `/actuator/prometheus` e os subcaminhos de `/actuator/health`) não são servidas a ninguém pela porta da API: sem token respondem 401 `UNAUTHORIZED` e, com access token válido, 403 `FORBIDDEN`.
 
 **401 e 403 da cadeia de filtros** não passam pelo `GlobalExceptionHandler`: são formatados por `JsonAuthenticationEntryPoint` (401 `UNAUTHORIZED`) e `JsonAccessDeniedHandler` (403 `FORBIDDEN`) no envelope padrão (`api.md` §3). Quando um token foi apresentado mas é inválido ou expirado, o filtro JWT registra o motivo no atributo de requisição `auth.error` e a mensagem do 401 o informa; sem token, a mensagem é genérica.
 

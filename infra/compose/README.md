@@ -7,10 +7,18 @@ Ambiente de desenvolvimento do **Auxílio ao Casamento**: Postgres, Redis e a AP
 
 ```bash
 cp infra/compose/.env.example infra/compose/.env   # credenciais de dev local
+# o segredo do JWT não tem valor padrão: gere o seu
+sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" infra/compose/.env
 ```
 
 O Compose lê `infra/compose/.env` automaticamente e **falha com mensagem clara**
-se faltar alguma variável obrigatória (`POSTGRES_PASSWORD`, `JWT_SECRET`). Nunca commite o `.env` (já está no `.gitignore`).
+se faltar alguma variável obrigatória (`POSTGRES_PASSWORD`, `JWT_SECRET`), mesmo
+em comandos que só sobem `postgres` e `redis`. Nunca commite o `.env` (já está no `.gitignore`).
+
+`JWT_SECRET` vem vazio no `.env.example` de propósito. A API também recusa subir
+com ele em branco, com menos de 32 bytes ou com o valor de exemplo público
+(`auth.md` §6): um `.env` antigo, copiado quando o exemplo trazia um segredo,
+precisa de um segredo novo.
 
 ## Comandos
 

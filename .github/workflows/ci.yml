@@ -75,6 +75,9 @@ jobs:
       - name: Subir postgres e redis
         run: |
           cp infra/compose/.env.example infra/compose/.env
+          # JWT_SECRET vem vazio no exemplo e o Compose o exige ao interpolar o arquivo;
+          # a suíte usa o segredo próprio de src/test/resources.
+          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" infra/compose/.env
           docker compose -f infra/compose/docker-compose.yml up -d --wait postgres redis
 
       - name: mvn verify (Spotless + testes)
