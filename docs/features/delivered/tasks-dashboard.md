@@ -1,6 +1,6 @@
 # Feature: Tarefas no dashboard
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-14
 > Tipo: feature
 > Módulos: tasks, events
 
@@ -55,27 +55,18 @@ Nenhuma. As portas já estão declaradas em `events.api` e `tasks.md` §6 diz qu
 3. Testes de porta, dashboard e módulos; suíte completa no contêiner Maven.
 4. `scripts/check-docs.sh`, evidências e entrega.
 
-## Retomada
-
-- Branch: feat/tasks-core
-- Último commit: 928a15d (docs: deliver tasks-core and update project status)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: adaptador e remoção dos fallbacks
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `docker run --rm --network host ... maven:3.9-eclipse-temurin-21 mvn -B verify`
-- Resultado: Tests run: <N>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha>
+- Data: 2026-12-14
+- Comando: `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home verify`, com `postgres` e `redis` do Compose de pé
+- Resultado: Tests run: 252, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS); Spotless: check limpo
+- Commit ou PR verificado: `f19f77a` (`feat(tasks): implement dashboard task ports and drop events fallbacks (feature tasks-dashboard)`)
 - Migrações criadas: nenhuma
-- Cenários `manual:` executados: não há
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | pendente | — |
-| AC-02 | pendente | — |
-| AC-03 | pendente | — |
-| AC-04 | pendente | — |
+| AC-01 | verde | `TaskDashboardPortsIT` (`tasks-dashboard.AC-01`) |
+| AC-02 | verde | `TaskDashboardPortsIT` (`tasks-dashboard.AC-02`) |
+| AC-03 | verde | `ApplicationModulesTest` (`tasks-dashboard.AC-03`) |
+| AC-04 | verde | `EventDashboardTasksIT` (`tasks-dashboard.AC-04`) |

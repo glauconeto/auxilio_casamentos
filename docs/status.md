@@ -4,7 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. Tarefas no dashboard: [tasks-dashboard](features/open/tasks-dashboard.md)
+1. [budget](specs/budget.md)
 
 ## Áreas
 
@@ -19,14 +19,14 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | `events` | parcial | [events](specs/events.md) |
 | `guests` | parcial | [guests](specs/guests.md) |
 | `registry` | ausente | [registry](specs/registry.md) |
-| `tasks` | parcial | [tasks](specs/tasks.md) |
+| `tasks` | completo | [tasks](specs/tasks.md) |
 | `vendors`, `budget` | ausente | [vendors](specs/vendors.md), [budget](specs/budget.md) |
 | `notifications` | ausente | [notifications](specs/notifications.md) |
 | Front-end web | ausente | [frontend](specs/frontend.md) |
 
 ## Em aberto
 
-- [tasks-dashboard](features/open/tasks-dashboard.md) — portas de tarefas no dashboard e remoção dos fallbacks.
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
