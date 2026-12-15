@@ -1,6 +1,6 @@
 # Feature: Núcleo de tarefas
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-14
 > Tipo: feature
 > Módulos: tasks, events, users
 
@@ -74,32 +74,23 @@ Aprovado pelo responsável pelo projeto em 2026-12-14
 4. Testes com as tags da feature; suíte completa no contêiner Maven contra o Compose.
 5. `scripts/check-docs.sh`, evidências e entrega.
 
-## Retomada
-
-- Branch: feat/tasks-core
-- Último commit: c1e965e (main)
-- AC verdes (comando e resultado): nenhum
-- Arquivos não commitados: nenhum
-- Próxima ação: migração e código do núcleo
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `docker run --rm --network host ... maven:3.9-eclipse-temurin-21 mvn -B verify`
-- Resultado: Tests run: <N>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha>
-- Migrações criadas: `V9__tasks_core.sql`
-- Cenários `manual:` executados: não há
+- Data: 2026-12-14
+- Comando: `docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp/home -e MAVEN_CONFIG=/tmp/home/.m2 -v ~/.m2:/tmp/home/.m2 -v "$PWD/apps/api":/workspace -w /workspace maven:3.9-eclipse-temurin-21 mvn -B -Duser.home=/tmp/home verify`, com `postgres` e `redis` do Compose de pé
+- Resultado: Tests run: 247, Failures: 0, Errors: 0, Skipped: 0 (BUILD SUCCESS); Spotless: check limpo
+- Commit ou PR verificado: `f1fe3d6` (`feat(tasks): add task checklist core with metrics and done-task rule (feature tasks-core)`); mudança de contrato aprovada e aplicada em `f85b63f`
+- Migrações criadas: `V9__tasks_core.sql` — tabela `tasks`, FKs em cascata/`SET NULL`, defaults `TODO`/`MEDIUM` e índices
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): não há
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | pendente | — |
-| AC-02 | pendente | — |
-| AC-03 | pendente | — |
-| AC-04 | pendente | — |
-| AC-05 | pendente | — |
-| AC-06 | pendente | — |
-| AC-07 | pendente | — |
-| AC-08 | pendente | — |
-| AC-09 | pendente | — |
+| AC-01 | verde | `TasksMigrationIT` (`tasks-core.AC-01`) |
+| AC-02 | verde | `TaskControllerIT` (`tasks-core.AC-02`), `TaskServiceTest` (`tasks-core.AC-02`) |
+| AC-03 | verde | `TaskControllerIT` (`tasks-core.AC-03`) |
+| AC-04 | verde | `TaskControllerIT` (`tasks-core.AC-04`), `TaskServiceTest` (`tasks-core.AC-04`) |
+| AC-05 | verde | `TaskControllerIT` (`tasks-core.AC-05`), `TaskServiceTest` (`tasks-core.AC-05`) |
+| AC-06 | verde | `TaskControllerIT` (`tasks-core.AC-06`) |
+| AC-07 | verde | `TaskControllerIT` (`tasks-core.AC-07`), `TaskServiceTest` (`tasks-core.AC-07`) |
+| AC-08 | verde | `TaskControllerIT` (`tasks-core.AC-08`) |
+| AC-09 | verde | `ApplicationModulesTest` (`tasks-core.AC-09`) |

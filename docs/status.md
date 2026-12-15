@@ -4,7 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. Tarefas (checklist): [tasks-core](features/open/tasks-core.md)
+1. Tarefas: [tasks](specs/tasks.md)
 
 ## Áreas
 
@@ -19,13 +19,14 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | `events` | parcial | [events](specs/events.md) |
 | `guests` | parcial | [guests](specs/guests.md) |
 | `registry` | ausente | [registry](specs/registry.md) |
-| `vendors`, `budget`, `tasks` | ausente | [vendors](specs/vendors.md), [budget](specs/budget.md), [tasks](specs/tasks.md) |
+| `tasks` | parcial | [tasks](specs/tasks.md) |
+| `vendors`, `budget` | ausente | [vendors](specs/vendors.md), [budget](specs/budget.md) |
 | `notifications` | ausente | [notifications](specs/notifications.md) |
 | Front-end web | ausente | [frontend](specs/frontend.md) |
 
 ## Em aberto
 
-- [tasks-core](features/open/tasks-core.md) — núcleo de tarefas (CRUD, listagem, métricas).
+Nenhuma feature aberta.
 
 ## Divergências e dívidas conhecidas
 
