@@ -112,6 +112,13 @@ record TaskMetricsResponse(
     int overdue,
     List<UpcomingTaskSummary> upcoming   // próximas 5 por due_date
 ) {}
+
+// AssigneeSummary: { id, name, avatarUrl }
+record AssigneeSummary(UUID id, String name, String avatarUrl) {}
+
+record UpcomingTaskSummary(
+    UUID id, String title, LocalDate dueDate, AssigneeSummary assignee
+) {}
 ```
 
 ---
@@ -142,6 +149,8 @@ Paginação conforme `api.md` §4.
 &sort=dueDate,asc | priority,desc | sortOrder,asc
 ```
 
+A ordenação padrão é `dueDate,asc`, com desempate por `id`.
+
 ---
 
 ## 5. Regras de negócio
@@ -149,7 +158,7 @@ Paginação conforme `api.md` §4.
 1. `assigneeId` deve ser um membro do evento (participação em `event_members`). Validado via `EventPublicApi.isMember()`.
 2. **Overdue**: tarefa com `due_date < today` e `status` ≠ `DONE`/`CANCELLED`. Calculado no service, não persistido.
 3. Todo membro do evento altera qualquer campo de qualquer tarefa do evento.
-4. Tarefa `DONE` não pode ser editada, exceto para reabri-la.
+4. Tarefa `DONE` só aceita `PATCH` que altere `status` para `TODO`, `IN_PROGRESS` ou `CANCELLED` (reabrir); qualquer outra alteração responde 409 `TASK_DONE_IMMUTABLE` e nada muda.
 5. Ao deletar uma tarefa, não há cascata (tarefa é de registro; não vincula outros dados).
 6. `created_by` é preenchido automaticamente com o `userId` autenticado.
 
@@ -199,7 +208,8 @@ com.auxiliocasamento.tasks/
 | Classe | Situação | HTTP |
 |--------|----------|------|
 | `TaskNotFoundException` | Tarefa não encontrada | 404 |
-| `AssigneeNotMemberException` | Responsável não é membro do evento | 422 |
+| `AssigneeNotMemberException` | Responsável não é membro do evento (`VALIDATION_ERROR`) | 422 |
+| `TaskDoneImmutableException` | Alteração indevida de tarefa `DONE` (`TASK_DONE_IMMUTABLE`) | 409 |
 
 ---
 

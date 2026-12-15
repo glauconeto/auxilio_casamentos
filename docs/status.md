@@ -19,8 +19,9 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | `events` | parcial | [events](specs/events.md) |
 | `guests` | parcial | [guests](specs/guests.md) |
 | `registry` | ausente | [registry](specs/registry.md) |
+| `tasks` | completo | [tasks](specs/tasks.md) |
 | `budget` | parcial | [budget](specs/budget.md) |
-| `vendors`, `tasks` | ausente | [vendors](specs/vendors.md), [tasks](specs/tasks.md) |
+| `vendors` | ausente | [vendors](specs/vendors.md) |
 | `notifications` | ausente | [notifications](specs/notifications.md) |
 | Front-end web | ausente | [frontend](specs/frontend.md) |
 
@@ -35,7 +36,7 @@ Nenhuma feature aberta.
 | perfil-terceiros | Sem `GET /users/:id`; `UserNotFoundException` não estende `ApiException` (daria 500) e um construtor põe o e-mail na mensagem | users §4, §9 | feature de `/users/:id` |
 | users-revalidar-status | `status` e `emailVerified` ficam no `UserResponse`, a revalidar depois que o módulo `users` for finalizado | users §3 | revisão final de `users` |
 | users-status-deleted | Valor `DELETED` perde utilidade com a remoção real e não foi removido | ADR-008 | revisão final de `users` |
-| dashboard-port-fallback | Implementações neutras de `BudgetMetricsQuery`, `TaskMetricsQuery` e `UpcomingTasksQuery` no `events`, até `budget` e `tasks` existirem | events §5 | features de `budget` e `tasks` |
+| dashboard-port-fallback | Implementação neutra de `BudgetMetricsQuery` no `events`, até o módulo `budget` existir | events §5 | feature de `budget` |
 | eventos-nao-declarados | `notifications` espera `BudgetAlertEvent`, que `budget` não declara | notifications §4 | primeira feature de `notifications` |
 | welcome-segredo | `UserRegisteredEvent` carrega `passwordHash`: o `WELCOME` exige listener síncrono ou evento sem segredo | shared §12; notifications §4 | primeira feature de `notifications` |
 | anonimizacao | Indefinido: valor anonimizado; registros sem `recipient_id`; PII em `subject` e `last_error`; e-mails retidos ao excluir evento | notifications §3, §4 | primeira feature de `notifications` |
