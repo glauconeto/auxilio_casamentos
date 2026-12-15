@@ -103,14 +103,14 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of("UNAUTHORIZED", "Autenticação necessária"));
     }
 
-    /** Exceção de domínio de qualquer módulo (status + code declarados na própria exceção). */
+    /** Exceção de domínio de qualquer módulo (status + code e detalhes opcionais). */
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApi(ApiException ex) {
         HttpHeaders headers = new HttpHeaders();
         headers.setAll(ex.getHeaders());
         return ResponseEntity.status(ex.getStatus())
                 .headers(headers)
-                .body(ErrorResponse.of(ex.getCode(), ex.getMessage()));
+                .body(ErrorResponse.of(ex.getCode(), ex.getMessage(), ex.getDetails()));
     }
 
     @ExceptionHandler(Exception.class)

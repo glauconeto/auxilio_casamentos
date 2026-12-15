@@ -51,7 +51,7 @@ record ErrorDetail(
 | `AuthenticationException` (Spring Security) | `UNAUTHORIZED` | 401 |
 | Qualquer `RuntimeException` não mapeada | `INTERNAL_ERROR` | 500 |
 
-**Exceções de domínio**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code` e **headers opcionais de resposta** (usados pelo `auth` para o `Retry-After` de 429, spec `api.md` §8) — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente para o envelope. Assim o `shared` conhece o **contrato** (envelope + headers), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
+**Exceções de domínio**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code`, **headers opcionais de resposta** (usados pelo `auth` para o `Retry-After` de 429, spec `api.md` §8) e **`details` opcionais**, devolvidos em `error.details` quando presentes — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente para o envelope. Assim o `shared` conhece o **contrato** (envelope + headers), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
 
 **401/403 vindos da cadeia de filtros do Spring Security** nunca chegam ao advice — são formatados pelo módulo `auth` com o mesmo envelope (`auth.md` §7).
 

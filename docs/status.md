@@ -20,7 +20,8 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | `guests` | parcial | [guests](specs/guests.md) |
 | `registry` | ausente | [registry](specs/registry.md) |
 | `tasks` | completo | [tasks](specs/tasks.md) |
-| `vendors`, `budget` | ausente | [vendors](specs/vendors.md), [budget](specs/budget.md) |
+| `budget` | parcial | [budget](specs/budget.md) |
+| `vendors` | ausente | [vendors](specs/vendors.md) |
 | `notifications` | ausente | [notifications](specs/notifications.md) |
 | Front-end web | ausente | [frontend](specs/frontend.md) |
 
@@ -43,7 +44,7 @@ Nenhuma feature aberta.
 | registry-reserva | §1 diz não revelar quem reservou; §5 mostra o nome ao casal; `reveal_at` nulo aparece como "nunca" | registry §1, §2, §5 | primeira feature de `registry` |
 | registry-publico | Indefinido: filtros e ordenação da lista pública; `imageUrl` externa ou no storage | registry §2, §4 | primeira feature de `registry` |
 | vendors-arquivos | Indefinido: quando apagar arquivos, falha do storage, exclusão ou troca isolada de `fileUrl` | vendors §5, §6 | primeira feature de `vendors` |
-| budget-cancelada | Cita despesas canceladas, mas `ExpenseStatus` não tem esse valor | budget §5 | primeira feature de `budget` |
+| vendors-scaffold | A tabela `vendors` já existe (scaffold da migração do budget), mas nenhuma entidade a mapeia; `vendor_id` é validado por consulta direta | budget §2 e §5; vendors §2 | feature de `vendors` |
 | rastreio-logs | Sem filtro de requisição, MDC, log JSON e `X-Request-Id` gerado; `X-Event-Id` não tratado e fora do CORS; sem teste | shared §5; api §9, §10 | feature de observabilidade |
 | pii-masker | Sem `PiiMasker`; sem teste | shared §7 | primeira feature que registrar PII |
 | storage | Sem `StorageService` nem emulador S3; fluxo de upload, implementação local e provedor indefinidos | shared §4 | primeira feature com arquivos |
