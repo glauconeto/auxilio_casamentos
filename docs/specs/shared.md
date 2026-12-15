@@ -45,11 +45,16 @@ record ErrorDetail(
 | `ConstraintViolationException` | `VALIDATION_ERROR` | 422 |
 | `HttpMessageNotReadableException` | `MALFORMED_REQUEST` | 400 |
 | `MethodArgumentTypeMismatchException` (parâmetro de query ou de caminho com tipo inválido, ex.: `page=abc`, UUID malformado) | `MALFORMED_REQUEST` | 400 |
+| `MissingServletRequestPartException` / `MissingServletRequestParameterException` (parte de `multipart` ou parâmetro obrigatório ausente) | `MALFORMED_REQUEST` | 400 |
 | `HttpRequestMethodNotSupportedException` | `METHOD_NOT_ALLOWED` | 405 |
+| `MaxUploadSizeExceededException` (arquivo ou corpo `multipart` acima do limite) | `PAYLOAD_TOO_LARGE` | 413 |
+| `HttpMediaTypeNotSupportedException` (`Content-Type` que a rota não aceita) | `UNSUPPORTED_MEDIA_TYPE` | 415 |
 | `NoHandlerFoundException` / `NoResourceFoundException` | `NOT_FOUND` | 404 |
 | `AccessDeniedException` (Spring Security) | `FORBIDDEN` | 403 |
 | `AuthenticationException` (Spring Security) | `UNAUTHORIZED` | 401 |
 | Qualquer `RuntimeException` não mapeada | `INTERNAL_ERROR` | 500 |
+
+**Caractere nulo**: o texto recebido pela API não pode conter o caractere nulo (U+0000), que o banco não armazena. Em campo de texto de corpo JSON, ou em parâmetro de query ou de formulário, ele responde 400 `MALFORMED_REQUEST` e nada é gravado. No caminho da URL, a requisição é recusada com 400 pelo servidor HTTP antes de chegar à aplicação, sem o envelope de erro.
 
 **Exceções de domínio**: cada módulo estende `shared.api.ApiException` — uma classe abstrata que carrega `status` + `code`, **headers opcionais de resposta** (usados pelo `auth` para o `Retry-After` de 429, spec `api.md` §8) e **`details` opcionais**, devolvidos em `error.details` quando presentes — e o `@ExceptionHandler(ApiException.class)` as mapeia genericamente para o envelope. Assim o `shared` conhece o **contrato** (envelope + headers), nunca os tipos dos módulos de negócio (ex.: `EmailAlreadyInUseException` do `auth` → 409 `EMAIL_ALREADY_IN_USE`).
 

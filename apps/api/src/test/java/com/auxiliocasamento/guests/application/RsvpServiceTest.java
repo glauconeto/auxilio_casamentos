@@ -155,7 +155,7 @@ class RsvpServiceTest {
     void submitUpsert() {
         guest.setRsvpToken("token");
         guest.setRsvpTokenExpiresAt(OffsetDateTime.parse("2026-12-12T12:00:00Z"));
-        when(guestRepository.findByRsvpToken("token")).thenReturn(Optional.of(guest));
+        when(guestRepository.findByRsvpTokenForUpdate("token")).thenReturn(Optional.of(guest));
         GuestRsvp existing = new GuestRsvp(GUEST_ID, true, 2, "primeira");
         when(rsvpRepository.findByGuestId(GUEST_ID)).thenReturn(Optional.of(existing));
         when(rsvpRepository.save(any(GuestRsvp.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -177,7 +177,7 @@ class RsvpServiceTest {
     void companionsExceeded() {
         guest.setRsvpToken("token");
         guest.setRsvpTokenExpiresAt(OffsetDateTime.parse("2026-12-12T12:00:00Z"));
-        when(guestRepository.findByRsvpToken("token")).thenReturn(Optional.of(guest));
+        when(guestRepository.findByRsvpTokenForUpdate("token")).thenReturn(Optional.of(guest));
 
         assertThatThrownBy(() -> service.submit("token", new RsvpSubmitRequest(true, 3, null), "ip"))
                 .isInstanceOf(CompanionsExceededException.class);
@@ -193,6 +193,6 @@ class RsvpServiceTest {
 
         assertThatThrownBy(() -> service.submit("token", new RsvpSubmitRequest(true, 0, null), "ip"))
                 .isInstanceOf(RateLimitExceededException.class);
-        verify(guestRepository, never()).findByRsvpToken(any());
+        verify(guestRepository, never()).findByRsvpTokenForUpdate(any());
     }
 }

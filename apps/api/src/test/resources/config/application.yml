@@ -1,5 +1,11 @@
 # Soma-se ao application.yml principal. O MockMvc chega por 127.0.0.1: tratá-lo como proxy
 # confiável deixa cada caso isolar o contador de rate limit com o próprio X-Forwarded-For.
+spring:
+  datasource:
+    hikari:
+      # A suíte mantém em cache um contexto por configuração de teste, cada um com o seu pool.
+      # Com o padrão de 10 conexões por pool, eles somados passam das 100 do Postgres do Compose.
+      maximum-pool-size: 5
 app:
   security:
     trusted-proxies: 127.0.0.1

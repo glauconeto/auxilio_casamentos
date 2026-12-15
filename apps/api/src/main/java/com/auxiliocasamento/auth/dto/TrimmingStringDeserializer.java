@@ -1,5 +1,6 @@
 package com.auxiliocasamento.auth.dto;
 
+import com.auxiliocasamento.shared.web.NoNullCharacterStringDeserializer;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
@@ -15,7 +16,8 @@ public class TrimmingStringDeserializer extends JsonDeserializer<String> {
 
     @Override
     public String deserialize(JsonParser parser, DeserializationContext context) throws IOException {
-        String value = parser.getValueAsString();
+        // mesma leitura dos demais campos de texto, inclusive a recusa do caractere nulo
+        String value = NoNullCharacterStringDeserializer.INSTANCE.deserialize(parser, context);
         return value == null ? null : value.trim();
     }
 }

@@ -49,7 +49,6 @@ Nenhuma feature aberta.
 | pii-masker | Sem `PiiMasker`; sem teste | shared §7 | primeira feature que registrar PII |
 | storage | Sem `StorageService` nem emulador S3; fluxo de upload, implementação local e provedor indefinidos | shared §4 | primeira feature com arquivos |
 | erros-sem-teste | Sem teste unitário de `ConstraintViolationException`, `AccessDeniedException`, `AuthenticationException` e `PageResponse` (`PageResponse` coberto via `EventControllerIT`) | shared §11 | próxima feature de `shared` |
-| erros-framework | `Content-Type` não suportado responde 500 `INTERNAL_ERROR`; a spec não define o status | shared §2; api §5 | a definir |
 | rate-limit-global | Limite de 300 req/min por usuário autenticado não implementado | api §8 | a definir |
 | event-publication | Retenção e limpeza da tabela indefinidas | shared §12 | primeiro listener persistido |
 | auth-sem-teste | Sem teste: gravação do IP e do `User-Agent` (truncado) no refresh token; filtro JWT seguir a cadeia sem `Authorization` ou com `Basic`; duração configurada dos tokens (15 min e 7 dias), HS256 e custo 12 do BCrypt | auth §3, §5 a §7 | próxima feature de `auth` |

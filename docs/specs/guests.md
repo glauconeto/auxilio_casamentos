@@ -217,7 +217,7 @@ Paginação conforme `api.md` §4.
 3. `companions_count` não pode exceder `companions_allowed` do convidado. Retornar 422 se exceder.
 4. Ao submeter RSVP, `invite_status` passa para `RESPONDED` automaticamente.
 5. Ao acessar o link de RSVP (`GET /rsvp/:token`), `invite_status` passa para `VIEWED` se ainda estava em `SENT`.
-6. **Importação CSV**: colunas esperadas: `name,email,phone,group,companions_allowed,dietary_restrictions`. Linhas inválidas são puladas e retornadas em `errors`.
+6. **Importação CSV**: colunas esperadas: `name,email,phone,group,companions_allowed,dietary_restrictions`. Linhas inválidas são puladas e retornadas em `errors`. O arquivo vai na parte `file` de um `multipart/form-data` e tem até 1 MB; os erros de envio seguem `shared.md` §2. Cada linha obedece aos limites do `CreateGuestRequest` (§3) e não pode conter o caractere nulo: a que os descumpre é inválida. O grupo é procurado pelo nome entre os do evento, sem diferenciar maiúsculas: se um só casar, é ele; se mais de um casar, vale o de grafia idêntica, desde que seja único; sem isso a linha é inválida (grupo ambíguo), assim como quando nenhum casa (grupo inexistente).
 7. Rate limiting: `POST /rsvp/:token` — 5 req/min por IP.
 8. RSVP público não requer autenticação, mas valida o token.
 

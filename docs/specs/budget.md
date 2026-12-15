@@ -68,7 +68,7 @@ CREATE INDEX idx_expenses_due_date ON expenses(due_date) WHERE status = 'PENDING
 ```java
 record CreateBudgetCategoryRequest(
     @NotBlank @Size(max = 100) String name,
-    @NotNull @DecimalMin("0") BigDecimal plannedAmount,
+    @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal plannedAmount,
     @Pattern(regexp = "^#[0-9A-Fa-f]{6}$") String color,
     int sortOrder
 ) {}
@@ -78,7 +78,7 @@ record CreateBudgetCategoryRequest(
 ```java
 record UpdateBudgetCategoryRequest(
     @Size(max = 100) String name,
-    @DecimalMin("0") BigDecimal plannedAmount,
+    @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal plannedAmount,
     @Pattern(regexp = "^#[0-9A-Fa-f]{6}$") String color,
     Integer sortOrder
 ) {}
@@ -104,7 +104,7 @@ record CreateExpenseRequest(
     @NotNull UUID categoryId,
     UUID vendorId,
     @NotBlank @Size(max = 500) String description,
-    @NotNull @DecimalMin("0.01") BigDecimal amount,
+    @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal amount,
     @NotNull LocalDate expenseDate,
     LocalDate dueDate,
     @NotNull ExpenseStatus status,
@@ -119,7 +119,7 @@ record UpdateExpenseRequest(
     UUID categoryId,
     UUID vendorId,
     @Size(max = 500) String description,
-    @DecimalMin("0.01") BigDecimal amount,
+    @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal amount,
     LocalDate expenseDate,
     LocalDate dueDate,
     ExpenseStatus status,
@@ -218,6 +218,7 @@ Base: `/api/v1`
 7. `vendor_id` é opcional. Se informado, o fornecedor precisa existir e pertencer ao evento; enquanto o módulo `vendors` não existe, a verificação é feita contra o scaffold, respondendo 422 `VALIDATION_ERROR` quando não confere, e passa a usar o `VendorPublicApi` quando o módulo for entregue.
 8. **Relatório** (`GET /budget/report`): retorna JSON estruturado; a exportação para PDF/CSV fica fora da primeira entrega do módulo; a fase é a do [roadmap](../DOCUMENTACAO.md).
 9. **Acesso**: todo membro do evento (`events.md` §5) lê e altera categorias e despesas.
+10. **Valores monetários**: `amount` e `plannedAmount` têm no máximo 10 dígitos inteiros e 2 casas decimais. Fora disso a resposta é 422 `VALIDATION_ERROR` no campo; o valor não é arredondado.
 
 ---
 
