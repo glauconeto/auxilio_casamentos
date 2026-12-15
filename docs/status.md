@@ -4,7 +4,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Agora
 
-1. [events](specs/events.md)
+1. Tarefas (checklist): [tasks-core](features/open/tasks-core.md)
 
 ## Áreas
 
@@ -25,7 +25,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [tasks-core](features/open/tasks-core.md) — núcleo de tarefas (CRUD, listagem, métricas).
 
 ## Divergências e dívidas conhecidas
 
