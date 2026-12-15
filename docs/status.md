@@ -27,7 +27,6 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-- [jwt-secret-required](features/open/jwt-secret-required.md)
 - [actuator-access](features/open/actuator-access.md)
 
 ## Divergências e dívidas conhecidas
@@ -60,7 +59,6 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 | ip-longo | IP vindo de header de proxy confiável não é cortado e a coluna aceita 64 caracteres: valor maior deve causar 500 (inferido do código) | auth §3, §5 | decidir cortar ou recusar; próxima feature de `auth` |
 | openapi-anotacoes | DTOs de `auth`, `users` e `shared` (além de `UpdateEventRequest` e `EventLocationResponse` em `events`) sem `@Schema`; 429 do registro sem `@ApiResponse` | api §12 | próxima feature de `auth` |
 | prototipo-ux | Prototipar o dashboard e o fluxo de RSVP para validar a experiência | DOCUMENTACAO §14 | antes do front-end |
-| jwt-segredo-minimo | O código recusa segredo do JWT com menos de 32 bytes (há teste); nenhuma spec define o mínimo | auth §6 | a definir |
 | infra-futura | Provedor de cloud, de object storage e CDN indefinidos | DOCUMENTACAO §13, §17 | antes de sair do servidor doméstico |
 
 ## Entradas

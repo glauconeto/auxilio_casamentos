@@ -1,6 +1,6 @@
 # Feature: Segredo do JWT obrigatório e sem valor padrão
 
-> Estado: em andamento
+> Estado: entregue em 2026-12-14
 > Tipo: correção
 > Módulos: auth
 
@@ -64,24 +64,21 @@ Aprovado pelo responsável pelo projeto em 2026-12-14
 3. Ajustar `.env.example`, Compose, CI e instruções de execução.
 4. Rodar a suíte completa e o cenário manual; entregar.
 
-## Retomada
-
-- Branch: `fix/security-hardening`
-- Último commit: `fix(auth): require JWT_SECRET ... (feature jwt-secret-required)`
-- AC verdes (comando e resultado): AC-01 a AC-04 com `mvn -f apps/api/pom.xml test -Dtest='Jwt*Test'` (18 testes, sem falhas); AC-05 pelo comando manual (erro citando `JWT_SECRET`, saída 1)
-- Arquivos não commitados: nenhum
-- Próxima ação: suíte completa e stack completa de pé; preencher Evidências e entregar
-- Bloqueio: nenhum
-
 ## Evidências
 
-- Data: AAAA-MM-DD
-- Comando: `mvn -f apps/api/pom.xml test`
-- Resultado: Tests run: <N maior que zero>, Failures: <n>, Errors: <n>
-- Commit ou PR verificado: <sha ou PR>
+- Data: 2026-12-14
+- Comando: `DB_NAME=auxilio_sec_hardening mvn -B -f apps/api/pom.xml verify` (suíte completa e formatação), com `postgres` e `redis` do Compose de pé
+- Resultado: Tests run: 275, Failures: 0, Errors: 0, Skipped: 0; BUILD SUCCESS
+- Commit ou PR verificado: `9a4a0ec` (a mudança desta feature é o `98fb417`)
 - Migrações criadas: nenhuma
-- Cenários `manual:` executados (desta feature e os não revogados de delivered/): <resultado>
+- Cenários `manual:` executados (desta feature e os não revogados de delivered/): AV-06 desta feature, pelo comando do AC-05: `error while interpolating services.api.environment.JWT_SECRET: required variable JWT_SECRET is missing a value`, saída 1. `api-docs-exposure.AV-06` na stack completa reconstruída (serviço `api` do Compose, porta 18080, `.env` gerado do `.env.example` com segredo novo): `/v3/api-docs` → 200 com `SPRINGDOC_ENABLED=true` e 404 sem a variável. `ci-lint.AV-07` só na parte local (`shellcheck` em contêiner, saída 0) e `ci-lint.AV-08` só na construção local da imagem. Não executados: `ci-lint.AV-01` a `AV-05`, que dependem do GitHub Actions (a branch não foi enviada), e `AV-06`, coberto aqui apenas pela checagem de formatação do `verify`.
+- Conferência adicional com a imagem construída: com `JWT_SECRET` igual ao valor de exemplo, o contêiner sai com código 1 e a mensagem `JWT_SECRET usa o valor de exemplo, que é público`, sem o valor no log; sem `JWT_SECRET`, sai com código 1 e `JWT_SECRET não definido`. Na stack de pé, um token assinado com o valor de exemplo responde 401 `UNAUTHORIZED` em `GET /api/v1/users/me`.
+- O passo novo do CI foi simulado em uma cópia do `.env.example` (o `sed` grava 64 caracteres hexadecimais e o `config` do Compose lista os três serviços); o workflow alterado não foi executado no GitHub Actions.
 
 | Critério | Resultado | Prova |
 |---|---|---|
-| AC-01 | <resultado> | <tag ou verificação manual> |
+| AC-01 | Aprovado | `jwt-secret-required.AC-01` |
+| AC-02 | Aprovado | `jwt-secret-required.AC-02` |
+| AC-03 | Aprovado | `jwt-secret-required.AC-03` |
+| AC-04 | Aprovado | `jwt-secret-required.AC-04` |
+| AC-05 | Aprovado | cenário `manual:` AV-06 executado (erro do Compose citando `JWT_SECRET`) |
