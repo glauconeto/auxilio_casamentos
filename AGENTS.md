@@ -83,7 +83,7 @@ scripts/
 - Comandos comuns:
   - Compilar: `mvn compile`
   - Testes: `mvn test`
-  - Rodar: `mvn spring-boot:run`
+  - Rodar: `mvn spring-boot:run` (exige `JWT_SECRET` no ambiente)
   - Package: `mvn package -DskipTests`
   - Lint (formatação): `mvn spotless:check`; corrigir com `mvn spotless:apply`. O `mvn verify` executa testes e lint.
 - Formatação Java: **Spotless** com palantir-java-format e remoção de imports não usados. Não formatar à mão contra o formatador.
@@ -139,7 +139,7 @@ scripts/
 ## 8. Docker / Infra
 
 - `infra/compose/docker-compose.yml` sobe Postgres, Redis e a API (`up -d`).
-- Primeira vez: `cp infra/compose/.env.example infra/compose/.env` — o Compose falha com mensagem clara se faltar variável obrigatória. Detalhes em `infra/compose/README.md`.
+- Primeira vez: `cp infra/compose/.env.example infra/compose/.env` e gere o `JWT_SECRET` — o Compose falha com mensagem clara se faltar variável obrigatória. Detalhes em `infra/compose/README.md`.
 - Comandos:
   ```bash
   docker compose -f infra/compose/docker-compose.yml up -d --build                # stack completa
@@ -150,7 +150,7 @@ scripts/
 - Rede padrão do projeto (sem redes nomeadas). Não usar `internal: true`: o Docker não publica portas em rede interna e os testes em host precisam de `localhost:5432/6379`.
 - Portas publicadas somente em `127.0.0.1`; volume nomeado só para dados que são fonte da verdade (`pgdata`; o Redis roda sem persistência); `restart: unless-stopped`, healthchecks e log rotativo (`10m` × `3`) em todos.
 - Dockerfile multi-stage (cache do `pom.xml` → Maven build → JRE runtime, usuário não-root).
-- Variáveis de ambiente com defaults de dev em `application.yml`; produção via env.
+- Variáveis de ambiente com defaults de dev em `application.yml`; produção via env. Exceção: `JWT_SECRET` não tem default ([`docs/specs/auth.md`](docs/specs/auth.md) §6).
 - Não commitar segredos; usar `.env` (ignorado) ou secrets do orquestrador.
 
 ## 9. Git

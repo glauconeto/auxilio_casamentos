@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class JwtServiceTest {
 
     /** >= 32 bytes, exigido para HS256. */
-    private static final String SECRET = "dev-only-jwt-secret-not-for-production-0123456789";
+    private static final String SECRET = "test-only-jwt-secret-for-the-junit-suite-0123456789";
 
     private final JwtService jwtService = new JwtService(SECRET, 15);
 

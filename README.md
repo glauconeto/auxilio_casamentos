@@ -19,8 +19,9 @@ Aplicação de auxílio à organização de casamentos (dashboard, lista de dese
 ## Como rodar
 
 ```bash
-# 1. Stack local completa (uma vez: copie as credenciais de dev)
+# 1. Stack local completa (uma vez: copie as credenciais de dev e gere o segredo do JWT)
 cp infra/compose/.env.example infra/compose/.env
+sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" infra/compose/.env
 docker compose -f infra/compose/docker-compose.yml up -d --build
 
 # 2. Testes (unitários + integração — os de integração usam Postgres e Redis do Compose)

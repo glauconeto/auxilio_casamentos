@@ -25,18 +25,38 @@ public class JwtService {
     /** HS256 exige chave de no mínimo 256 bits (RFC 7518). */
     static final int MIN_SECRET_BYTES = 32;
 
+    /** Valor de exemplo que já foi distribuído com o repositório: é público e nunca é aceito. */
+    static final String PUBLIC_EXAMPLE_SECRET = "dev-only-jwt-secret-not-for-production-0123456789";
+
     private final SecretKey key;
     private final Duration accessTtl;
 
     public JwtService(
             @Value("${app.jwt.secret}") String secret, @Value("${app.jwt.access-ttl-minutes}") long accessTtlMinutes) {
+        this.key = Keys.hmacShaKeyFor(requireUsableSecret(secret));
+        this.accessTtl = Duration.ofMinutes(accessTtlMinutes);
+    }
+
+    /**
+     * Recusa o segredo ausente, o de exemplo e o curto demais (spec {@code auth.md} §6): como o
+     * serviço é criado na subida, a aplicação não sobe com nenhum deles. As mensagens nunca
+     * reproduzem o valor recebido.
+     */
+    private static byte[] requireUsableSecret(String secret) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalArgumentException(
+                    "JWT_SECRET não definido: a aplicação não sobe sem o segredo do JWT. Gere um com: openssl rand -hex 32");
+        }
+        if (PUBLIC_EXAMPLE_SECRET.equals(secret.strip())) {
+            throw new IllegalArgumentException(
+                    "JWT_SECRET usa o valor de exemplo, que é público. Gere um segredo novo com: openssl rand -hex 32");
+        }
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < MIN_SECRET_BYTES) {
             throw new IllegalArgumentException(
-                    "app.jwt.secret deve ter pelo menos " + MIN_SECRET_BYTES + " caracteres para HS256");
+                    "JWT_SECRET deve ter pelo menos " + MIN_SECRET_BYTES + " bytes para HS256");
         }
-        this.key = Keys.hmacShaKeyFor(keyBytes);
-        this.accessTtl = Duration.ofMinutes(accessTtlMinutes);
+        return keyBytes;
     }
 
     /** Gera um novo access token para o usuário. */
