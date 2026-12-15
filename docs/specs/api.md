@@ -120,6 +120,8 @@ Respondem 400 `MALFORMED_REQUEST`, sem aplicar valor padrão em silêncio: `page
 | Recurso não encontrado | 404 Not Found |
 | Método não permitido | 405 Method Not Allowed |
 | Conflito de estado | 409 Conflict |
+| Arquivo ou corpo acima do limite | 413 Payload Too Large |
+| `Content-Type` não suportado pela rota | 415 Unsupported Media Type |
 | Erro de validação de DTO | 422 Unprocessable Entity |
 | Muitas requisições | 429 Too Many Requests |
 | Erro interno | 500 Internal Server Error |
@@ -140,10 +142,12 @@ Códigos `SNAKE_UPPER_CASE` retornados em `error.code`. Lista não exaustiva —
 | `FORBIDDEN` | 403 | `shared` / `events` |
 | `INTERNAL_ERROR` | 500 | `shared` |
 | `MAX_PAGE_SIZE_EXCEEDED` | 400 | `shared` |
+| `PAYLOAD_TOO_LARGE` | 413 | `shared` |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | `shared` |
 | `EMAIL_ALREADY_IN_USE` | 409 | `auth` |
 | `INVALID_CREDENTIALS` | 401 | `auth` |
 | `INVALID_REFRESH_TOKEN` | 401 | `auth` |
-| `INVALID_TOKEN` | 401 | `auth` / `users` |
+| `INVALID_TOKEN` | 401 | `auth` / `users` / `events` |
 | `RATE_LIMITED` | 429 | `auth` |
 | `ITEM_ALREADY_RESERVED` | 409 | `registry` |
 | `INVALID_RSVP_TOKEN` | 401 | `guests` |
@@ -164,6 +168,7 @@ Códigos `SNAKE_UPPER_CASE` retornados em `error.code`. Lista não exaustiva —
 
 | Tipo | Formato | Exemplo |
 |------|---------|---------|
+| Texto | UTF-8, sem o caractere nulo (U+0000): com ele, 400 `MALFORMED_REQUEST` (`shared.md` §2) | `"Ana Maria"` |
 | Data | ISO-8601 sem hora (`LocalDate`) | `"2027-06-14"` |
 | Data e hora | ISO-8601 UTC (`Instant`) | `"2027-06-14T19:00:00Z"` |
 | Valor monetário | `BigDecimal` como número JSON | `12500.00` |

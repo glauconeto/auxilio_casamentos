@@ -231,7 +231,7 @@ Coluna **Acesso**: *autenticado* = qualquer conta; *membro* = participação em 
 - `GET /events/:id/members` responde 200 com `EventMemberResponse` em ordem de entrada (`joinedAt`), sem e-mail; nome e avatar vêm da `UserPublicApi` do `users`.
 - `DELETE /events/:id/members/me` responde 204; o membro único recebe 409 `LAST_MEMBER` e nada muda (§5, regra 2).
 - `POST /events/:id/invites` responde 201 com `EventInviteResponse`; evento com dois membros responde 409 `EVENT_FULL` e não cria convite. `DELETE /events/:id/invites` responde 204, haja ou não convite pendente.
-- `GET /invites/:token` responde 200 com `InvitePreviewResponse` e não altera nada. `POST /invites/:token/accept` responde 200 com o `EventResponse`. Nas duas, token inexistente, vencido, revogado, substituído ou já usado responde 404 `INVITE_NOT_FOUND`. No aceite, quem já é membro (inclusive quem gerou) recebe 409 `ALREADY_MEMBER` e o convite continua valendo; evento com dois membros responde 409 `EVENT_FULL`.
+- `GET /invites/:token` responde 200 com `InvitePreviewResponse` e não altera nada. `POST /invites/:token/accept` responde 200 com o `EventResponse`. Nas duas, token inexistente, vencido, revogado, substituído ou já usado responde 404 `INVITE_NOT_FOUND`. No aceite, quem já é membro (inclusive quem gerou) recebe 409 `ALREADY_MEMBER` e o convite continua valendo; evento com dois membros responde 409 `EVENT_FULL`; access token válido de conta que não existe mais responde 401 `INVALID_TOKEN`, sem que ninguém entre no evento e com o convite ainda valendo.
 
 ### Locais
 

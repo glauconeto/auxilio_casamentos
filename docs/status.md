@@ -27,7 +27,7 @@ Porta de entrada para o trabalho. As regras de uso e atualização estão no [fl
 
 ## Em aberto
 
-Nenhuma feature aberta.
+- [input-error-responses](features/open/input-error-responses.md)
 
 ## Divergências e dívidas conhecidas
 
